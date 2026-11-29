@@ -32,6 +32,12 @@ let favouritesCache: MedicineFavourite[] | null = null;
 /** The loaded catalogue, for the checks run at review and sign time (DIG-71). */
 export const cachedMedicines = (): Medicine[] => catalogueCache?.medicines ?? [];
 
+/** The catalogue, loading it if no screen has yet (templates, DIG-54). */
+export async function loadMedicines(): Promise<Medicine[]> {
+  if (!catalogueCache) catalogueCache = await api.medicines();
+  return catalogueCache.medicines;
+}
+
 const newId = () => Crypto.randomUUID();
 
 type Panel = 'none' | 'favourites' | 'sets';

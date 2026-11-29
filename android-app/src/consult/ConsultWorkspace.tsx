@@ -45,6 +45,7 @@ import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
+import StartFrom from './StartFrom';
 import { doctorLabel } from '../patient/summary-view';
 import {
   ALLERGY_CHIPS,
@@ -550,6 +551,17 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                   <Text style={styles.caption}>
                     {saveStatusLine(state, istTime)} · Dictate and Scan arrive in Sprint 4
                   </Text>
+                  {!readOnly ? (
+                    <StartFrom
+                      d={d}
+                      username={me.username}
+                      lastVisit={
+                        load.patient.visits.find(
+                          (v) => v.doctorId === me.id && v.status === 'signed' && v.id !== state.visitId,
+                        ) ?? null
+                      }
+                    />
+                  ) : null}
                 </>
               ) : (
                 <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
