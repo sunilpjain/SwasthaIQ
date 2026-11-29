@@ -3,6 +3,7 @@ import { sortQueue, type QueueEntry, type QueueResetResult, type UserSummary } f
 import { sql } from 'kysely';
 import { DB, type Db } from '../db/database';
 import { UsageService } from '../usage/usage.service';
+import { isReviewer } from '../patients/patient-row';
 import { resetQueue } from '../seed/seed';
 import type { AuthUser } from '../auth/auth.decorators';
 import { assertUuid, PATIENT_COLS, toPatient } from '../patients/patient-row';
@@ -51,6 +52,8 @@ export class ClinicService {
         'primary_doctor.display_name as doctor_name',
         'consult_doctor.display_name as in_consult_with_name',
       ])
+      // The Play review account and the clinic never see each other's patients (migration 012).
+      .where('primary_doctor.is_reviewer', '=', await isReviewer(this.db, user.id))
       .execute();
     return sortQueue(
       rows.map((r) => ({

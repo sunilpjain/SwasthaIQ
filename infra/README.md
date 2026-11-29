@@ -7,7 +7,7 @@ Region **ap-south-1 (Mumbai)**. Two environments, **dev** and **demo**, plus one
 | `SwasthyaIQ-Account`            | DIG-19, DIG-35 | ECR repo `swasthyaiq-api`, GitHub OIDC + deploy roles (dev ← `main`, demo ← tags `v*`), alarm topic, monthly budget alerts (50 / 80 / 100 % + forecast)                               |
 | `SwasthyaIQ-<env>-Network`      | DIG-1          | VPC, public + isolated subnets, **no NAT**, S3 gateway endpoint, security groups (server 443/80 in; DB 5432 from server only)                                                         |
 | `SwasthyaIQ-<env>-Data`         | DIG-31         | RDS PostgreSQL 16 db.t4g.micro single-AZ encrypted (7-day backups), private file bucket (recordings deleted after 30 days), SQS jobs queue + DLQ (3 tries) with alarm, `…/app` secret |
-| `SwasthyaIQ-<env>-Auth`         | DIG-32         | Cognito pool, users `saiyam`, `samradnyee` (doctor) and `admin` (admin); android client with 7-day rotating refresh token                                                             |
+| `SwasthyaIQ-<env>-Auth`         | DIG-32         | Cognito pool, users `saiyam`, `samradnyee` (doctor), `admin` (admin) and `playreview` (doctor, Google Play review only); android client with 7-day rotating refresh token             |
 | `SwasthyaIQ-<env>-Server`       | DIG-33, DIG-34 | EC2 t4g.small AL2023 arm64, Elastic IP, Docker + Caddy (HTTPS), SSM only (no SSH), auto-recover alarm, nightly snapshot ×7, patching 22:15 IST, least-privilege role                  |
 | `SwasthyaIQ-<env>-Web`          | DIG-34         | Admin web on private S3 + CloudFront (OAC) at `/admin`                                                                                                                                |
 | `SwasthyaIQ-<env>-DeployAccess` | DIG-35         | Lets that env's GitHub role run `deploy.sh` via SSM, publish the admin web and invalidate CloudFront                                                                                  |
@@ -43,7 +43,7 @@ Outputs you will need:
 - `Auth.UserPoolId`, `Auth.AndroidClientId`, `Auth.AdminWebClientId` → app and admin-web config.
 - Set the GitHub repository variable **`AWS_ACCOUNT_ID`** so `.github/workflows/deploy.yml` can assume the deploy roles.
 
-## Set the three passwords (never in code, docs or chat)
+## Set the passwords (never in code, docs or chat)
 
 Passwords are fixed and shared privately with each user. Run once per user, per environment:
 
@@ -53,7 +53,9 @@ aws cognito-idp admin-set-user-password --user-pool-id <UserPoolId> --username s
 unset PW
 ```
 
-Repeat for `samradnyee` and `admin`. Minimum 12 characters with upper, lower and a digit.
+Repeat for `samradnyee`, `admin` and, on dev, `playreview` (the Google Play review account; see
+`android-app/RELEASE.md`). Minimum 12 characters with upper, lower and a digit. Disable `playreview`
+from the admin dashboard when no Play review is running.
 
 ## Check the sign-in session (DIG-32)
 

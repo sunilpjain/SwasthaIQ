@@ -55,6 +55,23 @@ These steps need your own Google and Expo accounts, so they can't be automated f
    the two doctors), then share the opt-in link. Testers install from the Play Store.
 6. **Demo sign-in.** A demo build can sign in only after the `SwasthyaIQ-demo-Auth` stack is
    deployed and its Android client id is set in `src/config/env.ts`.
+7. **App access for Google's review.** The app needs a login, so Play Console asks for one under
+   App content → App access. Use the dedicated review account **`playreview`** on the dev
+   environment, never a doctor's login. Set its password yourself (`infra/README.md`, "Set the
+   passwords"), and enable the account in the admin dashboard while a review runs. Paste this
+   into App access ("All or some functionality is restricted"):
+
+   > This is a prototype for a clinic, used by invited staff only. All patients are synthetic.
+   > Username: playreview
+   > Password: (the password you set)
+   > The account is a sample doctor with three synthetic patients (Sample Patient One, Two and
+   > Three). To try the main flow: sign in → the Queue shows the three patients → tap Sample
+   > Patient One → Start consult → enter a complaint on the Consult tab → open the Rx tab
+   > ("Orders & Rx"), add a diagnosis and a medicine → Next: Review → Preview A4 → Sign & save.
+   > The signed consultation summary opens as an A4 PDF that can be shared or printed.
+   > Fingerprint unlock is optional; tap "Use password" if asked.
+
+   The `playreview` account sees only its own synthetic patients; the doctors never see them.
 
 ## Releasing
 

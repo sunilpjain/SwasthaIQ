@@ -38,6 +38,7 @@ export async function seed(db: Db): Promise<SeedResult> {
           specialty: u.specialty,
           qualifications: u.qualifications,
           registration_no: u.registrationNo,
+          is_reviewer: u.isReviewer ?? false,
           cognito_sub: null,
         })
         .onConflict((oc) =>
@@ -47,6 +48,7 @@ export async function seed(db: Db): Promise<SeedResult> {
             specialty: u.specialty,
             qualifications: u.qualifications,
             registration_no: u.registrationNo,
+            is_reviewer: u.isReviewer ?? false,
           }),
         )
         .returning('id')

@@ -14,6 +14,7 @@ export interface UsersTable {
   specialty: 'gastro' | 'eye' | null;
   qualifications: string | null;
   registration_no: string | null;
+  is_reviewer: Generated<boolean>;
   enabled: Generated<boolean>;
   created_at: Timestamp;
 }

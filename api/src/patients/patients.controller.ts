@@ -22,8 +22,8 @@ export class PatientsController {
   constructor(private readonly patients: PatientsService) {}
 
   @Get()
-  search(@Query('q') q = ''): Promise<Patient[]> {
-    return this.patients.searchPatients(q);
+  search(@CurrentUser() user: AuthUser, @Query('q') q = ''): Promise<Patient[]> {
+    return this.patients.searchPatients(user, q);
   }
 
   /** Summary and visits; `doctorId` narrows the visit list to one doctor. */

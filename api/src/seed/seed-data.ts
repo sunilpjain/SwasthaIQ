@@ -3,7 +3,7 @@
  * ALL NAMES AND CLINICAL DETAILS ARE FICTIONAL. Never add real patient data here.
  */
 
-export type SeedUsername = 'saiyam' | 'samradnyee' | 'admin';
+export type SeedUsername = 'saiyam' | 'samradnyee' | 'admin' | 'playreview';
 
 export interface SeedUser {
   username: SeedUsername;
@@ -12,6 +12,8 @@ export interface SeedUser {
   specialty: 'gastro' | 'eye' | null;
   qualifications: string | null;
   registrationNo: string | null;
+  /** Google Play review account: sees only reviewer patients (migration 012). */
+  isReviewer?: boolean;
 }
 
 export const SEED_USERS: SeedUser[] = [
@@ -38,6 +40,15 @@ export const SEED_USERS: SeedUser[] = [
     specialty: null,
     qualifications: null,
     registrationNo: null,
+  },
+  {
+    username: 'playreview',
+    displayName: 'Dr. Play Reviewer (sample)',
+    role: 'doctor',
+    specialty: 'gastro',
+    qualifications: 'MBBS (sample account for app review)',
+    registrationNo: 'SAMPLE-REVIEW-000103',
+    isReviewer: true,
   },
 ];
 
@@ -175,6 +186,36 @@ export const SEED_PATIENTS: SeedPatient[] = [
     reason: 'Day 7 after right-eye cataract surgery',
     conditions: ['Pseudophakia RE'],
   },
+  // ---------------- Google Play review account only (fictitious; never shown to the clinic)
+  {
+    token: 'R1',
+    fullName: 'Sample Patient One',
+    ageYears: 45,
+    sex: 'M',
+    phone: '90000 30001',
+    doctor: 'playreview',
+    reason: 'Follow-up for acidity',
+    conditions: ['GERD'],
+  },
+  {
+    token: 'R2',
+    fullName: 'Sample Patient Two',
+    ageYears: 38,
+    sex: 'F',
+    phone: '90000 30002',
+    doctor: 'playreview',
+    reason: 'Upper abdominal pain for 1 week',
+    allergies: ['Penicillin'],
+  },
+  {
+    token: 'R3',
+    fullName: 'Sample Patient Three',
+    ageYears: 60,
+    sex: 'M',
+    phone: '90000 30003',
+    doctor: 'playreview',
+    reason: 'Review with liver function test report',
+  },
 ];
 
 export interface SeedField {
@@ -226,6 +267,37 @@ const LAB_B = 'Tapi Pathology Lab (fictitious)';
 
 /** 10 patients with 1–2 past visits; G5 and E3 are new. G6, E1, E2 have seen both doctors. */
 export const SEED_VISITS: SeedVisit[] = [
+  // ---------------- R1 (Google Play review account only)
+  {
+    key: 'R1-v1',
+    patient: 'R1',
+    doctor: 'playreview',
+    date: '2026-10-20',
+    diagnosis: 'Gastro-esophageal reflux disease without esophagitis',
+    icd10: 'K21.9',
+    fields: [
+      { section: 'complaint', key: 'chief_complaint', value: 'Burning after meals for 2 months' },
+      { section: 'gastro', key: 'per_abdomen', value: 'Soft, mild epigastric tenderness' },
+    ],
+    rx: [
+      {
+        brand: '',
+        generic: 'pantoprazole 40 mg',
+        form: 'Tablet',
+        dose: '1',
+        frequency: '1-0-0-0',
+        timing: '30 min before breakfast',
+        duration: '8 weeks',
+      },
+    ],
+    advice: 'Small, frequent meals; no late dinner',
+    investigations: [{ name: 'LFT', code: 'ALT' }],
+    labs: {
+      date: '2026-10-22',
+      labName: LAB_A,
+      values: [{ code: 'ALT', name: 'SGPT (ALT)', value: '38', unit: 'U/L', ref: '7–56' }],
+    },
+  },
   // ---------------- G1 Rakesh Desai
   {
     key: 'G1-v1',

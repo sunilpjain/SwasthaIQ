@@ -171,7 +171,7 @@ describe('API integration (real PostgreSQL)', () => {
       await http().post(`/queue/${E2}/open`).set('Authorization', `Bearer ${samradnyee}`).expect(201);
       await http().post('/queue/reset').set('Authorization', `Bearer ${admin}`).expect(403);
       const res = await http().post('/queue/reset').set('Authorization', `Bearer ${samradnyee}`).expect(200);
-      expect(res.body).toEqual({ reset: 12 });
+      expect(res.body).toEqual({ reset: 15 }); // 12 clinic patients + 3 for the Play review account
       const q = (await http().get('/queue').set('Authorization', `Bearer ${saiyam}`).expect(200))
         .body as QueueEntry[];
       expect(statuses(q)).toMatchObject({
@@ -188,7 +188,7 @@ describe('API integration (real PostgreSQL)', () => {
     it('the 2 am job resets the queue and audits it as the system', async () => {
       await http().post(`/queue/${G3}/open`).set('Authorization', `Bearer ${saiyam}`).expect(201);
       const reset = await t.app.get(QueueResetScheduler).run();
-      expect(reset).toBe(12);
+      expect(reset).toBe(15); // 12 clinic patients + 3 for the Play review account
       const q = (await http().get('/queue').set('Authorization', `Bearer ${saiyam}`).expect(200))
         .body as QueueEntry[];
       expect(statuses(q).G3).toBe('waiting');
@@ -257,6 +257,26 @@ describe('API integration (real PostgreSQL)', () => {
       ).toEqual([26, 19]);
       expect(iop.body.points[0].flag).toBe('H');
       await http().get(`/patients/${G3}/trends/NOPE`).set('Authorization', `Bearer ${saiyam}`).expect(404);
+    });
+
+    it('keeps the Play review account and the clinic apart (queue and search)', async () => {
+      const reviewer = await t.tokenFor('playreview');
+      const tokens = async (tok: string, path: string) =>
+        (
+          (await http().get(path).set('Authorization', `Bearer ${tok}`).expect(200)).body as {
+            token?: string;
+            patient?: { token: string };
+          }[]
+        )
+          .map((x) => x.patient?.token ?? x.token)
+          .sort();
+      expect(await tokens(reviewer, '/queue')).toEqual(['R1', 'R2', 'R3']);
+      expect(await tokens(reviewer, '/patients?q=sample')).toEqual(['R1', 'R2', 'R3']);
+      expect(await tokens(reviewer, '/patients?q=kanta')).toEqual([]); // a clinic patient (E1)
+      const clinic = await tokens(saiyam, '/queue');
+      expect(clinic).toHaveLength(12);
+      expect(clinic.some((tk) => tk?.startsWith('R'))).toBe(false);
+      expect(await tokens(samradnyee, '/patients?q=sample')).toEqual([]);
     });
 
     it('searches by name, phone and token', async () => {
@@ -337,7 +357,7 @@ describe('API integration (real PostgreSQL)', () => {
   describe('admin (DIG-36 seed actions)', () => {
     it('Clear test visits removes only visits made during testing', async () => {
       const before = await http().get('/admin/stats').set('Authorization', `Bearer ${admin}`).expect(200);
-      expect(before.body).toMatchObject({ patients: 12, visits: 16, testVisits: 0 });
+      expect(before.body).toMatchObject({ patients: 15, visits: 17, testVisits: 0 }); // incl. R1–R3 and R1-v1
 
       // A doctor's test visit, signed.
       const v = await t.db
@@ -378,13 +398,13 @@ describe('API integration (real PostgreSQL)', () => {
         .expect(200);
       expect(res.body).toEqual({ deleted: 1 });
       const after = await http().get('/admin/stats').set('Authorization', `Bearer ${admin}`).expect(200);
-      expect(after.body).toMatchObject({ visits: 16, testVisits: 0 });
+      expect(after.body).toMatchObject({ visits: 17, testVisits: 0 });
     });
 
     it('Reset queue puts everyone back to Waiting and keeps history', async () => {
       await http().post(`/queue/${E2}/open`).set('Authorization', `Bearer ${samradnyee}`).expect(201);
       const res = await http().post('/admin/queue/reset').set('Authorization', `Bearer ${admin}`).expect(200);
-      expect(res.body).toEqual({ reset: 12 });
+      expect(res.body).toEqual({ reset: 15 }); // 12 clinic patients + 3 for the Play review account
       const q = await http().get('/queue').set('Authorization', `Bearer ${saiyam}`).expect(200);
       expect((q.body as QueueEntry[]).filter((e) => e.status === 'waiting')).toHaveLength(10);
       expect((q.body as QueueEntry[]).filter((e) => e.status === 'not_arrived')).toHaveLength(2);
@@ -394,7 +414,7 @@ describe('API integration (real PostgreSQL)', () => {
 
     it('seed is idempotent', async () => {
       const again = await seed(t.db);
-      expect(again).toEqual({ users: 3, patients: 12, visitsCreated: 0 });
+      expect(again).toEqual({ users: 4, patients: 15, visitsCreated: 0 });
     });
 
     it('records every write in the audit log with user and time', async () => {
@@ -428,6 +448,7 @@ describe('API integration (real PostgreSQL)', () => {
       const res = await http().get('/admin/users').set('Authorization', `Bearer ${admin}`).expect(200);
       expect(res.body.map((u: { username: string }) => u.username)).toEqual([
         'admin',
+        'playreview',
         'saiyam',
         'samradnyee',
       ]);

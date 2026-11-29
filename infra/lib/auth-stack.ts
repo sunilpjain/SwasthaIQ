@@ -8,7 +8,7 @@ export interface AuthStackProps extends StackProps {
 }
 
 /**
- * DIG-32 — Cognito user pool with the 3 fixed users and a 7-day sliding session.
+ * DIG-32 — Cognito user pool with the fixed users (3 + the Play review account) and a 7-day sliding session.
  *
  * Sliding session: refresh tokens are valid 7 days and *rotate* — every silent renewal
  * returns a new refresh token with a fresh 7 days. A doctor who opens the app at least
