@@ -110,9 +110,9 @@ describe('DIG-32 Cognito', () => {
       UsernameConfiguration: { CaseSensitive: false },
     });
   });
-  it('creates exactly the 3 fixed users in the right groups, with no invite message', () => {
-    t.auth.resourceCountIs('AWS::Cognito::UserPoolUser', 3);
-    for (const u of ['saiyam', 'samradnyee', 'admin']) {
+  it('creates exactly the fixed users (3 + Play review) in the right groups, with no invite message', () => {
+    t.auth.resourceCountIs('AWS::Cognito::UserPoolUser', 4);
+    for (const u of ['saiyam', 'samradnyee', 'admin', 'playreview']) {
       t.auth.hasResourceProperties('AWS::Cognito::UserPoolUser', { Username: u, MessageAction: 'SUPPRESS' });
     }
     t.auth.hasResourceProperties('AWS::Cognito::UserPoolUserToGroupAttachment', {
@@ -122,6 +122,10 @@ describe('DIG-32 Cognito', () => {
     t.auth.hasResourceProperties('AWS::Cognito::UserPoolUserToGroupAttachment', {
       Username: 'admin',
       GroupName: 'admin',
+    });
+    t.auth.hasResourceProperties('AWS::Cognito::UserPoolUserToGroupAttachment', {
+      Username: 'playreview',
+      GroupName: 'doctor',
     });
   });
   it('android client: 7-day refresh token with rotation and revocation (sliding session)', () => {

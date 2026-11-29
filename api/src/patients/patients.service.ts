@@ -25,7 +25,7 @@ import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
 import { currentDiagnosis, currentDiagnosisCode, currentVersion, editedAt } from '../visits/visits.service';
-import { assertUuid, isUuid, PATIENT_COLS, toPatient } from './patient-row';
+import { assertUuid, isReviewer, isUuid, PATIENT_COLS, toPatient } from './patient-row';
 
 type RxRow = {
   id: string;
@@ -75,13 +75,15 @@ function isUniqueViolation(err: unknown): boolean {
 export class PatientsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  async searchPatients(q: string): Promise<Patient[]> {
+  async searchPatients(user: AuthUser, q: string): Promise<Patient[]> {
     const term = q.trim();
     if (term.length < 2) return [];
     const like = `%${term.toLowerCase()}%`;
     const rows = await this.db
       .selectFrom('patients')
+      .innerJoin('users as primary_doctor', 'primary_doctor.id', 'patients.primary_doctor_id')
       .select(PATIENT_COLS)
+      .where('primary_doctor.is_reviewer', '=', await isReviewer(this.db, user.id))
       .where((eb) =>
         eb.or([
           eb(eb.fn('lower', ['patients.full_name']), 'like', like),

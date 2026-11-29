@@ -1,3 +1,4 @@
+import type { Db } from '../db/database';
 import { NotFoundException } from '@nestjs/common';
 import type { Patient } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
@@ -59,3 +60,12 @@ export const PATIENT_COLS = [
   'patients.allergies',
   openConditions,
 ] as const;
+
+/**
+ * Whether this user is the Google Play review account (migration 012). Reviewer and clinic
+ * accounts never see each other's patients in the queue or in search.
+ */
+export async function isReviewer(db: Db, userId: string): Promise<boolean> {
+  const row = await db.selectFrom('users').select('is_reviewer').where('id', '=', userId).executeTakeFirst();
+  return row?.is_reviewer ?? false;
+}
