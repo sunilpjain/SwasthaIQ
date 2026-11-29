@@ -1,14 +1,15 @@
 import type { ExpoConfig } from 'expo/config';
 
 /**
- * "SwasthyaIQ · Arihant" — Android only (no iPhone or web app in the prototype).
+ * "SwasthyaIQ" (Arihant Clinic prototype) — Android only (no iPhone or web app in the prototype).
  * APP_ENV picks the backend: dev (default) or demo. EAS build profiles set it (eas.json).
  */
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV === 'demo' ? 'demo' : 'dev';
 const projectId = '217ca44a-3f46-47ef-9515-483839cd036e'; // @swasthyaiq/swasthyaiq-arihant
 
 const config: ExpoConfig = {
-  name: appEnv === 'demo' ? 'SwasthyaIQ · Arihant' : 'SwasthyaIQ · Arihant (dev)',
+  // The name under the icon and in Play Console (29 Nov): the dev build says so.
+  name: appEnv === 'demo' ? 'SwasthyaIQ' : 'SwasthyaIQ (dev)',
   owner: 'swasthyaiq', // Expo account (DIG-21)
   slug: 'swasthyaiq-arihant',
   scheme: 'swasthyaiq',

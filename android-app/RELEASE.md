@@ -19,8 +19,8 @@ native code (a new native module, the Expo SDK, `app.config.ts` plugins) needs a
 
 These steps need your own Google and Expo accounts, so they can't be automated from here.
 
-1. **Create the two apps in Play Console** (Google Play developer account from DIG-21): one for
-   `in.cognihealth.swasthyaiq.arihant.dev` (name "SwasthyaIQ · Arihant (dev)") and one for
+1. **Create the two apps in Play Console** (Google Play developer account from DIG-21):
+   "SwasthyaIQ (dev)" for `in.cognihealth.swasthyaiq.arihant.dev` and "SwasthyaIQ" for
    `in.cognihealth.swasthyaiq.arihant`. Fill in the minimum store listing, the content rating and
    the data safety form (synthetic data only, not for clinical use). Keep both apps
    **internal testing only**.
