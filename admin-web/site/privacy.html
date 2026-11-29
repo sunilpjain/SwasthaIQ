@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SwasthyaIQ privacy policy</title>
+    <meta
+      name="description"
+      content="Privacy policy for the SwasthyaIQ prototype app (synthetic data only, not for clinical use)."
+    />
+    <style>
+      :root {
+        --bg: #f6f8fb;
+        --card: #ffffff;
+        --text: #1a1c20;
+        --muted: #44474f;
+        --primary: #0a4f96;
+        --note: #dceaf9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #111418;
+          --card: #1b1f24;
+          --text: #e3e6ec;
+          --muted: #b8bec9;
+          --primary: #9cc7f5;
+          --note: #1f3550;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.6 system-ui,
+          -apple-system,
+          'Segoe UI',
+          Roboto,
+          'Noto Sans',
+          sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 32px 16px 64px;
+      }
+      h1 {
+        color: var(--primary);
+        font-size: 1.8rem;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 28px 0 8px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .note {
+        background: var(--note);
+        border-radius: 12px;
+        padding: 12px 16px;
+        margin: 20px 0;
+      }
+      ul {
+        padding-left: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>SwasthyaIQ privacy policy</h1>
+      <p class="muted">Last updated 29 November 2026</p>
+
+      <div class="note">
+        <strong>Prototype, synthetic data only.</strong> SwasthyaIQ is a prototype built for Arihant Clinic,
+        Surat, to test a digital consultation workflow. It is used only by the clinic's two doctors and an
+        administrator. All patients in it are made up (synthetic). It is not for clinical use, and it must not
+        be used for real patients.
+      </div>
+
+      <h2>Who uses the app</h2>
+      <p>
+        The app is not open to the public. It is installed through Google Play internal testing by invited
+        testers only, and sign-in needs an account created by the administrator. There is no self sign-up.
+      </p>
+
+      <h2>What the app processes</h2>
+      <ul>
+        <li>
+          <strong>Synthetic patient records</strong> entered by the testers: names, age and sex, made-up phone
+          numbers, consultation notes, diagnoses, prescriptions, test results and, when scanning is enabled,
+          photos of documents.
+        </li>
+        <li>
+          <strong>Staff accounts:</strong> user name, display name and role (doctor or administrator).
+          Passwords are handled by Amazon Cognito and are never stored by the app.
+        </li>
+        <li>
+          <strong>Usage measurements:</strong> counts, durations and short error codes (for example, how long
+          a consultation took). These never contain patient names or clinical text.
+        </li>
+      </ul>
+      <p>The app does not collect advertising identifiers, location, contacts or data from other apps.</p>
+
+      <h2>Phone permissions</h2>
+      <ul>
+        <li><strong>Microphone:</strong> only while the doctor taps to dictate a note.</li>
+        <li><strong>Camera:</strong> only while the doctor scans a document.</li>
+        <li>
+          <strong>Fingerprint or face unlock:</strong> to unlock the app. Biometric data stays on the phone
+          and is never sent to us.
+        </li>
+      </ul>
+
+      <h2>Where data is kept and how it is protected</h2>
+      <p>
+        Data is stored on Amazon Web Services in Mumbai, India (region ap-south-1). It is encrypted in transit
+        (HTTPS) and at rest. Files are kept in private storage and shared only through short-lived links.
+        Signed consultation records cannot be changed; corrections are added as new versions. Every change is
+        recorded in an audit log that does not store the content itself. PDFs opened on the phone are kept
+        only in the app's cache and are deleted when the user signs out.
+      </p>
+
+      <h2>Service providers</h2>
+      <p>The prototype uses these providers to run the service, only for the purposes stated:</p>
+      <ul>
+        <li>
+          <strong>Amazon Web Services</strong> (India): hosting, database, sign-in, and, when enabled,
+          speech-to-text, document reading and text structuring, processed within India.
+        </li>
+        <li><strong>Sarvam AI</strong> (India): speech-to-text for dictation, when enabled.</li>
+        <li>
+          <strong>Expo</strong>: building the app and delivering app updates. No patient data is sent to Expo.
+        </li>
+        <li><strong>Google Play</strong>: distributing the app to invited testers.</li>
+      </ul>
+      <p>We do not sell data, show advertising, or share data with anyone else.</p>
+
+      <h2>How long data is kept</h2>
+      <p>
+        Test data is kept only while the prototype runs. The clinic's administrator can clear test records at
+        any time.
+      </p>
+
+      <h2>Children</h2>
+      <p>The app is for clinic staff only and is not directed at children.</p>
+
+      <h2>Contact</h2>
+      <p>
+        For questions about this policy, write to the developer at the email address shown on the app's Google
+        Play listing.
+      </p>
+
+      <h2>Changes</h2>
+      <p>If this policy changes, the new version will be posted on this page with a new date.</p>
+    </main>
+  </body>
+</html>

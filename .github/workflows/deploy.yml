@@ -110,4 +110,4 @@ jobs:
           pnpm --filter @swasthyaiq/shared build
           pnpm --filter admin-web build
           aws s3 sync admin-web/dist/ "s3://${{ steps.stack.outputs.bucket }}/" --delete
-          aws cloudfront create-invalidation --distribution-id "${{ steps.stack.outputs.distribution }}" --paths '/admin/*' >/dev/null
+          aws cloudfront create-invalidation --distribution-id "${{ steps.stack.outputs.distribution }}" --paths '/admin/*' '/privacy.html' >/dev/null

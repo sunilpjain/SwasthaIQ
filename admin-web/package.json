@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && cp -R site/. dist/",
     "typecheck": "tsc --noEmit",
     "test": "echo 'admin-web: no tests yet (dashboard lands in Sprint 4)'",
     "test:ci": "pnpm run test"
