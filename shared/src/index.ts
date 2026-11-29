@@ -624,3 +624,61 @@ export interface PrintCopyInput {
   sections: { id: string; lines: string[] }[];
   medicines?: { id: string; instruction: string; local: string | null }[];
 }
+
+// ---------------------------------------------------------------- usage events (DIG-42)
+
+/**
+ * Events the app sends (POST /usage-events) for the validation metrics. IDs, numbers and fixed
+ * labels only: never patient names or clinical text. The server records its own events too
+ * (consult.opened, visit.signed, visit.amended) and every AI call (Sprint 4).
+ */
+export const APP_EVENT_TYPES = [
+  'review.opened',
+  'rx.completed',
+  'pdf.viewed',
+  'pdf.shared',
+  'field.accepted',
+  'field.edited',
+  'field.rejected',
+  'language.detected',
+  'lab.corrected',
+  'app.error',
+] as const;
+export type AppEventType = (typeof APP_EVENT_TYPES)[number];
+
+export interface AppEvent {
+  type: AppEventType;
+  /** Device time (ISO 8601). */
+  at: string;
+  visitId?: string | null;
+  /** Durations, e.g. consult to review, first Rx line to sign. */
+  seconds?: number;
+  count?: number;
+  /** Capture mode of the field (field.* events). */
+  source?: CaptureSource;
+  /** Field key or section, e.g. "vitals.bp" — a key, never its value. */
+  field?: string;
+  language?: Language;
+  /** app.error: a short code such as "SIGN-NET"; never a message. */
+  code?: string;
+  /** Where it happened, e.g. "consult", "summary". */
+  screen?: string;
+}
+
+export interface AppEventBatch {
+  events: AppEvent[];
+}
+
+/** GET /admin/usage: counts and averages per IST day, doctor and event type. */
+export interface UsageRow {
+  day: string;
+  userId: string | null;
+  username: string | null;
+  eventType: string;
+  count: number;
+  /** Average seconds, where the event carries a duration. */
+  avgSeconds: number | null;
+  units: number;
+  unitType: string | null;
+  costInr: number | null;
+}

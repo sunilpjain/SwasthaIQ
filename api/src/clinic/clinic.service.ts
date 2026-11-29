@@ -2,6 +2,7 @@ import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nest
 import { sortQueue, type QueueEntry, type QueueResetResult, type UserSummary } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 import { DB, type Db } from '../db/database';
+import { UsageService } from '../usage/usage.service';
 import { resetQueue } from '../seed/seed';
 import type { AuthUser } from '../auth/auth.decorators';
 import { assertUuid, PATIENT_COLS, toPatient } from '../patients/patient-row';
@@ -12,7 +13,10 @@ export const notYourPatient = () =>
 
 @Injectable()
 export class ClinicService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly usage: UsageService,
+  ) {}
 
   async me(user: AuthUser): Promise<UserSummary> {
     const u = await this.db
@@ -91,6 +95,13 @@ export class ClinicService {
     const all = await this.queue(user);
     const found = all.find((q) => q.patient.id === patientId);
     if (!found) throw new NotFoundException({ code: 'not_found', message: 'Patient not in queue' });
+    // DIG-42: ids only; the wait since check-in, in seconds.
+    await this.usage.record(user.id, 'consult.opened', {
+      patientId,
+      waitSeconds: found.checkedInAt
+        ? Math.max(0, Math.round((Date.now() - Date.parse(found.checkedInAt)) / 1000))
+        : null,
+    });
     return found;
   }
 

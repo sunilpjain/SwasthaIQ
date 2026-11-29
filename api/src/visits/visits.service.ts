@@ -31,6 +31,7 @@ import { DB, type Db } from '../db/database';
 import type { JobQueue } from '../jobs/job-queue';
 import { JOBS } from '../jobs/tokens';
 import { logger } from '../logging/logger';
+import { UsageService, type UsageMeta } from '../usage/usage.service';
 import type { Database } from '../db/schema';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -101,6 +102,7 @@ export class VisitsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(JOBS) private readonly jobs: JobQueue,
+    private readonly usage: UsageService,
   ) {}
 
   /**
@@ -293,6 +295,7 @@ export class VisitsService {
    */
   async sign(user: AuthUser, visitId: string, input: SignInput = {}): Promise<VisitDetail> {
     assertUuid(visitId, 'Visit');
+    let metrics: UsageMeta | null = null;
     await this.db.transaction().execute(async (trx) => {
       const v = await this.lockVisit(trx, visitId);
       if (v.doctor_id !== user.id) throw this.notYours();
@@ -342,6 +345,9 @@ export class VisitsService {
 
       await this.logOverrides(trx, user, visitId, input.overrides);
 
+      // DIG-42: how long the consult took, and how the note was captured (counts only).
+      metrics = await this.signMetrics(trx, user, visitId, v.patient_id, diagnoses.length);
+
       // The visit list shows the Primary diagnosis (the first one if none is marked).
       const primary = diagnoses.find((d) => d.role === 'primary') ?? diagnoses[0]!;
       await trx
@@ -365,7 +371,55 @@ export class VisitsService {
         .where('patient_id', '=', v.patient_id)
         .execute();
     });
+    if (metrics) await this.usage.record(user.id, 'visit.signed', metrics);
     return this.withSummaryJob(await this.detail(visitId));
+  }
+
+  /** DIG-42: durations and capture counts for the sign event. Ids and numbers only. */
+  private async signMetrics(
+    trx: Trx,
+    user: AuthUser,
+    visitId: string,
+    patientId: string,
+    diagnoses: number,
+  ): Promise<UsageMeta> {
+    const now = Date.now();
+    const [visit, queue, sources, rx] = await Promise.all([
+      trx.selectFrom('visits').select('created_at').where('id', '=', visitId).executeTakeFirstOrThrow(),
+      trx
+        .selectFrom('queue_entries')
+        .select(['status', 'in_consult_with', 'status_changed_at'])
+        .where('patient_id', '=', patientId)
+        .executeTakeFirst(),
+      trx
+        .selectFrom('consult_fields')
+        .select(['source', (eb) => eb.fn.countAll<string>().as('n')])
+        .where('visit_id', '=', visitId)
+        .where('value', '!=', '')
+        .groupBy('source')
+        .execute(),
+      trx
+        .selectFrom('rx_lines')
+        .innerJoin('prescriptions', 'prescriptions.id', 'rx_lines.prescription_id')
+        .select((eb) => eb.fn.countAll<string>().as('n'))
+        .where('prescriptions.visit_id', '=', visitId)
+        .executeTakeFirst(),
+    ]);
+    const secs = (d: Date) => Math.max(0, Math.round((now - d.getTime()) / 1000));
+    const fieldsBySource: Record<string, number> = { typed: 0, dictated: 0, scanned: 0 };
+    for (const s of sources) fieldsBySource[s.source] = Number(s.n);
+    return {
+      visitId,
+      // From "Start consult" (queue In consult with this doctor) to sign; null when not queued.
+      consultSeconds:
+        queue?.status === 'in_consult' && queue.in_consult_with === user.id
+          ? secs(queue.status_changed_at)
+          : null,
+      draftSeconds: secs(visit.created_at),
+      fieldsBySource,
+      rxLines: Number(rx?.n ?? 0),
+      diagnoses,
+    };
   }
 
   /**
@@ -433,7 +487,9 @@ export class VisitsService {
         .execute();
       await this.logOverrides(trx, user, visitId, input.overrides);
     });
-    return this.withSummaryJob(await this.detail(visitId));
+    const edited = await this.withSummaryJob(await this.detail(visitId));
+    await this.usage.record(user.id, 'visit.amended', { visitId, version: edited.version });
+    return edited;
   }
 
   /**

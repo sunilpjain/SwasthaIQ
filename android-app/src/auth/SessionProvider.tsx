@@ -4,6 +4,7 @@ import type { UserSummary } from '@swasthyaiq/shared';
 import { ApiClient } from '../api/client';
 import { clearDrafts } from '../consult/draft-registry';
 import { clearPdfs } from '../summary/pdf-files';
+import { clearUsage } from '../usage/usage';
 import { env } from '../config/env';
 import { CognitoClient } from './cognito';
 import { deviceBiometrics, secureStore } from './device';
@@ -17,6 +18,7 @@ export const session = new SessionManager({
   // Log out and remote sign-out wipe what this phone holds about patients.
   wipe: async () => {
     clearDrafts();
+    clearUsage();
     try {
       clearPdfs(); // saved A4 summaries hold patient data (DIG-73)
     } catch {

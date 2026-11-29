@@ -46,6 +46,7 @@ import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import StartFrom from './StartFrom';
+import { markConsultStart, markRxStart, sinceConsultStart, sinceRxStart, track } from '../usage/usage';
 import { doctorLabel } from '../patient/summary-view';
 import {
   ALLERGY_CHIPS,
@@ -191,6 +192,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   }, [start]);
 
   const draft = load.status === 'ready' ? load.draft : null;
+  // DIG-42: when this visit's consult started, and when its first Rx line was added.
+  const visitKey = state?.visitId;
+  const rxCount = state?.rxLines.length ?? 0;
+  useEffect(() => {
+    if (visitKey) markConsultStart(visitKey);
+  }, [visitKey]);
+  useEffect(() => {
+    if (visitKey) markRxStart(visitKey, rxCount);
+  }, [visitKey, rxCount]);
   useEffect(() => (draft ? draft.subscribe(setState) : undefined), [draft]);
 
   // Save straight away when the doctor leaves the screen or the app goes to the background.
@@ -342,13 +352,20 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
    */
   async function signNow() {
     setSign({ status: 'signing' });
-    const failed = (status: number, code: string) =>
+    const failed = (status: number, code: string) => {
+      track({
+        type: 'app.error',
+        code: signErrorCode(status, code),
+        screen: 'sign',
+        visitId: d.state.visitId,
+      });
       setSign({
         status: 'failed',
         code: signErrorCode(status, code),
         at: istTime(new Date().toISOString()),
         offline: code === 'network' || d.state.status === 'offline',
       });
+    };
     await d.flush();
     if (d.state.unsaved > 0) {
       failed(0, d.state.status === 'offline' ? 'network' : 'not_saved');
@@ -358,6 +375,14 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       const v = await api.signVisit(d.state.visitId, { overrides: overridesFor(rxWarnings) });
       d.markSigned();
       forgetDraft(p.id);
+      if (d.state.rxLines.length) {
+        track({
+          type: 'rx.completed',
+          visitId: d.state.visitId,
+          count: d.state.rxLines.length,
+          seconds: sinceRxStart(d.state.visitId),
+        });
+      }
       void queueStore.refresh();
       setSignedAt(v.signedAt ? istTime(v.signedAt) : istTime(new Date().toISOString()));
       setMode('signed');
@@ -861,6 +886,11 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                 onPress={() => {
                   void d.flush();
                   setMode('review');
+                  track({
+                    type: 'review.opened',
+                    visitId: state.visitId,
+                    seconds: sinceConsultStart(state.visitId),
+                  });
                 }}
                 disabled={readOnly}
                 accessibilityRole="button"

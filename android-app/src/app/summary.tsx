@@ -7,6 +7,7 @@ import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import { printPdf, savePdf, sharePdf } from '../summary/pdf-files';
 import SectionsSheet from '../summary/SectionsSheet';
+import { track } from '../usage/usage';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 type Load =
@@ -54,7 +55,13 @@ export default function SummaryScreen() {
       const name = glassesPage ? 'glasses' : choice ? 'summary-chosen' : 'summary';
       const uri = await savePdf(bytes, `${name}-${visitId}-v${v.version}.pdf`);
       setLoad({ status: 'ready', uri, ...base });
+      track({ type: 'pdf.viewed', visitId, screen: glassesPage ? 'glasses' : 'summary' });
     } catch (e) {
+      track({
+        type: 'app.error',
+        code: e instanceof ApiError ? e.code.slice(0, 40) : 'unknown',
+        screen: 'summary',
+      });
       setLoad({ status: 'error', offline: e instanceof ApiError && e.code === 'network' });
     }
   }, [visitId, file, version, me, glassesPage, choice]);
@@ -66,6 +73,8 @@ export default function SummaryScreen() {
   async function act(what: 'share' | 'print', uri: string) {
     try {
       await (what === 'share' ? sharePdf(uri) : printPdf(uri));
+      if (what === 'share')
+        track({ type: 'pdf.shared', visitId, screen: glassesPage ? 'glasses' : 'summary' });
     } catch {
       Alert.alert(what === 'share' ? 'Could not share' : 'Could not print', 'Try again.');
     }
