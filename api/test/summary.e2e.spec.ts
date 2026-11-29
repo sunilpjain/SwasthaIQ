@@ -177,4 +177,101 @@ describe('A4 consultation summary (DIG-72/73)', () => {
       'not_your_visit',
     );
   });
+
+  it('prints the glasses prescription on its own page for an eye visit, and 404s without one (DIG-105)', async () => {
+    const gastro = await http()
+      .get(`/visits/${V}/glasses.pdf`)
+      .set('Authorization', `Bearer ${saiyam}`)
+      .expect(404);
+    expect(gastro.body.code).toBe('no_glasses');
+    const VE = 'c1b2c3d4-0000-4000-8000-000000000002';
+    const at = '2026-11-29T04:00:00.000Z';
+    const g = (key: string, value: string) => ({
+      section: 'glasses',
+      key,
+      value,
+      source: 'typed',
+      confirmed: true,
+      clientUpdatedAt: at,
+    });
+    await http()
+      .put(`/visits/${VE}`)
+      .set('Authorization', `Bearer ${samradnyee}`)
+      .send({
+        patientId: seedUuid('patient:E2'),
+        fields: [g('re_dist_sph', '−1.25'), g('le_dist_sph', '−1.50'), g('pd', '62')],
+      })
+      .expect(200);
+    const doc = (
+      await http().get(`/visits/${VE}/summary`).set('Authorization', `Bearer ${samradnyee}`).expect(200)
+    ).body as SummaryDocument;
+    expect(doc.sections.find((s) => s.id === 'glasses-prescription')?.table?.rows[0]).toEqual([
+      'OD',
+      '−1.25',
+      '—',
+      '—',
+      '—',
+      '—',
+      '—',
+    ]);
+    const res = await http()
+      .get(`/visits/${VE}/glasses.pdf`)
+      .set('Authorization', `Bearer ${samradnyee}`)
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
+    expect(res.headers['content-disposition']).toBe('inline; filename="spectacle-prescription-v1.pdf"');
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+  });
+
+  describe('sections on the printout (DIG-104)', () => {
+    const me = (tok = saiyam) => http().get('/me/print-sections').set('Authorization', `Bearer ${tok}`);
+
+    it('marks vitals (when recorded), medicines and plan as always printed', async () => {
+      const doc = await summary();
+      const required = doc.sections.filter((s) => s.required).map((s) => s.id);
+      expect(required).toContain('medication-order');
+      expect(required).not.toContain('advice');
+    });
+
+    it('saves a default per doctor and prints with it, keeping the stored file complete', async () => {
+      expect((await me().expect(200)).body).toEqual({ hidden: [] });
+      const saved = await http()
+        .put('/me/print-sections')
+        .set('Authorization', `Bearer ${saiyam}`)
+        .send({ hidden: ['advice', 'advice', 'medication-order'] })
+        .expect(200);
+      expect(saved.body).toEqual({ hidden: ['advice', 'medication-order'] });
+      expect((await me(samradnyee).expect(200)).body).toEqual({ hidden: [] }); // per doctor
+      const stored = t.files.files.get(summaryKey(V, 2))!.body;
+      const res = await pdf(saiyam).expect(200);
+      expect(Buffer.compare(res.body as Buffer, stored)).not.toBe(0); // advice left off this print
+      expect(t.files.files.get(summaryKey(V, 2))!.body).toBe(stored); // stored file untouched
+      await http()
+        .put('/me/print-sections')
+        .set('Authorization', `Bearer ${saiyam}`)
+        .send({ hidden: ['Bad Id!'] })
+        .expect(400);
+    });
+
+    it('lets the doctor choose sections for one print, audited without text', async () => {
+      const res = await http()
+        .get(`/visits/${V}/summary.pdf?hide=allergy&custom=1`)
+        .set('Authorization', `Bearer ${saiyam}`)
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+      const audit = await t.db
+        .selectFrom('audit_log')
+        .selectAll()
+        .where('action', '=', 'visit.print_sections')
+        .execute();
+      expect(audit).toEqual([expect.objectContaining({ entity_id: V })]);
+      await http()
+        .get(`/visits/${V}/summary.pdf?hide=a;b`)
+        .set('Authorization', `Bearer ${saiyam}`)
+        .expect(400);
+    });
+  });
 });

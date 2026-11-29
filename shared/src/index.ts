@@ -514,6 +514,7 @@ export * from './note/fields';
 export * from './note/consult-fields';
 export * from './note/eye-fields';
 export * from './note/gastro-fields';
+export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';
 export * from './note/summary';
@@ -541,6 +542,16 @@ export interface SummarySection {
   lines: string[];
   /** Only on the "medication-order" section. */
   medicines?: SummaryMedicine[];
+  /** DIG-105: the glasses prescription as a table (OD / OS rows); `lines` then holds the details. */
+  table?: { head: string[]; rows: string[][] };
+  /** DIG-104: always printed (vitals when recorded, medication order, plan). */
+  required?: boolean;
+}
+
+/** DIG-104: a doctor's default sections left off the printed A4 (GET / PUT /me/print-sections). */
+export interface PrintSections {
+  /** Section ids, e.g. "family-and-social-history". Required sections are never hidden. */
+  hidden: string[];
 }
 
 /**
@@ -571,6 +582,10 @@ export interface SummaryDocument {
  */
 export interface PrintCopyInput {
   version: number;
+  /** DIG-104: sections left off this printout; omitted = the doctor's default. */
+  hidden?: string[];
+  /** True when the doctor chose sections for this print only (footer note, audited). */
+  customSections?: boolean;
   sections: { id: string; lines: string[] }[];
   medicines?: { id: string; instruction: string; local: string | null }[];
 }

@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { EYE_SIDES } from '@swasthyaiq/shared';
+import {
+  COATINGS,
+  EYE_SIDES,
+  eyesWithLines,
+  GLASSES_FIELD,
+  GLASSES_ROWS,
+  GLASSES_USES,
+  glassesKey,
+  glassesPrefill,
+  glassesWarnings,
+  LENS_TYPES,
+  VALID_FOR,
+} from '@swasthyaiq/shared';
 import Card from '../patient/Card';
 import { istTime } from '../queue/queue-view';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
@@ -55,7 +67,7 @@ function SingleChoice({
 
 export function PurposeCard({ d, readOnly }: Props) {
   return (
-    <Card title="Purpose of visit">
+    <Card id="purpose" title="Purpose of visit">
       <SingleChoice d={d} field={EYE_FIELD.purpose} options={PURPOSES} readOnly={readOnly} />
     </Card>
   );
@@ -113,7 +125,7 @@ function TableHeader() {
 /** Vision & refraction: unaided, glasses, pinhole, near, refraction, add, BCVA for OD and OS. */
 export function VisionCard({ d, readOnly }: Props) {
   return (
-    <Card title="Vision & refraction">
+    <Card id="vision" title="Vision & refraction">
       <TableHeader />
       {VISION_ROWS.map((r) => (
         <View key={r.key} style={styles.row}>
@@ -137,7 +149,7 @@ export function VisionCard({ d, readOnly }: Props) {
 export function IopCard({ d, readOnly }: Props) {
   const time = d.value(EYE_FIELD.iopTime);
   return (
-    <Card title="IOP">
+    <Card id="iop" title="IOP">
       <Text style={chipStyles.chipLabel}>Method</Text>
       <SingleChoice d={d} field={EYE_FIELD.iopMethod} options={IOP_METHODS} readOnly={readOnly} />
       <TableHeader />
@@ -192,7 +204,7 @@ export function ExamCard({ d, readOnly }: Props) {
   const rows = [...EXAM_ROWS.slice(0, 2), { key: 'cover_test', label: 'Cover test' }, ...EXAM_ROWS.slice(2)];
 
   return (
-    <Card title="Examination — per eye">
+    <Card id="exam" title="Examination — per eye">
       {!readOnly ? (
         <View style={styles.normals}>
           {SIDES.map((side) => {
@@ -281,7 +293,7 @@ export function ExamCard({ d, readOnly }: Props) {
 export function DilatationCard({ d, readOnly }: Props) {
   const value = d.value(EYE_FIELD.dilatation);
   return (
-    <Card title="Dilatation">
+    <Card id="dilatation" title="Dilatation">
       <SingleChoice d={d} field={EYE_FIELD.dilatation} options={DILATATION} readOnly={readOnly} />
       {value && value !== 'Not required' ? (
         <FieldBox
@@ -300,7 +312,7 @@ export function DilatationCard({ d, readOnly }: Props) {
 
 export function PhotosCard() {
   return (
-    <Card title="Photos">
+    <Card id="photos" title="Photos">
       <Text style={styles.note}>
         Fundus and slit-lamp photos, or a photo of a paper sketch, arrive with DIG-94 (photo attachments).
       </Text>
@@ -310,7 +322,7 @@ export function PhotosCard() {
 
 export function SurgeryCard({ d, readOnly }: Props) {
   return (
-    <Card title="Surgery plan">
+    <Card id="surgery" title="Surgery plan">
       <Text style={chipStyles.chipLabel}>Eye</Text>
       <SingleChoice d={d} field={EYE_FIELD.surgeryEye} options={EYE_SIDES} readOnly={readOnly} />
       <FieldBox
@@ -330,28 +342,156 @@ export function SurgeryCard({ d, readOnly }: Props) {
 export function EyeTagChips({
   onTag,
   readOnly,
+  complaint,
 }: {
   onTag: (eye: (typeof EYE_SIDES)[number]) => void;
   readOnly: boolean;
+  /** DIG-101: the complaint text, so an eye that already has a line shows as selected. */
+  complaint: string;
 }) {
+  const tagged = eyesWithLines(complaint);
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={chipStyles.chipLabel}>Eye</Text>
+      <Text style={chipStyles.chipLabel}>Eye · tap to start a line for that eye</Text>
       <Chips>
         {EYE_SIDES.map((e) => (
-          <Pressable
-            key={e}
-            onPress={() => onTag(e)}
-            disabled={readOnly}
-            style={chipStyles.chip}
-            accessibilityRole="button"
-            accessibilityLabel={`Start a complaint for ${e}`}
-          >
-            <Text style={chipStyles.chipText}>{e}</Text>
-          </Pressable>
+          <Chip key={e} label={e} selected={tagged.has(e)} disabled={readOnly} onPress={() => onTag(e)} />
         ))}
       </Chips>
     </View>
+  );
+}
+
+/** A chip row that stores one choice (or several, comma-separated) in a field. */
+function ChoiceChips({
+  d,
+  field,
+  options,
+  readOnly,
+  label,
+  multi = false,
+}: Props & { field: string; options: readonly string[]; label: string; multi?: boolean }) {
+  const value = d.value(field);
+  const chosen = value
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <Text style={chipStyles.chipLabel}>{label}</Text>
+      <Chips>
+        {options.map((o) => {
+          const on = chosen.includes(o);
+          return (
+            <Chip
+              key={o}
+              label={o}
+              selected={on}
+              disabled={readOnly}
+              onPress={() =>
+                d.setField(
+                  field,
+                  multi ? (on ? chosen.filter((x) => x !== o) : [...chosen, o]).join(', ') : on ? '' : o,
+                )
+              }
+            />
+          );
+        })}
+      </Chips>
+    </View>
+  );
+}
+
+/**
+ * DIG-105: glasses (spectacle) prescription. Per eye: distance SPH / CYL / AXIS / VA, ADD and near
+ * VA; PD, lens type, use, coatings and validity. "Fill from refraction" copies what the vision
+ * card holds into empty cells. Checks only warn.
+ */
+export function GlassesCard({ d, readOnly }: Props) {
+  const fields = d.state.fields;
+  const prefill = glassesPrefill(fields);
+  const warnings = glassesWarnings(fields);
+  return (
+    <Card id="glasses" title="Glasses prescription">
+      {!readOnly && Object.keys(prefill).length ? (
+        <Pressable
+          style={styles.normal}
+          onPress={() => {
+            for (const [k, v] of Object.entries(prefill)) d.setField(k, v);
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.normalText}>Fill from refraction ({Object.keys(prefill).length} values)</Text>
+        </Pressable>
+      ) : null}
+      <TableHeader />
+      {GLASSES_ROWS.map((r) => (
+        <View key={r.key} style={styles.row}>
+          <Text style={styles.rowLabel}>{r.label}</Text>
+          {SIDES.map((s) => (
+            <Cell
+              key={s}
+              label={`${r.label} ${s}`}
+              value={d.value(glassesKey(s, r.key))}
+              onChange={(v) => d.setField(glassesKey(s, r.key), v)}
+              placeholder={r.placeholder}
+              readOnly={readOnly}
+              keyboardType={/va$/.test(r.key) ? 'default' : 'numbers-and-punctuation'}
+              warn={warnings.some((w) => w.startsWith(s) && w.includes(r.label.split(' ').pop()!))}
+            />
+          ))}
+        </View>
+      ))}
+      <View style={styles.row}>
+        <Text style={styles.rowLabel}>PD (mm)</Text>
+        <Cell
+          label="PD in millimetres"
+          value={d.value(GLASSES_FIELD.pd)}
+          onChange={(v) => d.setField(GLASSES_FIELD.pd, v)}
+          placeholder="62"
+          readOnly={readOnly}
+          keyboardType="number-pad"
+        />
+        <View style={{ flex: 1 }} />
+      </View>
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.lensType}
+        options={LENS_TYPES}
+        label="Lens"
+      />
+      <ChoiceChips d={d} readOnly={readOnly} field={GLASSES_FIELD.use} options={GLASSES_USES} label="Use" />
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.coatings}
+        options={COATINGS}
+        label="Coatings (optional)"
+        multi
+      />
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.validFor}
+        options={VALID_FOR}
+        label="Valid for"
+      />
+      <TextInput
+        style={[styles.cell, { textAlign: 'left' }]}
+        value={d.value(GLASSES_FIELD.remarks)}
+        onChangeText={(v) => d.setField(GLASSES_FIELD.remarks, v)}
+        placeholder="Remarks for the optician (optional)"
+        placeholderTextColor={colors.onSurfaceVariant}
+        editable={!readOnly}
+        accessibilityLabel="Remarks for the optician"
+      />
+      {warnings.map((w) => (
+        <Text key={w} style={styles.warning}>
+          ⚠ {w} You can still print it.
+        </Text>
+      ))}
+    </Card>
   );
 }
 

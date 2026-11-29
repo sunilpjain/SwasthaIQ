@@ -1,6 +1,6 @@
 import type { SummaryDocument } from '@swasthyaiq/shared';
 import { pdfSafe, renderSummaryPdf, scriptRuns } from './pdf';
-import { applyPrintCopy, PrintCopyMismatch } from './summary-document';
+import { applyPrintCopy, effectiveHidden, PrintCopyMismatch, withoutSections } from './summary-document';
 
 const doc: SummaryDocument = {
   visitId: 'v',
@@ -80,5 +80,15 @@ describe('A4 PDF (DIG-72)', () => {
         medicines: [{ id: 'x', instruction: '', local: null }],
       }),
     ).toThrow(PrintCopyMismatch);
+  });
+
+  it('never hides a required section, and drops only known optional ones (DIG-104)', () => {
+    const d = {
+      ...doc,
+      sections: doc.sections.map((s) => (s.id === 'medication-order' ? { ...s, required: true } : s)),
+    };
+    expect(effectiveHidden(d, ['advice', 'medication-order', 'unknown'])).toEqual(['advice']);
+    expect(withoutSections(d, ['advice']).sections.map((s) => s.id)).toEqual(['medication-order']);
+    expect(withoutSections(d, [])).toBe(d);
   });
 });

@@ -53,6 +53,7 @@ export default function ConditionsCard({
 
   return (
     <Card
+      id="conditions"
       title="Conditions (past history)"
       action={editing ? 'Done' : 'Edit'}
       onAction={() => setEditing(!editing)}

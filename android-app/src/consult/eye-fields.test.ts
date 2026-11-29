@@ -1,5 +1,6 @@
 import {
   addEyeTag,
+  eyesWithLines,
   EXAM_ROWS,
   eyeKey,
   eyeLabel,
@@ -18,6 +19,9 @@ describe('eye fields (DIG-52)', () => {
     expect(addEyeTag('', 'OS')).toBe('OS: ');
     expect(addEyeTag('OS: blurred vision for 6 months', 'OD')).toBe('OS: blurred vision for 6 months\nOD: ');
     expect(addEyeTag('OS: blurred\n\n', 'OU')).toBe('OS: blurred\nOU: ');
+    // DIG-101: an eye that already has a line is not added twice, and shows as selected.
+    expect(addEyeTag('OS: blurred', 'OS')).toBe('OS: blurred');
+    expect([...eyesWithLines('OS: blurred\n od : watering\nno eye here: x')]).toEqual(['OS', 'OD']);
   });
 
   it('shows prescription eyes as OD / OS / OU', () => {

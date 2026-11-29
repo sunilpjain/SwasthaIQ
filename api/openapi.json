@@ -374,9 +374,64 @@
         ]
       }
     },
+    "/visits/{id}/glasses.pdf": {
+      "get": {
+        "operationId": "SummaryController_glasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
     "/visits/{id}/print-copy": {
       "post": {
         "operationId": "SummaryController_printCopy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/me/print-sections": {
+      "get": {
+        "operationId": "PrintSectionsController_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      },
+      "put": {
+        "operationId": "PrintSectionsController_save",
         "parameters": [],
         "responses": {
           "200": {

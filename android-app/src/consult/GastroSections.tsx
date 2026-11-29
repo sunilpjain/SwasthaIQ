@@ -32,7 +32,7 @@ export function GastroExamCard({ d, readOnly }: Props) {
   const add = (phrase: string) => d.setField(GASTRO_FIELD.perAbdomen, appendPhrase(pa, phrase));
 
   return (
-    <Card title="Systemic examination — P/A">
+    <Card id="pa" title="Systemic examination — P/A">
       <Text style={chipStyles.chipLabel}>Tenderness</Text>
       <Chips>
         {TENDERNESS_CHIPS.map((c) => (

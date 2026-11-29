@@ -1,0 +1,91 @@
+import type { NoteField } from '@swasthyaiq/shared';
+import { firstToOpen, historyCards, orderCards, type NoteState } from './card-summaries';
+
+const typed = (value: string): NoteField => ({ value, source: 'typed', confirmed: true });
+const note = (o: Partial<NoteState> = {}): NoteState => ({
+  fields: {},
+  diagnoses: [],
+  investigations: [],
+  rxLines: [],
+  followUp: null,
+  ...o,
+});
+const now = new Date('2026-11-29T05:00:00Z');
+
+describe('accordion card summaries (DIG-103)', () => {
+  it('summarises the gastro history cards and opens at the first empty one', () => {
+    const cards = historyCards(
+      'gastro',
+      note({
+        fields: {
+          'complaint.chief_complaint': typed('Burning after meals\n2 weeks'),
+          'vitals.bp': typed('128/84'),
+          'vitals.pulse': typed('82'),
+        },
+      }),
+    );
+    expect(cards.map((c) => [c.id, c.summary])).toEqual([
+      ['complaint', 'Burning after meals · 2 weeks'],
+      ['history', null],
+      ['vitals', 'BP 128/84 · Pulse 82'],
+      ['general', null],
+      ['pa', null],
+    ]);
+    expect(firstToOpen(cards)).toEqual(['history']);
+  });
+
+  it('flags unconfirmed dictated values, and skips the photos card when choosing what to open', () => {
+    const cards = historyCards(
+      'eye',
+      note({
+        fields: {
+          'eye.purpose': typed('Review'),
+          'complaint.chief_complaint': { value: 'OS: blurred', source: 'dictated', confirmed: false },
+          'history.past_medical': typed('Diabetes'),
+          'eye.re_va_unaided': typed('6/12'),
+          'eye.re_iop': typed('18'),
+          'eye.re_pupil': typed('RRR'),
+          'eye.dilatation': typed('OU'),
+          'vitals.bp': typed('120/80'),
+        },
+      }),
+    );
+    expect(cards.find((c) => c.id === 'complaint')?.attention).toBe(true);
+    expect(cards.find((c) => c.id === 'vision')?.summary).toBe('VA OD 6/12 · OS —');
+    expect(cards.find((c) => c.id === 'exam')?.summary).toMatch(/^1 of \d+ rows filled$/);
+    expect(firstToOpen(cards)).toEqual(['complaint']); // nothing empty except photos: first needing attention
+  });
+
+  it('marks a missing diagnosis and a missing eye on the orders cards', () => {
+    const cards = orderCards(
+      'eye',
+      note({
+        rxLines: [
+          {
+            id: 'l1',
+            medicineId: null,
+            route: 'eye',
+            medicineGeneric: 'timolol 0.5%',
+            form: 'Eye drops',
+            eye: null,
+            dose: '1 drop',
+            frequency: '1-0-0-1',
+            timing: null,
+            duration: '3 months',
+            taper: null,
+            instructionsEn: null,
+            instructionsLocal: null,
+            instructionsLanguage: null,
+          },
+        ],
+        investigations: [{ testName: 'OCT', testCode: null }],
+        followUp: '2026-12-29',
+      }),
+      now,
+    );
+    expect(cards.map((c) => c.id)).toEqual(['diagnosis', 'surgery', 'medication', 'glasses', 'plan']);
+    expect(cards[0]).toMatchObject({ summary: null, attention: true });
+    expect(cards[2]).toMatchObject({ summary: '1 medicine · timolol 0.5%', attention: true });
+    expect(cards[4]?.summary).toMatch(/^Tests: OCT · In 1 month/);
+  });
+});

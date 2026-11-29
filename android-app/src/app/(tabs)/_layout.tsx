@@ -28,7 +28,7 @@ export default function TabsLayout() {
         options={{ title: 'Patient', tabBarIcon: icon('👤'), headerShown: false }}
       />
       <Tabs.Screen name="consult" options={{ title: 'Consult', tabBarIcon: icon('✎'), headerShown: false }} />
-      <Tabs.Screen name="rx" options={{ title: 'Rx', tabBarIcon: icon('℞') }} />
+      <Tabs.Screen name="rx" options={{ title: 'Rx', tabBarIcon: icon('℞'), headerShown: false }} />
     </Tabs>
   );
 }

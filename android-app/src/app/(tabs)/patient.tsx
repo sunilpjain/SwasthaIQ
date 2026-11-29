@@ -17,6 +17,8 @@ import Placeholder from '../../components/Placeholder';
 import ProfileMenu from '../../components/ProfileMenu';
 import { canEdit, versionTag } from '../../consult/amend';
 import Card, { cardStyles } from '../../patient/Card';
+import { patientCards } from '../../patient/patient-cards';
+import { Accordion, AccordionBar } from '../../ui/accordion';
 import ConditionsCard from '../../patient/ConditionsCard';
 import {
   currentMedicineRows,
@@ -111,6 +113,8 @@ export default function PatientScreen() {
   const meds = currentMedicineRows(d.currentMedicines, myId);
   const last = lastVisitLines(d, myId);
   const now = new Date();
+  // DIG-103: what each folded card shows.
+  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null);
   const lastTag = d.lastVisit ? versionTag(d.lastVisit, now, istTime) : null;
   // DIG-97: the signing doctor can edit a signed visit; it is saved as a new version.
   const editVisit = (visitId: string) => {
@@ -159,101 +163,107 @@ export default function PatientScreen() {
         {status ? <Text style={styles.headerStatus}>{status}</Text> : null}
       </View>
 
-      <ScrollView
-        style={styles.body}
-        contentContainerStyle={styles.content}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            colors={[colors.primary]}
-            onRefresh={async () => {
-              setRefreshing(true);
-              await fetchPatient();
-              setRefreshing(false);
-            }}
-          />
-        }
-      >
-        {shared ? (
-          <View style={styles.shared}>
-            <Text style={styles.sharedText}>{shared}</Text>
-          </View>
-        ) : null}
-
-        <ConditionsCard patientId={p.id} conditions={d.conditions} onChanged={() => void fetchPatient()} />
-
-        <Card title="Current medicines">
-          {meds.length === 0 ? <Text style={cardStyles.empty}>No current medicines.</Text> : null}
-          {meds.map((m) => (
-            <View key={m.key} style={cardStyles.line}>
-              <Text style={cardStyles.lineText}>{m.text}</Text>
-              <Text style={cardStyles.lineSide}>{m.by}</Text>
-            </View>
-          ))}
-        </Card>
-
-        <Card
-          title="Last visit"
-          action={d.visits.length ? 'Timeline' : undefined}
-          onAction={() => setTimelineOpen(true)}
+      <Accordion screen="patient" cards={cards} initialOpen={['medicines', 'last-visit']}>
+        <ScrollView
+          style={styles.body}
+          contentContainerStyle={styles.content}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              colors={[colors.primary]}
+              onRefresh={async () => {
+                setRefreshing(true);
+                await fetchPatient();
+                setRefreshing(false);
+              }}
+            />
+          }
         >
-          {last ? (
-            <>
-              <Text style={styles.meta}>
-                {last.meta}
-                {lastTag ? ` · ${lastTag}` : ''}
-              </Text>
-              <Text style={styles.diagnosis}>{last.diagnosis}</Text>
-              {last.rx ? <Text style={cardStyles.lineText}>{last.rx}</Text> : null}
-              {d.lastVisit ? (
-                <Pressable
-                  style={styles.editLink}
-                  onPress={() => router.push({ pathname: '/summary', params: { visitId: d.lastVisit!.id } })}
-                  accessibilityRole="button"
-                  accessibilityLabel="Open the last visit's A4 summary"
-                >
-                  <Text style={styles.outlineText}>A4 summary</Text>
-                </Pressable>
-              ) : null}
-              {d.lastVisit && canEdit(d.lastVisit, myId) ? (
-                <Pressable
-                  style={styles.editLink}
-                  onPress={() => editVisit(d.lastVisit!.id)}
-                  accessibilityRole="button"
-                  accessibilityLabel="Edit the last visit's note"
-                >
-                  <Text style={styles.outlineText}>Edit note</Text>
-                </Pressable>
-              ) : null}
-            </>
-          ) : (
-            <Text style={cardStyles.empty}>No previous visits. This is the patient’s first visit.</Text>
-          )}
-        </Card>
-
-        <Card title="Latest labs">
-          {d.latestLabs.length === 0 ? <Text style={cardStyles.empty}>No lab results yet.</Text> : null}
-          {d.latestLabs.map((l) => {
-            const flag = labFlag(l);
-            return (
-              <View key={l.testCode} style={cardStyles.line}>
-                <Text style={cardStyles.lineText}>
-                  {labText(l)}
-                  <Text style={styles.labDate}> {shortDate(l.reportDate)}</Text>
-                </Text>
-                <Text style={[styles.flag, flag.tone !== 'normal' && { color: colors.error }]}>
-                  {flag.label}
-                </Text>
-              </View>
-            );
-          })}
-          {d.pendingTests.map((t) => (
-            <View key={`${t.visitId}-${t.testName}`} style={styles.pending}>
-              <Text style={styles.pendingText}>Pending: {pendingText(t)}</Text>
+          <AccordionBar />
+          {shared ? (
+            <View style={styles.shared}>
+              <Text style={styles.sharedText}>{shared}</Text>
             </View>
-          ))}
-        </Card>
-      </ScrollView>
+          ) : null}
+
+          <ConditionsCard patientId={p.id} conditions={d.conditions} onChanged={() => void fetchPatient()} />
+
+          <Card id="medicines" title="Current medicines">
+            {meds.length === 0 ? <Text style={cardStyles.empty}>No current medicines.</Text> : null}
+            {meds.map((m) => (
+              <View key={m.key} style={cardStyles.line}>
+                <Text style={cardStyles.lineText}>{m.text}</Text>
+                <Text style={cardStyles.lineSide}>{m.by}</Text>
+              </View>
+            ))}
+          </Card>
+
+          <Card
+            id="last-visit"
+            title="Last visit"
+            action={d.visits.length ? 'Timeline' : undefined}
+            onAction={() => setTimelineOpen(true)}
+          >
+            {last ? (
+              <>
+                <Text style={styles.meta}>
+                  {last.meta}
+                  {lastTag ? ` · ${lastTag}` : ''}
+                </Text>
+                <Text style={styles.diagnosis}>{last.diagnosis}</Text>
+                {last.rx ? <Text style={cardStyles.lineText}>{last.rx}</Text> : null}
+                {d.lastVisit ? (
+                  <Pressable
+                    style={styles.editLink}
+                    onPress={() =>
+                      router.push({ pathname: '/summary', params: { visitId: d.lastVisit!.id } })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel="Open the last visit's A4 summary"
+                  >
+                    <Text style={styles.outlineText}>A4 summary</Text>
+                  </Pressable>
+                ) : null}
+                {d.lastVisit && canEdit(d.lastVisit, myId) ? (
+                  <Pressable
+                    style={styles.editLink}
+                    onPress={() => editVisit(d.lastVisit!.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Edit the last visit's note"
+                  >
+                    <Text style={styles.outlineText}>Edit note</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : (
+              <Text style={cardStyles.empty}>No previous visits. This is the patient’s first visit.</Text>
+            )}
+          </Card>
+
+          <Card id="labs" title="Latest labs">
+            {d.latestLabs.length === 0 ? <Text style={cardStyles.empty}>No lab results yet.</Text> : null}
+            {d.latestLabs.map((l) => {
+              const flag = labFlag(l);
+              return (
+                <View key={l.testCode} style={cardStyles.line}>
+                  <Text style={cardStyles.lineText}>
+                    {labText(l)}
+                    <Text style={styles.labDate}> {shortDate(l.reportDate)}</Text>
+                  </Text>
+                  <Text style={[styles.flag, flag.tone !== 'normal' && { color: colors.error }]}>
+                    {flag.label}
+                  </Text>
+                </View>
+              );
+            })}
+            {d.pendingTests.map((t) => (
+              <View key={`${t.visitId}-${t.testName}`} style={styles.pending}>
+                <Text style={styles.pendingText}>Pending: {pendingText(t)}</Text>
+              </View>
+            ))}
+          </Card>
+        </ScrollView>
+      </Accordion>
 
       <View style={styles.actions}>
         <Pressable

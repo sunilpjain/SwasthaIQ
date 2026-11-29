@@ -20,6 +20,19 @@ function text(v: unknown, path: string, allowNull = false): string | null {
   return v;
 }
 
+/** DIG-104: a list of section ids (hidden sections). */
+export function sectionIds(v: unknown, path: string): string[] {
+  if (!Array.isArray(v) || v.length > 40) bad(path, 'must be a list of section ids');
+  return [
+    ...new Set(
+      v.map((id, i) => {
+        if (typeof id !== 'string' || !ID_RE.test(id)) bad(`${path}[${i}]`, 'must be a section id');
+        return id;
+      }),
+    ),
+  ];
+}
+
 export function parsePrintCopy(body: unknown): PrintCopyInput {
   if (!isObject(body)) bad('body', 'must be a JSON object');
   if (!Number.isInteger(body.version) || (body.version as number) < 1)
@@ -32,6 +45,11 @@ export function parsePrintCopy(body: unknown): PrintCopyInput {
     return { id: s.id, lines: s.lines.map((l, j) => text(l, `sections[${i}].lines[${j}]`) as string) };
   });
   const out: PrintCopyInput = { version: body.version as number, sections };
+  if (body.hidden !== undefined) out.hidden = sectionIds(body.hidden, 'hidden');
+  if (body.customSections !== undefined) {
+    if (typeof body.customSections !== 'boolean') bad('customSections', 'must be true or false');
+    out.customSections = body.customSections;
+  }
   if (body.medicines !== undefined) {
     if (!Array.isArray(body.medicines) || body.medicines.length > 30) bad('medicines', 'must be a list');
     out.medicines = body.medicines.map((m, i) => {

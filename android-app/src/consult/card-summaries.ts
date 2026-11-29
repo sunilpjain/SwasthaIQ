@@ -1,0 +1,187 @@
+import {
+  EXAM_ROWS,
+  EYE_FIELD,
+  eyeKey,
+  FIELD,
+  followUpLabel,
+  GASTRO_FIELD,
+  glassesTable,
+  glassesWarnings,
+  linesMissingEye,
+  VITALS,
+  type Diagnosis,
+  type InvestigationOrder,
+  type NoteField,
+  type RxLineInput,
+  type Specialty,
+} from '@swasthyaiq/shared';
+import type { CardInfo } from '../ui/accordion';
+
+/**
+ * One-line summaries of the consult cards for the accordion (DIG-103): what a folded card shows,
+ * whether it is filled (✓) and whether it needs attention (warning dot). Pure, so it is tested.
+ */
+
+export interface NoteState {
+  fields: Record<string, NoteField>;
+  diagnoses: Diagnosis[];
+  investigations: InvestigationOrder[];
+  rxLines: RxLineInput[];
+  followUp: string | null;
+}
+
+const MAX = 90;
+const cut = (s: string) => (s.length > MAX ? `${s.slice(0, MAX - 1)}…` : s);
+
+function summary(parts: (string | null | undefined)[]): string | null {
+  const text = parts
+    .map((p) => p?.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .join(' · ');
+  return text ? cut(text) : null;
+}
+
+const v = (f: Record<string, NoteField>, key: string) => f[key]?.value.trim() || null;
+
+/** Dictated or scanned values the doctor has not confirmed yet, among these keys. */
+const unconfirmed = (f: Record<string, NoteField>, keys: string[]) =>
+  keys.some((k) => f[k] && f[k]!.source !== 'typed' && !f[k]!.confirmed && f[k]!.value.trim());
+
+function card(
+  id: string,
+  parts: (string | null | undefined)[],
+  keys: string[],
+  f: Record<string, NoteField>,
+): CardInfo {
+  return { id, summary: summary(parts), attention: unconfirmed(f, keys) };
+}
+
+const eyeKeys = (key: string) => [eyeKey('OD', key), eyeKey('OS', key)];
+const pair = (f: Record<string, NoteField>, key: string, label: string) => {
+  const od = v(f, eyeKey('OD', key));
+  const os = v(f, eyeKey('OS', key));
+  return od || os ? `${label} OD ${od ?? '—'} · OS ${os ?? '—'}` : null;
+};
+
+/** Consult tab cards, in screen order. */
+export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
+  const f = n.fields;
+  const vitalKeys = VITALS.map((x) => x.key);
+  const vitals = card(
+    'vitals',
+    VITALS.map((x) => (v(f, x.key) ? `${x.label} ${v(f, x.key)}` : null)),
+    vitalKeys,
+    f,
+  );
+  const complaint = card('complaint', [v(f, FIELD.complaint)?.split('\n').join(' · ')], [FIELD.complaint], f);
+  const historyKeys = [FIELD.pastMedical, FIELD.procedures, FIELD.allergies, FIELD.familySocial];
+  const history = card(
+    'history',
+    historyKeys.map((k) => v(f, k)),
+    historyKeys,
+    f,
+  );
+  if (specialty === 'eye') {
+    const examKeys = EXAM_ROWS.flatMap((r) => eyeKeys(r.key));
+    const examFilled = EXAM_ROWS.filter((r) => v(f, eyeKey('OD', r.key)) || v(f, eyeKey('OS', r.key))).length;
+    return [
+      card('purpose', [v(f, EYE_FIELD.purpose)], [EYE_FIELD.purpose], f),
+      complaint,
+      history,
+      card(
+        'vision',
+        [pair(f, 'va_unaided', 'VA'), pair(f, 'bcva', 'BCVA'), pair(f, 'refraction', 'Ref')],
+        [...eyeKeys('va_unaided'), ...eyeKeys('bcva'), ...eyeKeys('refraction')],
+        f,
+      ),
+      card('iop', [pair(f, 'iop', 'IOP'), v(f, EYE_FIELD.iopMethod)], eyeKeys('iop'), f),
+      card(
+        'exam',
+        [examFilled ? `${examFilled} of ${EXAM_ROWS.length} rows filled` : null, v(f, EYE_FIELD.examNotes)],
+        examKeys,
+        f,
+      ),
+      card(
+        'dilatation',
+        [v(f, EYE_FIELD.dilatation), v(f, EYE_FIELD.dilatationDrug)],
+        [EYE_FIELD.dilatation],
+        f,
+      ),
+      { id: 'photos', summary: 'Photos arrive in Sprint 4', attention: false, filled: false },
+      vitals,
+    ];
+  }
+  const paKeys = [GASTRO_FIELD.perAbdomen, GASTRO_FIELD.otherSystems, GASTRO_FIELD.alarmFeatures];
+  return [
+    complaint,
+    history,
+    vitals,
+    card('general', [v(f, FIELD.generalExam)], [FIELD.generalExam], f),
+    card(
+      'pa',
+      paKeys.map((k) => v(f, k)),
+      paKeys,
+      f,
+    ),
+  ];
+}
+
+/** Orders & Rx tab cards, in screen order. */
+export function orderCards(specialty: Specialty, n: NoteState, now: Date): CardInfo[] {
+  const f = n.fields;
+  const diagnosis: CardInfo = {
+    id: 'diagnosis',
+    summary: summary([
+      n.diagnoses.map((d) => (d.icd10Code ? `${d.icd10Code} ${d.label}` : d.label)).join(', '),
+      v(f, FIELD.assessment),
+    ]),
+    // A diagnosis is needed to sign.
+    attention: n.diagnoses.length === 0 || unconfirmed(f, [FIELD.assessment]),
+  };
+  const noEye = linesMissingEye(n.rxLines).length;
+  const medication: CardInfo = {
+    id: 'medication',
+    summary: n.rxLines.length
+      ? summary([
+          `${n.rxLines.length} medicine${n.rxLines.length === 1 ? '' : 's'}`,
+          n.rxLines.map((l) => l.medicineGeneric).join(', '),
+        ])
+      : null,
+    attention: noEye > 0,
+  };
+  const planKeys = [GASTRO_FIELD.planType, FIELD.plan, FIELD.advice];
+  const plan = card(
+    'plan',
+    [
+      n.investigations.length ? `Tests: ${n.investigations.map((t) => t.testName).join(', ')}` : null,
+      ...planKeys.map((k) => v(f, k)),
+      n.followUp ? followUpLabel(n.followUp, now) : null,
+    ],
+    planKeys,
+    f,
+  );
+  if (specialty === 'eye') {
+    const surgery = card(
+      'surgery',
+      [v(f, EYE_FIELD.surgeryEye), v(f, EYE_FIELD.surgeryIol)],
+      [EYE_FIELD.surgeryEye],
+      f,
+    );
+    const g = glassesTable(f);
+    const glasses: CardInfo = {
+      id: 'glasses',
+      summary: g
+        ? summary([...g.rows.map((r) => `${r[0]} ${r[1]} / ${r[2]} × ${r[3]}`), ...g.details.slice(0, 1)])
+        : null,
+      attention: glassesWarnings(f).length > 0,
+    };
+    return [diagnosis, surgery, medication, glasses, plan];
+  }
+  return [diagnosis, medication, plan];
+}
+
+/** Opens at the first empty card (DIG-103); with everything filled, at the first needing attention. */
+export function firstToOpen(cards: CardInfo[]): string[] {
+  const first = cards.find((c) => c.summary === null && c.filled !== false) ?? cards.find((c) => c.attention);
+  return first ? [first.id] : [];
+}

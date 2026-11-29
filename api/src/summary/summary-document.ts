@@ -2,6 +2,8 @@ import {
   buildReview,
   dateRange,
   eyeLabel,
+  glassesTable,
+  VITALS,
   lineSig,
   lineTitle,
   shortDate,
@@ -17,6 +19,7 @@ import {
 
 export const CLINIC_NAME = 'Arihant Clinic';
 export const MEDICATION_SECTION = 'medication-order';
+export const GLASSES_SECTION = 'glasses-prescription';
 
 const slug = (title: string) =>
   title
@@ -82,8 +85,18 @@ export function buildSummaryDocument(
   });
 
   const sections: SummarySection[] = [];
+  const glasses = doctor.specialty === 'eye' ? glassesTable(fields) : null;
   for (const s of review.sections) {
     const id = slug(s.title);
+    if (id === GLASSES_SECTION && glasses) {
+      sections.push({
+        id,
+        title: s.title,
+        lines: glasses.details,
+        table: { head: glasses.head, rows: glasses.rows },
+      });
+      continue;
+    }
     sections.push({ id, title: s.title, lines: s.lines.map((l) => l.text) });
     // DIG-29 order: … diagnosis → investigation order → medication order → plan, advice, follow-up.
     if (id === 'investigation-order') sections.push(medication(medicines));
@@ -96,6 +109,24 @@ export function buildSummaryDocument(
     const i = sections.findIndex((s) => s.id === MEDICATION_SECTION);
     if (i !== -1) sections.splice(i, 1);
   }
+
+  // DIG-104: never left off a printout: vitals (when recorded), the medication order and the plan.
+  const hasVitals = VITALS.some((x) => fields[x.key]?.value.trim());
+  for (const s of sections) {
+    if (
+      s.id === MEDICATION_SECTION ||
+      s.id === 'plan' ||
+      s.id === 'action-plan' ||
+      (s.id === 'physical-evaluation' && hasVitals)
+    ) {
+      s.required = true;
+    }
+  }
+
+  // DIG-105: the glasses prescription follows the medication order.
+  const gi = sections.findIndex((s) => s.id === GLASSES_SECTION);
+  const mi = sections.findIndex((s) => s.id === MEDICATION_SECTION);
+  if (gi !== -1 && mi > gi) sections.splice(mi, 0, ...sections.splice(gi, 1));
 
   return {
     visitId: visit.id,
@@ -123,6 +154,17 @@ function medication(medicines: SummaryMedicine[]): SummarySection {
 }
 
 export class PrintCopyMismatch extends Error {}
+
+/** DIG-104: the sections actually hidden: known, optional ones only. */
+export function effectiveHidden(doc: SummaryDocument, hidden: string[]): string[] {
+  return doc.sections.filter((s) => !s.required && hidden.includes(s.id)).map((s) => s.id);
+}
+
+/** DIG-104: a copy of the document without the hidden sections. */
+export function withoutSections(doc: SummaryDocument, hidden: string[]): SummaryDocument {
+  const drop = new Set(effectiveHidden(doc, hidden));
+  return drop.size ? { ...doc, sections: doc.sections.filter((s) => !drop.has(s.id)) } : doc;
+}
 
 /**
  * Applies the doctor's print-copy edits (DIG-73) to a copy of the document. Only existing

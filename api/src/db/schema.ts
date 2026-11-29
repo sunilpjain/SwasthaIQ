@@ -173,6 +173,12 @@ export interface RxLinesTable {
   source: Generated<'dictated' | 'scanned' | 'typed'>;
 }
 
+export interface PrintPreferencesTable {
+  user_id: string;
+  hidden_sections: string[];
+  updated_at: Generated<Date>;
+}
+
 export interface VisitDocumentsTable {
   visit_id: string;
   version: number;
@@ -269,6 +275,7 @@ export interface Database {
   rx_lines: RxLinesTable;
   rx_overrides: RxOverridesTable;
   visit_documents: VisitDocumentsTable;
+  print_preferences: PrintPreferencesTable;
   attachments: AttachmentsTable;
   lab_reports: LabReportsTable;
   lab_values: LabValuesTable;

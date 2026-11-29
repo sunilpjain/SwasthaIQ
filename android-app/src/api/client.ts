@@ -14,6 +14,7 @@ import type {
   MedicineCatalogue,
   MedicineFavourite,
   PrintCopyInput,
+  PrintSections,
   SignInput,
   SummaryDocument,
   VisitAmendmentInput,
@@ -128,8 +129,27 @@ export class ApiClient {
     return this.request('GET', `/visits/${encodeURIComponent(visitId)}/summary`);
   }
   /** The A4 PDF of the latest version (DIG-72): stored for a signed visit, live for a draft. */
-  summaryPdf(visitId: string): Promise<Uint8Array> {
-    return this.binary('GET', `/visits/${encodeURIComponent(visitId)}/summary.pdf`);
+  summaryPdf(visitId: string, o: { hide?: string[]; custom?: boolean } = {}): Promise<Uint8Array> {
+    // DIG-104: sections left off this print; without `hide` the doctor's default applies.
+    const q = new URLSearchParams();
+    if (o.hide) q.set('hide', o.hide.join(','));
+    if (o.custom) q.set('custom', '1');
+    const query = q.toString();
+    return this.binary(
+      'GET',
+      `/visits/${encodeURIComponent(visitId)}/summary.pdf${query ? `?${query}` : ''}`,
+    );
+  }
+  /** DIG-104: my default sections left off printouts. */
+  printSections(): Promise<PrintSections> {
+    return this.request('GET', '/me/print-sections');
+  }
+  savePrintSections(hidden: string[]): Promise<PrintSections> {
+    return this.request('PUT', '/me/print-sections', true, { hidden });
+  }
+  /** The one-page spectacle prescription (DIG-105); 404 no_glasses when the visit has none. */
+  glassesPdf(visitId: string): Promise<Uint8Array> {
+    return this.binary('GET', `/visits/${encodeURIComponent(visitId)}/glasses.pdf`);
   }
   /** A reworded printout (DIG-73): not saved, not written back to the visit. */
   printCopyPdf(visitId: string, input: PrintCopyInput): Promise<Uint8Array> {

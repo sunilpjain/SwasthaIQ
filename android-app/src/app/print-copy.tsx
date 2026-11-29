@@ -23,7 +23,11 @@ import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
  * apply to this printout only and are never written back to the consultation record.
  */
 export default function PrintCopyScreen() {
-  const { visitId } = useLocalSearchParams<{ visitId: string }>();
+  const { visitId, hide, custom } = useLocalSearchParams<{
+    visitId: string;
+    hide?: string;
+    custom?: string;
+  }>();
   const router = useRouter();
   const [doc, setDoc] = useState<SummaryDocument | null>(null);
   const [edit, setEdit] = useState<EditableSummary | null>(null);
@@ -50,7 +54,14 @@ export default function PrintCopyScreen() {
     if (!doc || !edit || !visitId) return;
     setMaking(true);
     try {
-      const bytes = await api.printCopyPdf(visitId, printCopyInput(doc, edit));
+      // DIG-104: keep the sections chosen in the preview for this print.
+      const input = {
+        ...printCopyInput(doc, edit),
+        ...(hide !== undefined
+          ? { hidden: hide.split(',').filter(Boolean), customSections: custom === '1' }
+          : {}),
+      };
+      const bytes = await api.printCopyPdf(visitId, input);
       const uri = await savePdf(bytes, `print-copy-${visitId}-v${doc.version}.pdf`);
       router.replace({ pathname: '/summary', params: { visitId, file: uri, version: String(doc.version) } });
     } catch (e) {
