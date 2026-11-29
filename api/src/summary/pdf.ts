@@ -1,4 +1,5 @@
 import { join } from 'node:path';
+import * as fontkit from 'fontkit';
 import PDFDocument from 'pdfkit';
 import { IST_OFFSET_MS, shortDate, type SummaryDocument, type SummarySection } from '@swasthyaiq/shared';
 
@@ -47,15 +48,61 @@ export function pdfSafe(text: string): string {
   return text.replace(/→/g, '–');
 }
 
-/** Splits text into runs by script, so Gujarati and Devanagari get their own fonts. */
+const GUJ = /[\u0A80-\u0AFF]/;
+const DEVA = /[\u0900-\u097F]/;
+/** Combining marks and zero-width (non-)joiners belong to the character before them. */
+const ATTACHED = /^[\p{M}\u200C\u200D]$/u;
+
+/**
+ * Splits text into runs by script, so Gujarati and Devanagari get their own fonts. Marks and
+ * joiners stay with the run before them: a run that starts with a mark crashes font shaping.
+ */
 export function scriptRuns(text: string, base: FontName): { font: FontName; text: string }[] {
   const out: { font: FontName; text: string }[] = [];
-  for (const m of text.matchAll(/[઀-૿]+|[ऀ-ॿ]+|[^ऀ-ॿ઀-૿]+/g)) {
-    const t = m[0];
-    const font: FontName = /[઀-૿]/.test(t) ? 'Guj' : /[ऀ-ॿ]/.test(t) ? 'Deva' : base;
-    out.push({ font, text: t });
+  for (const ch of text.normalize('NFC')) {
+    const last = out[out.length - 1];
+    const font: FontName = GUJ.test(ch) ? 'Guj' : DEVA.test(ch) ? 'Deva' : base;
+    if (last && (last.font === font || ATTACHED.test(ch))) last.text += ch;
+    else out.push({ font, text: ch });
   }
-  return out;
+  return out.map((r) => ({ font: r.font, text: shapeable(r.font, r.text) }));
+}
+
+const fontkitFonts = new Map<FontName, fontkit.Font>();
+function fontkitFont(name: FontName): fontkit.Font {
+  let f = fontkitFonts.get(name);
+  if (!f) {
+    f = fontkit.openSync(join(FONT_DIR, FONTS[name])) as fontkit.Font;
+    fontkitFonts.set(name, f);
+  }
+  return f;
+}
+
+/**
+ * Text the font can shape. fontkit 1.9 throws on some mark sequences (e.g. a Gujarati vowel sign
+ * after a non-Gujarati character); such marks are dropped so the PDF always renders (dev crash,
+ * 29 Nov).
+ */
+export function shapeable(name: FontName, text: string): string {
+  const ok = (t: string) => {
+    try {
+      fontkitFont(name).layout(t);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  if (ok(text)) return text;
+  const noJoiners = text.replace(/[\u200C\u200D]/g, '');
+  if (ok(noJoiners)) return noJoiners;
+  // Keep marks that follow a letter of the run's own script; drop the rest.
+  const kept = [...noJoiners]
+    .filter(
+      (ch, i, all) =>
+        !/\p{M}/u.test(ch) || (i > 0 && /\p{L}/u.test(all[i - 1]!) && !/[a-z]/i.test(all[i - 1]!)),
+    )
+    .join('');
+  return ok(kept) ? kept : kept.replace(/\p{M}/gu, '');
 }
 
 function write(
@@ -76,9 +123,19 @@ function write(
   if (o.gap) pdf.moveDown(o.gap);
 }
 
+/**
+ * The font to measure a line's height with: its own script's font when the line is all one
+ * script, else Noto Sans. Laying out mixed text (e.g. "… · 1 drop · …" in Gujarati) in one Indic
+ * font crashed fontkit on dev (29 Nov); the line itself is still drawn run by run.
+ */
+export function measureFont(text: string): FontName {
+  const runs = scriptRuns(text, 'Sans');
+  return runs.length === 1 ? runs[0]!.font : 'Sans';
+}
+
 function measure(pdf: Pdf, text: string, width: number, font: FontName = 'Sans', size = BODY): number {
   pdf.font(font).fontSize(size);
-  return pdf.heightOfString(text, { width, lineGap: 1.5 });
+  return pdf.heightOfString(shapeable(font, pdfSafe(text)), { width, lineGap: 1.5 });
 }
 
 const bottom = () => PAGE.height - PAGE.margin - PAGE.footer;
@@ -197,7 +254,7 @@ function medicationSection(pdf: Pdf, s: SummarySection): void {
     const hDrug = measure(pdf, drug, drugW, 'SansBold', 12);
     const hInst =
       measure(pdf, med.instruction, instW) +
-      extra.reduce((h, t) => h + measure(pdf, t, instW, scriptRuns(t, 'Sans')[0]?.font ?? 'Sans'), 0);
+      extra.reduce((h, t) => h + measure(pdf, t, instW, measureFont(t)), 0);
     ensureRoom(pdf, Math.max(hDrug, hInst) + 10);
     const top = pdf.y;
     pdf
