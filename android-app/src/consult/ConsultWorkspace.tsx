@@ -17,6 +17,8 @@ import type { InvestigationOrder, PatientDetail, Specialty, VisitDetail } from '
 import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import Placeholder from '../components/Placeholder';
+import { Accordion, AccordionBar } from '../ui/accordion';
+import { firstToOpen, historyCards, orderCards } from './card-summaries';
 import { setCurrentConsult, useCurrentConsult } from './current-consult';
 import ProfileMenu from '../components/ProfileMenu';
 import {
@@ -257,6 +259,11 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       .map((r) => ({ by: doctorLabel(r.doctorId, r.doctorName, me.id), lines: r.lines })),
   });
   const field = (key: string) => state.fields[key];
+  // DIG-103: what each folded card shows.
+  const cards =
+    part === 'history'
+      ? historyCards(me.specialty ?? 'gastro', state)
+      : orderCards(me.specialty ?? 'gastro', state, now);
   const entry = queueStore.state.entries.find((e) => e.patient.id === p.id);
   const specialty: Specialty = me.specialty ?? 'gastro';
   const tests = INVESTIGATION_CHIPS[specialty];
@@ -297,7 +304,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   }
 
   const vitalsCard = (
-    <Card title="Vitals">
+    <Card id="vitals" title="Vitals">
       <View style={styles.vitals}>
         {VITALS.map((v) => {
           const value = d.value(v.key);
@@ -502,267 +509,279 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
         />
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            {editing ? (
-              <View style={styles.editBanner} accessibilityRole="alert">
-                <Text style={styles.editTitle}>
-                  Editing version {editing.version} · saves as version {editing.version + 1}
-                </Text>
-                <Text style={styles.editBody}>
-                  {sameDay && !needReason
-                    ? 'Same-day edit: no reason needed until midnight.'
-                    : 'Signed on an earlier day: give a reason for the change.'}{' '}
-                  The signed version is kept.
-                </Text>
-                {askReason && part === 'orders' ? (
-                  <TextInput
-                    style={styles.reasonInput}
-                    value={reason}
-                    onChangeText={setReason}
-                    placeholder="Reason, e.g. lab report came back"
-                    placeholderTextColor={colors.onSurfaceVariant}
-                    maxLength={500}
-                    accessibilityLabel="Reason for the change"
-                  />
-                ) : null}
-              </View>
-            ) : part === 'history' ? (
-              <>
-                <View style={styles.modes}>
-                  <ModeButton label="Dictate" disabled />
-                  <ModeButton label="Scan" disabled />
-                  <ModeButton label="Type" selected />
-                </View>
-                <Text style={styles.caption}>
-                  {saveStatusLine(state, istTime)} · Dictate and Scan arrive in Sprint 4
-                </Text>
-              </>
-            ) : (
-              <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
-            )}
-
-            {part === 'history' ? (
-              <>
-                {eye ? <PurposeCard d={d} readOnly={readOnly} /> : null}
-
-                <Card title={eye ? 'Main complaints & history' : 'Chief complaint & history'}>
-                  {eye ? (
-                    <EyeTagChips
-                      readOnly={readOnly}
-                      complaint={d.value(FIELD.complaint)}
-                      onTag={(tag) => d.setField(FIELD.complaint, addEyeTag(d.value(FIELD.complaint), tag))}
+          <Accordion
+            key={`${part}-${specialty}`}
+            screen={`consult-${part}-${specialty}`}
+            cards={cards}
+            initialOpen={firstToOpen(cards)}
+          >
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+              {editing ? (
+                <View style={styles.editBanner} accessibilityRole="alert">
+                  <Text style={styles.editTitle}>
+                    Editing version {editing.version} · saves as version {editing.version + 1}
+                  </Text>
+                  <Text style={styles.editBody}>
+                    {sameDay && !needReason
+                      ? 'Same-day edit: no reason needed until midnight.'
+                      : 'Signed on an earlier day: give a reason for the change.'}{' '}
+                    The signed version is kept.
+                  </Text>
+                  {askReason && part === 'orders' ? (
+                    <TextInput
+                      style={styles.reasonInput}
+                      value={reason}
+                      onChangeText={setReason}
+                      placeholder="Reason, e.g. lab report came back"
+                      placeholderTextColor={colors.onSurfaceVariant}
+                      maxLength={500}
+                      accessibilityLabel="Reason for the change"
                     />
                   ) : null}
-                  <PhraseChips
-                    d={d}
-                    field={FIELD.complaint}
-                    options={COMPLAINT_CHIPS[specialty]}
-                    readOnly={readOnly}
-                  />
-                  <PhraseChips
-                    d={d}
-                    field={FIELD.complaint}
-                    options={DURATION_CHIPS}
-                    readOnly={readOnly}
-                    label="Duration"
-                    join={appendDuration}
-                  />
-                  {text(
-                    FIELD.complaint,
-                    eye ? 'Complaint and history (per eye)' : 'Complaint and history',
-                    eye
-                      ? 'OS: blurred vision for 6 months, gradual, worsening'
-                      : 'What brings the patient, since when, how it has changed',
-                  )}
-                </Card>
-
-                <Card title="Health history">
-                  {text(
-                    FIELD.pastMedical,
-                    'Past medical history',
-                    'e.g. Type 2 diabetes for 8 years, on metformin',
-                  )}
-                  <PhraseChips
-                    d={d}
-                    field={FIELD.procedures}
-                    options={PROCEDURE_CHIPS[specialty]}
-                    readOnly={readOnly}
-                  />
-                  {text(FIELD.procedures, 'Past procedures and surgeries')}
-                  <Text style={styles.known}>
-                    Known allergies: {p.allergies.length ? p.allergies.join(', ') : 'none recorded'}
-                  </Text>
-                  <PhraseChips
-                    d={d}
-                    field={FIELD.allergies}
-                    options={ALLERGY_CHIPS}
-                    readOnly={readOnly}
-                    onPick={(a) => void addAllergy(a)}
-                  />
-                  {text(FIELD.allergies, 'Allergy (anything new or more detail)')}
-                  <PhraseChips
-                    d={d}
-                    field={FIELD.familySocial}
-                    options={FAMILY_SOCIAL_CHIPS}
-                    readOnly={readOnly}
-                  />
-                  {text(
-                    FIELD.familySocial,
-                    'Family and social history',
-                    'e.g. Father diabetic; non-smoker; no alcohol',
-                  )}
-                </Card>
-
-                {!eye ? vitalsCard : null}
-
-                {eye ? (
-                  <>
-                    <VisionCard d={d} readOnly={readOnly} />
-                    <IopCard d={d} readOnly={readOnly} />
-                    <ExamCard d={d} readOnly={readOnly} />
-                    <DilatationCard d={d} readOnly={readOnly} />
-                    <PhotosCard />
-                  </>
-                ) : (
-                  <>
-                    <Card title="General examination">
-                      <Text style={styles.chipLabel}>Tap to add</Text>
-                      <View style={styles.chips}>
-                        {GENERAL_EXAM_CHIPS.map((c) => (
-                          <Chip
-                            key={c}
-                            label={c}
-                            selected={hasPhrase(generalExam, c)}
-                            disabled={readOnly}
-                            onPress={() => d.setField(FIELD.generalExam, appendPhrase(generalExam, c))}
-                          />
-                        ))}
-                      </View>
-                      {text(FIELD.generalExam, 'General examination notes')}
-                    </Card>
-
-                    <GastroExamCard d={d} readOnly={readOnly} />
-                  </>
-                )}
-
-                {eye ? vitalsCard : null}
-              </>
-            ) : (
-              <>
-                <Card title="Assessment & diagnosis">
-                  <DiagnosisSection
-                    diagnoses={state.diagnoses}
-                    onChange={(list) => d.setDiagnoses(list)}
-                    specialty={specialty}
-                    today={followUpDate(0, now)}
-                    readOnly={readOnly}
-                    suggestions={suggestDiagnoses({
-                      specialty,
-                      fields: state.fields,
-                      conditions: load.patient.conditions,
-                      visits: load.patient.visits,
-                      chosen: state.diagnoses,
-                      myUserId: me.id,
-                    })}
-                  />
-                  {text(FIELD.assessment, 'Assessment', 'e.g. Likely GERD; rule out gallstones')}
-                </Card>
-
-                {eye ? <SurgeryCard d={d} readOnly={readOnly} /> : null}
-
-                <Card title="Medication order">
-                  <RxSection
-                    lines={state.rxLines}
-                    onChange={(list) => d.setRxLines(list)}
-                    lastRx={
-                      load.patient.currentMedicines.find(
-                        (r) => r.doctorId === me.id && r.visitId !== state.visitId,
-                      )?.lines ?? []
-                    }
-                    visitDate={editing?.visitDate ?? followUpDate(0, now)}
-                    readOnly={readOnly}
-                    warnings={rxWarnings}
-                    onCatalogue={() => setCatalogueReady((n) => n + 1)}
-                  />
-                </Card>
-
-                <Card title="Plan">
-                  <Text style={styles.chipLabel}>Investigations</Text>
-                  <View style={styles.chips}>
-                    {[...tests, ...extraTests].map((t) => (
-                      <Chip
-                        key={t.testName}
-                        label={t.testName}
-                        disabled={readOnly}
-                        selected={state.investigations.some(
-                          (s) => s.testName.toLowerCase() === t.testName.toLowerCase(),
-                        )}
-                        onPress={() => d.setInvestigations(toggleInvestigation(state.investigations, t))}
-                      />
-                    ))}
+                </View>
+              ) : part === 'history' ? (
+                <>
+                  <View style={styles.modes}>
+                    <ModeButton label="Dictate" disabled />
+                    <ModeButton label="Scan" disabled />
+                    <ModeButton label="Type" selected />
                   </View>
-                  {!readOnly ? (
-                    <View style={styles.addRow}>
-                      <TextInput
-                        style={[styles.addInput]}
-                        value={newTest}
-                        onChangeText={setNewTest}
-                        placeholder="Another test"
-                        placeholderTextColor={colors.onSurfaceVariant}
-                        maxLength={120}
-                        accessibilityLabel="Add another test"
+                  <Text style={styles.caption}>
+                    {saveStatusLine(state, istTime)} · Dictate and Scan arrive in Sprint 4
+                  </Text>
+                </>
+              ) : (
+                <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
+              )}
+
+              <AccordionBar />
+
+              {part === 'history' ? (
+                <>
+                  {eye ? <PurposeCard d={d} readOnly={readOnly} /> : null}
+
+                  <Card
+                    id="complaint"
+                    title={eye ? 'Main complaints & history' : 'Chief complaint & history'}
+                  >
+                    {eye ? (
+                      <EyeTagChips
+                        readOnly={readOnly}
+                        complaint={d.value(FIELD.complaint)}
+                        onTag={(tag) => d.setField(FIELD.complaint, addEyeTag(d.value(FIELD.complaint), tag))}
                       />
-                      <Pressable
-                        style={[styles.outlineButton, !newTest.trim() && { opacity: 0.5 }]}
-                        disabled={!newTest.trim()}
-                        onPress={() => {
-                          const t: InvestigationOrder = { testName: newTest.trim(), testCode: null };
-                          if (
-                            !state.investigations.some(
-                              (s) => s.testName.toLowerCase() === t.testName.toLowerCase(),
-                            )
-                          ) {
-                            d.setInvestigations([...state.investigations, t]);
-                          }
-                          setNewTest('');
-                        }}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.outlineText}>+ Add</Text>
-                      </Pressable>
-                    </View>
-                  ) : null}
-                  {!eye ? <GastroPlanChips d={d} readOnly={readOnly} /> : null}
-                  {text(
-                    FIELD.plan,
-                    eye ? 'Action plan' : 'Plan',
-                    eye
-                      ? 'e.g. Continue timolol OD; pre-op work-up for OS cataract'
-                      : 'e.g. Medical management; review with reports',
+                    ) : null}
+                    <PhraseChips
+                      d={d}
+                      field={FIELD.complaint}
+                      options={COMPLAINT_CHIPS[specialty]}
+                      readOnly={readOnly}
+                    />
+                    <PhraseChips
+                      d={d}
+                      field={FIELD.complaint}
+                      options={DURATION_CHIPS}
+                      readOnly={readOnly}
+                      label="Duration"
+                      join={appendDuration}
+                    />
+                    {text(
+                      FIELD.complaint,
+                      eye ? 'Complaint and history (per eye)' : 'Complaint and history',
+                      eye
+                        ? 'OS: blurred vision for 6 months, gradual, worsening'
+                        : 'What brings the patient, since when, how it has changed',
+                    )}
+                  </Card>
+
+                  <Card id="history" title="Health history">
+                    {text(
+                      FIELD.pastMedical,
+                      'Past medical history',
+                      'e.g. Type 2 diabetes for 8 years, on metformin',
+                    )}
+                    <PhraseChips
+                      d={d}
+                      field={FIELD.procedures}
+                      options={PROCEDURE_CHIPS[specialty]}
+                      readOnly={readOnly}
+                    />
+                    {text(FIELD.procedures, 'Past procedures and surgeries')}
+                    <Text style={styles.known}>
+                      Known allergies: {p.allergies.length ? p.allergies.join(', ') : 'none recorded'}
+                    </Text>
+                    <PhraseChips
+                      d={d}
+                      field={FIELD.allergies}
+                      options={ALLERGY_CHIPS}
+                      readOnly={readOnly}
+                      onPick={(a) => void addAllergy(a)}
+                    />
+                    {text(FIELD.allergies, 'Allergy (anything new or more detail)')}
+                    <PhraseChips
+                      d={d}
+                      field={FIELD.familySocial}
+                      options={FAMILY_SOCIAL_CHIPS}
+                      readOnly={readOnly}
+                    />
+                    {text(
+                      FIELD.familySocial,
+                      'Family and social history',
+                      'e.g. Father diabetic; non-smoker; no alcohol',
+                    )}
+                  </Card>
+
+                  {!eye ? vitalsCard : null}
+
+                  {eye ? (
+                    <>
+                      <VisionCard d={d} readOnly={readOnly} />
+                      <IopCard d={d} readOnly={readOnly} />
+                      <ExamCard d={d} readOnly={readOnly} />
+                      <DilatationCard d={d} readOnly={readOnly} />
+                      <PhotosCard />
+                    </>
+                  ) : (
+                    <>
+                      <Card id="general" title="General examination">
+                        <Text style={styles.chipLabel}>Tap to add</Text>
+                        <View style={styles.chips}>
+                          {GENERAL_EXAM_CHIPS.map((c) => (
+                            <Chip
+                              key={c}
+                              label={c}
+                              selected={hasPhrase(generalExam, c)}
+                              disabled={readOnly}
+                              onPress={() => d.setField(FIELD.generalExam, appendPhrase(generalExam, c))}
+                            />
+                          ))}
+                        </View>
+                        {text(FIELD.generalExam, 'General examination notes')}
+                      </Card>
+
+                      <GastroExamCard d={d} readOnly={readOnly} />
+                    </>
                   )}
-                  {text(FIELD.advice, 'Advice', 'e.g. Small meals; avoid late dinner')}
-                  <Text style={styles.chipLabel}>{eye ? 'Review after' : 'Follow-up'}</Text>
-                  <View style={styles.chips}>
-                    {FOLLOW_UP_OPTIONS.map((o) => {
-                      const date = followUpDate(o.days, now);
-                      return (
+
+                  {eye ? vitalsCard : null}
+                </>
+              ) : (
+                <>
+                  <Card id="diagnosis" title="Assessment & diagnosis">
+                    <DiagnosisSection
+                      diagnoses={state.diagnoses}
+                      onChange={(list) => d.setDiagnoses(list)}
+                      specialty={specialty}
+                      today={followUpDate(0, now)}
+                      readOnly={readOnly}
+                      suggestions={suggestDiagnoses({
+                        specialty,
+                        fields: state.fields,
+                        conditions: load.patient.conditions,
+                        visits: load.patient.visits,
+                        chosen: state.diagnoses,
+                        myUserId: me.id,
+                      })}
+                    />
+                    {text(FIELD.assessment, 'Assessment', 'e.g. Likely GERD; rule out gallstones')}
+                  </Card>
+
+                  {eye ? <SurgeryCard d={d} readOnly={readOnly} /> : null}
+
+                  <Card id="medication" title="Medication order">
+                    <RxSection
+                      lines={state.rxLines}
+                      onChange={(list) => d.setRxLines(list)}
+                      lastRx={
+                        load.patient.currentMedicines.find(
+                          (r) => r.doctorId === me.id && r.visitId !== state.visitId,
+                        )?.lines ?? []
+                      }
+                      visitDate={editing?.visitDate ?? followUpDate(0, now)}
+                      readOnly={readOnly}
+                      warnings={rxWarnings}
+                      onCatalogue={() => setCatalogueReady((n) => n + 1)}
+                    />
+                  </Card>
+
+                  <Card id="plan" title="Plan">
+                    <Text style={styles.chipLabel}>Investigations</Text>
+                    <View style={styles.chips}>
+                      {[...tests, ...extraTests].map((t) => (
                         <Chip
-                          key={o.id}
-                          label={o.label}
+                          key={t.testName}
+                          label={t.testName}
                           disabled={readOnly}
-                          selected={state.followUp === date}
-                          onPress={() => d.setFollowUp(state.followUp === date ? null : date)}
+                          selected={state.investigations.some(
+                            (s) => s.testName.toLowerCase() === t.testName.toLowerCase(),
+                          )}
+                          onPress={() => d.setInvestigations(toggleInvestigation(state.investigations, t))}
                         />
-                      );
-                    })}
-                  </View>
-                  <Text style={styles.followUp}>
-                    {state.followUp ? followUpLabel(state.followUp, now) : 'No follow-up set'}
-                  </Text>
-                </Card>
-              </>
-            )}
-          </ScrollView>
+                      ))}
+                    </View>
+                    {!readOnly ? (
+                      <View style={styles.addRow}>
+                        <TextInput
+                          style={[styles.addInput]}
+                          value={newTest}
+                          onChangeText={setNewTest}
+                          placeholder="Another test"
+                          placeholderTextColor={colors.onSurfaceVariant}
+                          maxLength={120}
+                          accessibilityLabel="Add another test"
+                        />
+                        <Pressable
+                          style={[styles.outlineButton, !newTest.trim() && { opacity: 0.5 }]}
+                          disabled={!newTest.trim()}
+                          onPress={() => {
+                            const t: InvestigationOrder = { testName: newTest.trim(), testCode: null };
+                            if (
+                              !state.investigations.some(
+                                (s) => s.testName.toLowerCase() === t.testName.toLowerCase(),
+                              )
+                            ) {
+                              d.setInvestigations([...state.investigations, t]);
+                            }
+                            setNewTest('');
+                          }}
+                          accessibilityRole="button"
+                        >
+                          <Text style={styles.outlineText}>+ Add</Text>
+                        </Pressable>
+                      </View>
+                    ) : null}
+                    {!eye ? <GastroPlanChips d={d} readOnly={readOnly} /> : null}
+                    {text(
+                      FIELD.plan,
+                      eye ? 'Action plan' : 'Plan',
+                      eye
+                        ? 'e.g. Continue timolol OD; pre-op work-up for OS cataract'
+                        : 'e.g. Medical management; review with reports',
+                    )}
+                    {text(FIELD.advice, 'Advice', 'e.g. Small meals; avoid late dinner')}
+                    <Text style={styles.chipLabel}>{eye ? 'Review after' : 'Follow-up'}</Text>
+                    <View style={styles.chips}>
+                      {FOLLOW_UP_OPTIONS.map((o) => {
+                        const date = followUpDate(o.days, now);
+                        return (
+                          <Chip
+                            key={o.id}
+                            label={o.label}
+                            disabled={readOnly}
+                            selected={state.followUp === date}
+                            onPress={() => d.setFollowUp(state.followUp === date ? null : date)}
+                          />
+                        );
+                      })}
+                    </View>
+                    <Text style={styles.followUp}>
+                      {state.followUp ? followUpLabel(state.followUp, now) : 'No follow-up set'}
+                    </Text>
+                  </Card>
+                </>
+              )}
+            </ScrollView>
+          </Accordion>
 
           {part === 'history' ? (
             <View style={styles.actions}>

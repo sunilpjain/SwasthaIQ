@@ -55,7 +55,7 @@ function SingleChoice({
 
 export function PurposeCard({ d, readOnly }: Props) {
   return (
-    <Card title="Purpose of visit">
+    <Card id="purpose" title="Purpose of visit">
       <SingleChoice d={d} field={EYE_FIELD.purpose} options={PURPOSES} readOnly={readOnly} />
     </Card>
   );
@@ -113,7 +113,7 @@ function TableHeader() {
 /** Vision & refraction: unaided, glasses, pinhole, near, refraction, add, BCVA for OD and OS. */
 export function VisionCard({ d, readOnly }: Props) {
   return (
-    <Card title="Vision & refraction">
+    <Card id="vision" title="Vision & refraction">
       <TableHeader />
       {VISION_ROWS.map((r) => (
         <View key={r.key} style={styles.row}>
@@ -137,7 +137,7 @@ export function VisionCard({ d, readOnly }: Props) {
 export function IopCard({ d, readOnly }: Props) {
   const time = d.value(EYE_FIELD.iopTime);
   return (
-    <Card title="IOP">
+    <Card id="iop" title="IOP">
       <Text style={chipStyles.chipLabel}>Method</Text>
       <SingleChoice d={d} field={EYE_FIELD.iopMethod} options={IOP_METHODS} readOnly={readOnly} />
       <TableHeader />
@@ -192,7 +192,7 @@ export function ExamCard({ d, readOnly }: Props) {
   const rows = [...EXAM_ROWS.slice(0, 2), { key: 'cover_test', label: 'Cover test' }, ...EXAM_ROWS.slice(2)];
 
   return (
-    <Card title="Examination — per eye">
+    <Card id="exam" title="Examination — per eye">
       {!readOnly ? (
         <View style={styles.normals}>
           {SIDES.map((side) => {
@@ -281,7 +281,7 @@ export function ExamCard({ d, readOnly }: Props) {
 export function DilatationCard({ d, readOnly }: Props) {
   const value = d.value(EYE_FIELD.dilatation);
   return (
-    <Card title="Dilatation">
+    <Card id="dilatation" title="Dilatation">
       <SingleChoice d={d} field={EYE_FIELD.dilatation} options={DILATATION} readOnly={readOnly} />
       {value && value !== 'Not required' ? (
         <FieldBox
@@ -300,7 +300,7 @@ export function DilatationCard({ d, readOnly }: Props) {
 
 export function PhotosCard() {
   return (
-    <Card title="Photos">
+    <Card id="photos" title="Photos">
       <Text style={styles.note}>
         Fundus and slit-lamp photos, or a photo of a paper sketch, arrive with DIG-94 (photo attachments).
       </Text>
@@ -310,7 +310,7 @@ export function PhotosCard() {
 
 export function SurgeryCard({ d, readOnly }: Props) {
   return (
-    <Card title="Surgery plan">
+    <Card id="surgery" title="Surgery plan">
       <Text style={chipStyles.chipLabel}>Eye</Text>
       <SingleChoice d={d} field={EYE_FIELD.surgeryEye} options={EYE_SIDES} readOnly={readOnly} />
       <FieldBox
