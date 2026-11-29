@@ -45,11 +45,12 @@ Outputs you will need:
 
 ## Set the passwords (never in code, docs or chat)
 
-Passwords are fixed and shared privately with each user. Run once per user, per environment:
+Passwords are fixed and shared privately with each user. Run once per user, per environment, in a
+terminal (zsh or bash; the prompt hides what you type):
 
 ```bash
-read -s -p "Password for saiyam: " PW && echo
-aws cognito-idp admin-set-user-password --user-pool-id <UserPoolId> --username saiyam --password "$PW" --permanent
+printf "Password for saiyam: "; stty -echo; read PW; stty echo; echo
+aws cognito-idp admin-set-user-password --region ap-south-1 --user-pool-id <UserPoolId> --username saiyam --password "$PW" --permanent
 unset PW
 ```
 
@@ -70,8 +71,10 @@ pnpm --filter api exec tsx scripts/check-cognito-session.ts --user saiyam  # rea
 ## Put the Sarvam key in Secrets Manager
 
 ```bash
+printf "Sarvam key: "; stty -echo; read KEY; stty echo; echo
 aws secretsmanager put-secret-value --secret-id swasthyaiq-dev/app \
-  --secret-string "{\"sarvamApiKey\":\"$(read -s -p 'Sarvam key: ' k && echo $k)\"}"
+  --secret-string "{\"sarvamApiKey\":\"$KEY\"}"
+unset KEY
 ```
 
 The API reads it at start-up; restart with `deploy.sh <current tag>` after changing it.
