@@ -100,7 +100,16 @@ export const COVER_TEST_OPTIONS = ['Ortho', 'Esophoria', 'Exophoria', 'Esotropia
  * Eye tag chips above "Complaint and history": each tap starts a new complaint line tagged with
  * the eye ("OD: "), so every complaint says which eye it is about.
  */
+/** DIG-101: the eyes that already have a complaint line ("OD: …"). */
+export function eyesWithLines(text: string): Set<EyeSide> {
+  const out = new Set<EyeSide>();
+  for (const m of text.matchAll(/^\s*(OD|OS|OU)\s*:/gim)) out.add(m[1]!.toUpperCase() as EyeSide);
+  return out;
+}
+
+/** Starts a complaint line for this eye, unless it already has one. */
 export function addEyeTag(text: string, eye: EyeSide): string {
+  if (eyesWithLines(text).has(eye)) return text;
   const t = text.replace(/\s+$/, '');
   return t ? `${t}\n${eye}: ` : `${eye}: `;
 }

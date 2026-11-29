@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { EYE_SIDES } from '@swasthyaiq/shared';
+import { EYE_SIDES, eyesWithLines } from '@swasthyaiq/shared';
 import Card from '../patient/Card';
 import { istTime } from '../queue/queue-view';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
@@ -330,25 +330,20 @@ export function SurgeryCard({ d, readOnly }: Props) {
 export function EyeTagChips({
   onTag,
   readOnly,
+  complaint,
 }: {
   onTag: (eye: (typeof EYE_SIDES)[number]) => void;
   readOnly: boolean;
+  /** DIG-101: the complaint text, so an eye that already has a line shows as selected. */
+  complaint: string;
 }) {
+  const tagged = eyesWithLines(complaint);
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={chipStyles.chipLabel}>Eye</Text>
+      <Text style={chipStyles.chipLabel}>Eye · tap to start a line for that eye</Text>
       <Chips>
         {EYE_SIDES.map((e) => (
-          <Pressable
-            key={e}
-            onPress={() => onTag(e)}
-            disabled={readOnly}
-            style={chipStyles.chip}
-            accessibilityRole="button"
-            accessibilityLabel={`Start a complaint for ${e}`}
-          >
-            <Text style={chipStyles.chipText}>{e}</Text>
-          </Pressable>
+          <Chip key={e} label={e} selected={tagged.has(e)} disabled={readOnly} onPress={() => onTag(e)} />
         ))}
       </Chips>
     </View>

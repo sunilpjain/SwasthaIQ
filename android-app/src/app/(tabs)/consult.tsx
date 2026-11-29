@@ -507,6 +507,7 @@ export default function ConsultScreen() {
               {eye ? (
                 <EyeTagChips
                   readOnly={readOnly}
+                  complaint={d.value(FIELD.complaint)}
                   onTag={(tag) => d.setField(FIELD.complaint, addEyeTag(d.value(FIELD.complaint), tag))}
                 />
               ) : null}
