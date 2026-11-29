@@ -223,4 +223,55 @@ describe('A4 consultation summary (DIG-72/73)', () => {
     expect(res.headers['content-disposition']).toBe('inline; filename="spectacle-prescription-v1.pdf"');
     expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
   });
+
+  describe('sections on the printout (DIG-104)', () => {
+    const me = (tok = saiyam) => http().get('/me/print-sections').set('Authorization', `Bearer ${tok}`);
+
+    it('marks vitals (when recorded), medicines and plan as always printed', async () => {
+      const doc = await summary();
+      const required = doc.sections.filter((s) => s.required).map((s) => s.id);
+      expect(required).toContain('medication-order');
+      expect(required).not.toContain('advice');
+    });
+
+    it('saves a default per doctor and prints with it, keeping the stored file complete', async () => {
+      expect((await me().expect(200)).body).toEqual({ hidden: [] });
+      const saved = await http()
+        .put('/me/print-sections')
+        .set('Authorization', `Bearer ${saiyam}`)
+        .send({ hidden: ['advice', 'advice', 'medication-order'] })
+        .expect(200);
+      expect(saved.body).toEqual({ hidden: ['advice', 'medication-order'] });
+      expect((await me(samradnyee).expect(200)).body).toEqual({ hidden: [] }); // per doctor
+      const stored = t.files.files.get(summaryKey(V, 2))!.body;
+      const res = await pdf(saiyam).expect(200);
+      expect(Buffer.compare(res.body as Buffer, stored)).not.toBe(0); // advice left off this print
+      expect(t.files.files.get(summaryKey(V, 2))!.body).toBe(stored); // stored file untouched
+      await http()
+        .put('/me/print-sections')
+        .set('Authorization', `Bearer ${saiyam}`)
+        .send({ hidden: ['Bad Id!'] })
+        .expect(400);
+    });
+
+    it('lets the doctor choose sections for one print, audited without text', async () => {
+      const res = await http()
+        .get(`/visits/${V}/summary.pdf?hide=allergy&custom=1`)
+        .set('Authorization', `Bearer ${saiyam}`)
+        .buffer(true)
+        .parse(binary)
+        .expect(200);
+      expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+      const audit = await t.db
+        .selectFrom('audit_log')
+        .selectAll()
+        .where('action', '=', 'visit.print_sections')
+        .execute();
+      expect(audit).toEqual([expect.objectContaining({ entity_id: V })]);
+      await http()
+        .get(`/visits/${V}/summary.pdf?hide=a;b`)
+        .set('Authorization', `Bearer ${saiyam}`)
+        .expect(400);
+    });
+  });
 });

@@ -3,6 +3,7 @@ import {
   dateRange,
   eyeLabel,
   glassesTable,
+  VITALS,
   lineSig,
   lineTitle,
   shortDate,
@@ -109,6 +110,19 @@ export function buildSummaryDocument(
     if (i !== -1) sections.splice(i, 1);
   }
 
+  // DIG-104: never left off a printout: vitals (when recorded), the medication order and the plan.
+  const hasVitals = VITALS.some((x) => fields[x.key]?.value.trim());
+  for (const s of sections) {
+    if (
+      s.id === MEDICATION_SECTION ||
+      s.id === 'plan' ||
+      s.id === 'action-plan' ||
+      (s.id === 'physical-evaluation' && hasVitals)
+    ) {
+      s.required = true;
+    }
+  }
+
   // DIG-105: the glasses prescription follows the medication order.
   const gi = sections.findIndex((s) => s.id === GLASSES_SECTION);
   const mi = sections.findIndex((s) => s.id === MEDICATION_SECTION);
@@ -140,6 +154,17 @@ function medication(medicines: SummaryMedicine[]): SummarySection {
 }
 
 export class PrintCopyMismatch extends Error {}
+
+/** DIG-104: the sections actually hidden: known, optional ones only. */
+export function effectiveHidden(doc: SummaryDocument, hidden: string[]): string[] {
+  return doc.sections.filter((s) => !s.required && hidden.includes(s.id)).map((s) => s.id);
+}
+
+/** DIG-104: a copy of the document without the hidden sections. */
+export function withoutSections(doc: SummaryDocument, hidden: string[]): SummaryDocument {
+  const drop = new Set(effectiveHidden(doc, hidden));
+  return drop.size ? { ...doc, sections: doc.sections.filter((s) => !drop.has(s.id)) } : doc;
+}
 
 /**
  * Applies the doctor's print-copy edits (DIG-73) to a copy of the document. Only existing

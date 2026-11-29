@@ -6,6 +6,7 @@ import { hasGlasses, type NoteField } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import { printPdf, savePdf, sharePdf } from '../summary/pdf-files';
+import SectionsSheet from '../summary/SectionsSheet';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 type Load =
@@ -30,6 +31,9 @@ export default function SummaryScreen() {
   const { me } = useSession();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const edited = !!file;
+  // DIG-104: sections chosen for this print only (null = the doctor's default).
+  const [choice, setChoice] = useState<string[] | null>(null);
+  const [sheet, setSheet] = useState(false);
 
   const start = useCallback(async () => {
     if (!visitId || !me) return;
@@ -44,13 +48,16 @@ export default function SummaryScreen() {
         setLoad({ status: 'ready', uri: file, ...base, version: Number(version ?? v.version) });
         return;
       }
-      const bytes = glassesPage ? await api.glassesPdf(visitId) : await api.summaryPdf(visitId);
-      const uri = await savePdf(bytes, `${glassesPage ? 'glasses' : 'summary'}-${visitId}-v${v.version}.pdf`);
+      const bytes = glassesPage
+        ? await api.glassesPdf(visitId)
+        : await api.summaryPdf(visitId, choice ? { hide: choice, custom: true } : {});
+      const name = glassesPage ? 'glasses' : choice ? 'summary-chosen' : 'summary';
+      const uri = await savePdf(bytes, `${name}-${visitId}-v${v.version}.pdf`);
       setLoad({ status: 'ready', uri, ...base });
     } catch (e) {
       setLoad({ status: 'error', offline: e instanceof ApiError && e.code === 'network' });
     }
-  }, [visitId, file, version, me, glassesPage]);
+  }, [visitId, file, version, me, glassesPage, choice]);
 
   useEffect(() => {
     void start();
@@ -67,7 +74,9 @@ export default function SummaryScreen() {
   const title =
     load.status !== 'ready'
       ? 'A4 summary'
-      : `${load.signed ? `Version ${load.version}` : 'Draft preview'}${edited ? ' · print copy edited' : ''}`;
+      : `${load.signed ? `Version ${load.version}` : 'Draft preview'}${edited ? ' · print copy edited' : ''}${
+          choice ? ' · sections chosen' : ''
+        }`;
 
   return (
     <View style={styles.screen}>
@@ -111,6 +120,18 @@ export default function SummaryScreen() {
           {!load.signed ? (
             <Text style={styles.draftNote}>Draft preview. Sign the consult to lock it as version 1.</Text>
           ) : null}
+          {!glassesPage && !edited ? (
+            <Pressable
+              style={styles.sectionsLink}
+              onPress={() => setSheet(true)}
+              accessibilityRole="button"
+              accessibilityLabel="Choose the sections to print"
+            >
+              <Text style={styles.outlineText}>
+                Sections{choice ? ` · ${choice.length} hidden for this print` : ' · my default'}
+              </Text>
+            </Pressable>
+          ) : null}
           <View style={styles.actions}>
             <Pressable
               style={[styles.primary, { flex: 1 }]}
@@ -139,7 +160,12 @@ export default function SummaryScreen() {
             {load.mine && !glassesPage ? (
               <Pressable
                 style={[styles.outline, { flex: 1.4 }]}
-                onPress={() => router.push({ pathname: '/print-copy', params: { visitId } })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/print-copy',
+                    params: { visitId, ...(choice ? { hide: choice.join(','), custom: '1' } : {}) },
+                  })
+                }
                 accessibilityRole="button"
               >
                 <Text style={styles.outlineText}>Edit print copy</Text>
@@ -148,6 +174,19 @@ export default function SummaryScreen() {
           </View>
         </>
       )}
+      {visitId ? (
+        <SectionsSheet
+          visible={sheet}
+          visitId={visitId}
+          hidden={choice ?? []}
+          onClose={() => setSheet(false)}
+          onApply={(hidden, isDefault) => {
+            setSheet(false);
+            setChoice(isDefault ? null : hidden);
+            if (isDefault && !choice) void start();
+          }}
+        />
+      ) : null}
     </View>
   );
 }
@@ -169,6 +208,12 @@ const styles = StyleSheet.create({
   errorTitle: { ...type.title, color: colors.onSurface },
   note: { ...type.label, color: colors.onSurfaceVariant },
   pdf: { flex: 1, backgroundColor: colors.surfaceContainer },
+  sectionsLink: {
+    minHeight: MIN_TAP,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface,
+  },
   draftNote: {
     ...type.label,
     color: colors.onSurfaceVariant,

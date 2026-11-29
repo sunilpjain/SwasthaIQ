@@ -20,7 +20,7 @@ import { MedicinesService } from './medicines/medicines.service';
 import { MemoryFileStore, type FileStore } from './files/file-store';
 import { InlineJobQueue, type JobQueue } from './jobs/job-queue';
 import { FILES, JOBS } from './jobs/tokens';
-import { SummaryController } from './summary/summary.controller';
+import { PrintSectionsController, SummaryController } from './summary/summary.controller';
 import { SummaryService } from './summary/summary.service';
 import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
@@ -58,6 +58,7 @@ export class AppModule {
         DiagnosesController,
         MedicinesController,
         SummaryController,
+        PrintSectionsController,
         AdminController,
       ],
       providers: [

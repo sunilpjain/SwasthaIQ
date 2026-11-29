@@ -7,7 +7,8 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { PrintCopyInput, SummaryDocument } from '@swasthyaiq/shared';
+import type { PrintCopyInput, PrintSections, SummaryDocument } from '@swasthyaiq/shared';
+import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
 import type { FileStore } from '../files/file-store';
@@ -16,7 +17,13 @@ import { FILES, JOBS } from '../jobs/tokens';
 import { logger } from '../logging/logger';
 import { VisitsService } from '../visits/visits.service';
 import { renderGlassesPdf, renderSummaryPdf } from './pdf';
-import { applyPrintCopy, buildSummaryDocument, PrintCopyMismatch } from './summary-document';
+import {
+  applyPrintCopy,
+  buildSummaryDocument,
+  effectiveHidden,
+  PrintCopyMismatch,
+  withoutSections,
+} from './summary-document';
 
 export const summaryKey = (visitId: string, version: number) => `visits/${visitId}/summary-v${version}.pdf`;
 
@@ -32,6 +39,7 @@ export class SummaryService implements OnModuleInit, OnModuleDestroy {
     private readonly visits: VisitsService,
     @Inject(FILES) private readonly files: FileStore,
     @Inject(JOBS) private readonly jobs: JobQueue,
+    private readonly audit: AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -73,11 +81,70 @@ export class SummaryService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /** The PDF of the latest version: stored for a signed visit, rendered live for a draft. */
-  async pdf(visitId: string): Promise<{ body: Buffer; version: number }> {
+  /**
+   * The PDF of the latest version. With no sections hidden: stored for a signed visit, rendered
+   * live for a draft. DIG-104: sections are left off per the visit doctor's default, or per
+   * `hide` for this print only (`custom`: footer note, audited). The stored file stays complete.
+   */
+  async pdf(
+    user: AuthUser,
+    visitId: string,
+    o: { hide?: string[]; custom?: boolean } = {},
+  ): Promise<{ body: Buffer; version: number }> {
     const doc = await this.document(visitId);
-    if (doc.status !== 'signed') return { body: await renderSummaryPdf(doc), version: doc.version };
-    return { body: await this.stored(doc), version: doc.version };
+    const hidden = effectiveHidden(doc, o.hide ?? (await this.defaultHidden(doc.visitId)));
+    if (o.custom) await this.auditSections(user, visitId, 'visit.print_sections');
+    if (!hidden.length && !o.custom) {
+      const body = doc.status === 'signed' ? await this.stored(doc) : await renderSummaryPdf(doc);
+      return { body, version: doc.version };
+    }
+    const body = await renderSummaryPdf(withoutSections(doc, hidden), { sectionsChosen: !!o.custom });
+    return { body, version: doc.version };
+  }
+
+  /** DIG-104: a doctor's default sections left off printouts. */
+  async printSections(user: AuthUser): Promise<PrintSections> {
+    const row = await this.db
+      .selectFrom('print_preferences')
+      .select('hidden_sections')
+      .where('user_id', '=', user.id)
+      .executeTakeFirst();
+    return { hidden: row?.hidden_sections ?? [] };
+  }
+
+  async savePrintSections(user: AuthUser, input: PrintSections): Promise<PrintSections> {
+    await this.db
+      .insertInto('print_preferences')
+      .values({ user_id: user.id, hidden_sections: input.hidden })
+      .onConflict((oc) =>
+        oc.column('user_id').doUpdateSet({ hidden_sections: input.hidden, updated_at: new Date() }),
+      )
+      .execute();
+    return this.printSections(user);
+  }
+
+  /** The default of the doctor who owns the visit (it is their prescription). */
+  private async defaultHidden(visitId: string): Promise<string[]> {
+    const row = await this.db
+      .selectFrom('visits')
+      .leftJoin('print_preferences', 'print_preferences.user_id', 'visits.doctor_id')
+      .select('print_preferences.hidden_sections')
+      .where('visits.id', '=', visitId)
+      .executeTakeFirst();
+    return row?.hidden_sections ?? [];
+  }
+
+  private auditSections(user: AuthUser, visitId: string, action: string): Promise<void> {
+    return this.audit.record({
+      userId: user.id,
+      username: user.username,
+      action,
+      entityType: 'visit',
+      entityId: visitId,
+      httpMethod: 'GET',
+      path: '/visits/:id/summary.pdf',
+      statusCode: 200,
+    });
   }
 
   /** DIG-105: the one-page spectacle prescription; 404 when the visit has none. */
@@ -105,7 +172,12 @@ export class SummaryService implements OnModuleInit, OnModuleDestroy {
       });
     }
     try {
-      return await renderSummaryPdf(applyPrintCopy(doc, input), { printCopyEdited: true });
+      const hidden = effectiveHidden(doc, input.hidden ?? (await this.defaultHidden(doc.visitId)));
+      const edited = withoutSections(applyPrintCopy(doc, input), hidden);
+      return await renderSummaryPdf(edited, {
+        printCopyEdited: true,
+        sectionsChosen: !!input.customSections,
+      });
     } catch (err) {
       if (err instanceof PrintCopyMismatch) {
         throw new BadRequestException({

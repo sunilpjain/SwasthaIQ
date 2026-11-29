@@ -36,6 +36,8 @@ export const PROTOTYPE_NOTE = 'Prototype · synthetic data · not for clinical u
 export interface RenderOptions {
   /** DIG-73: the doctor reworded text for this printout only. */
   printCopyEdited?: boolean;
+  /** DIG-104: the doctor chose the sections for this printout only. */
+  sectionsChosen?: boolean;
 }
 
 type Pdf = InstanceType<typeof PDFDocument>;
@@ -278,6 +280,7 @@ function decoratePages(pdf: Pdf, doc: SummaryDocument, o: RenderOptions): void {
     const left = [
       doc.status === 'signed' ? `Version ${doc.version}` : 'Draft — not signed',
       o.printCopyEdited ? 'print copy edited' : null,
+      o.sectionsChosen ? 'sections chosen for this print' : null,
     ]
       .filter(Boolean)
       .join(' · ');
