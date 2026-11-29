@@ -1,0 +1,98 @@
+# DIG-46 — Android releases through EAS (runbook: android-app/RELEASE.md).
+#
+#   tag v*            -> demo: signed App Bundle, uploaded to Google Play internal testing
+#                        (only after 10 pm IST, like the demo server deploy)
+#   run by hand       -> build: a dev-internal or demo bundle to Play internal testing
+#                        update: an over-the-air JavaScript fix to the dev or demo channel
+#
+# Needs the repository secret EXPO_TOKEN (an Expo robot token) and, for submits, the Play
+# service-account key stored in EAS credentials. No key or token is kept in the repository.
+name: release-android
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'build = new bundle to Play internal testing; update = over-the-air JS fix'
+        type: choice
+        options: [build, update]
+        default: build
+      target:
+        description: 'dev (dev API) or demo (doctors’ environment, after 10 pm IST only)'
+        type: choice
+        options: [dev, demo]
+        default: dev
+      message:
+        description: 'Update message (update only), e.g. "Fix A4 preview"'
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-android-${{ github.event_name == 'push' && 'demo' || inputs.target }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TARGET: ${{ github.event_name == 'push' && 'demo' || inputs.target }}
+      ACTION: ${{ github.event_name == 'push' && 'build' || inputs.action }}
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Demo changes only after 10 pm IST
+        if: env.TARGET == 'demo'
+        run: |
+          hour=$(TZ=Asia/Kolkata date +%H)
+          if [ "$hour" -lt 22 ]; then
+            echo "::error::Demo releases run after 22:00 IST (now ${hour}:xx). Re-run this job after 10 pm."
+            exit 1
+          fi
+
+      - name: Expo token present
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add the EXPO_TOKEN repository secret first (android-app/RELEASE.md, step 4)."
+            exit 1
+          fi
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        working-directory: .
+      - name: Build shared types
+        run: pnpm --filter @swasthyaiq/shared build
+        working-directory: .
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Build and submit to Play internal testing
+        if: env.ACTION == 'build'
+        run: |
+          profile=$([ "$TARGET" = "demo" ] && echo demo || echo dev-internal)
+          eas build --profile "$profile" --platform android --non-interactive --auto-submit --wait
+
+      - name: Publish an over-the-air update
+        if: env.ACTION == 'update'
+        env:
+          # The update must be bundled for the same backend as the channel's builds.
+          EXPO_PUBLIC_APP_ENV: ${{ env.TARGET }}
+          MESSAGE: ${{ inputs.message || github.sha }}
+        run: eas update --channel "$TARGET" --message "$MESSAGE" --platform android --non-interactive
