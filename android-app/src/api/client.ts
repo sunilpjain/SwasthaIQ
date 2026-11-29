@@ -13,6 +13,7 @@ import type {
   VisitDetail,
   MedicineCatalogue,
   MedicineFavourite,
+  AppEventBatch,
   PrintCopyInput,
   PrintSections,
   SignInput,
@@ -161,6 +162,10 @@ export class ApiClient {
   visit(id: string, version?: number): Promise<VisitDetail> {
     const q = version ? `?version=${version}` : '';
     return this.request('GET', `/visits/${encodeURIComponent(id)}${q}`);
+  }
+  /** DIG-42: the app's usage events (ids and numbers only). */
+  sendUsageEvents(batch: AppEventBatch): Promise<{ recorded: number }> {
+    return this.request('POST', '/usage-events', true, batch);
   }
   /** DIG-49: what can be shown as a trend for this patient (labs, IOP). */
   trends(patientId: string): Promise<TrendOption[]> {

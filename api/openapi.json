@@ -467,6 +467,44 @@
         ]
       }
     },
+    "/usage-events": {
+      "post": {
+        "operationId": "UsageEventsController_record",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "usage"
+        ]
+      }
+    },
+    "/admin/usage": {
+      "get": {
+        "operationId": "AdminUsageController_summary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "operationId": "AdminController_users",

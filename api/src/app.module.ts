@@ -22,6 +22,8 @@ import { InlineJobQueue, type JobQueue } from './jobs/job-queue';
 import { FILES, JOBS } from './jobs/tokens';
 import { PrintSectionsController, SummaryController } from './summary/summary.controller';
 import { SummaryService } from './summary/summary.service';
+import { AdminUsageController, UsageEventsController } from './usage/usage.controller';
+import { UsageService } from './usage/usage.service';
 import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
 import { DiagnosesController } from './visits/diagnoses.controller';
@@ -59,6 +61,8 @@ export class AppModule {
         MedicinesController,
         SummaryController,
         PrintSectionsController,
+        UsageEventsController,
+        AdminUsageController,
         AdminController,
       ],
       providers: [
@@ -76,6 +80,7 @@ export class AppModule {
         VisitsService,
         MedicinesService,
         SummaryService,
+        UsageService,
         AdminService,
         QueueResetScheduler,
         RealtimeGateway,

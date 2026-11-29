@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
+import { startUsage } from '../../usage/usage';
 import { Text, type ColorValue } from 'react-native';
 import ProfileMenu from '../../components/ProfileMenu';
 import { colors, MIN_TAP } from '../../theme/tokens';
@@ -10,6 +12,8 @@ const icon = (glyph: string) =>
 
 /** Bottom navigation from the spec: Queue, Patient, Consult, Rx. */
 export default function TabsLayout() {
+  // DIG-42: send usage events in the background while signed in.
+  useEffect(() => startUsage(), []);
   return (
     <Tabs
       screenOptions={{
