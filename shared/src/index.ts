@@ -145,6 +145,11 @@ export interface VisitSummary {
 }
 
 export interface VisitDetail extends VisitSummary {
+  /**
+   * DIG-49: the newest version. `version` is the one shown: equal to this unless an earlier
+   * version was asked for (GET /visits/:id?version=n, read-only).
+   */
+  latestVersion: number;
   /** ISO 8601; null while the visit is a draft. */
   signedAt: string | null;
   /** ISO date of the planned follow-up, if set. */
@@ -382,6 +387,36 @@ export interface PrescriptionSummary {
 /** The most recent confirmed result of one test. */
 export interface LatestLab extends LabValue {
   reportDate: string;
+}
+
+/** DIG-49: one value over time. `series` is "OD" / "OS" for IOP, else the test code. */
+export interface TrendPoint {
+  date: string;
+  /** The number, when the value is numeric. */
+  value: number | null;
+  /** As written, e.g. "8.1" or "<5". */
+  text: string;
+  flag: 'H' | 'L' | null;
+  series: string;
+  /** The visit it came from (IOP), or null for a lab report. */
+  visitId: string | null;
+}
+
+/** GET /patients/:id/trends/:code: a lab test (e.g. ALT, HBA1C) or "IOP" from the eye exam. */
+export interface Trend {
+  code: string;
+  name: string;
+  unit: string | null;
+  refRange: string | null;
+  /** Oldest first. */
+  points: TrendPoint[];
+}
+
+/** GET /patients/:id/trends: what can be shown as a trend for this patient. */
+export interface TrendOption {
+  code: string;
+  name: string;
+  count: number;
 }
 
 export interface PatientDetail {

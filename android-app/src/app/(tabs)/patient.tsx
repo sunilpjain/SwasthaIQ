@@ -18,11 +18,12 @@ import ProfileMenu from '../../components/ProfileMenu';
 import { canEdit, versionTag } from '../../consult/amend';
 import Card, { cardStyles } from '../../patient/Card';
 import { patientCards } from '../../patient/patient-cards';
+import { filterTimeline, timelineDoctors, visitTag } from '../../patient/visit-record';
+import Chip, { Chips } from '../../consult/Chip';
 import { Accordion, AccordionBar } from '../../ui/accordion';
 import ConditionsCard from '../../patient/ConditionsCard';
 import {
   currentMedicineRows,
-  doctorLabel,
   labFlag,
   labText,
   lastVisitLines,
@@ -48,6 +49,8 @@ export default function PatientScreen() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [refreshing, setRefreshing] = useState(false);
   const [timelineOpen, setTimelineOpen] = useState(false);
+  // DIG-49: timeline filter by doctor (null = all).
+  const [timelineDoctor, setTimelineDoctor] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [, setQueueTick] = useState(0);
 
@@ -240,20 +243,33 @@ export default function PatientScreen() {
             )}
           </Card>
 
-          <Card id="labs" title="Latest labs">
+          <Card
+            id="labs"
+            title="Latest labs"
+            action={d.latestLabs.length ? 'Trends' : undefined}
+            onAction={() => router.push({ pathname: '/trend', params: { patientId: p.id } })}
+          >
             {d.latestLabs.length === 0 ? <Text style={cardStyles.empty}>No lab results yet.</Text> : null}
             {d.latestLabs.map((l) => {
               const flag = labFlag(l);
               return (
-                <View key={l.testCode} style={cardStyles.line}>
+                <Pressable
+                  key={l.testCode}
+                  style={cardStyles.line}
+                  onPress={() =>
+                    router.push({ pathname: '/trend', params: { patientId: p.id, code: l.testCode } })
+                  }
+                  accessibilityRole="button"
+                  accessibilityLabel={`${labText(l)}, ${flag.label}. Open the trend`}
+                >
                   <Text style={cardStyles.lineText}>
                     {labText(l)}
-                    <Text style={styles.labDate}> {shortDate(l.reportDate)}</Text>
+                    <Text style={styles.labDate}> {shortDate(l.reportDate)} ›</Text>
                   </Text>
                   <Text style={[styles.flag, flag.tone !== 'normal' && { color: colors.error }]}>
                     {flag.label}
                   </Text>
-                </View>
+                </Pressable>
               );
             })}
             {d.pendingTests.map((t) => (
@@ -308,14 +324,41 @@ export default function PatientScreen() {
             <Text style={styles.name}>Visits · {p.fullName}</Text>
           </View>
           <ScrollView contentContainerStyle={styles.content}>
-            {d.visits.map((v) => (
-              <View key={v.id} style={styles.visit}>
-                <Text style={styles.meta}>
-                  {shortDate(v.visitDate, true)} · {doctorLabel(v.doctorId, v.doctorName, myId)}
-                  {v.status === 'draft' ? ' · Draft' : ''}
-                  {versionTag(v, now, istTime) ? ` · ${versionTag(v, now, istTime)}` : ''}
-                </Text>
-                <Text style={styles.diagnosis}>{v.diagnosis ?? 'No diagnosis recorded'}</Text>
+            {timelineDoctors(d.visits, myId).length > 1 ? (
+              <Chips>
+                <Chip
+                  label="All"
+                  selected={timelineDoctor === null}
+                  onPress={() => setTimelineDoctor(null)}
+                />
+                {timelineDoctors(d.visits, myId).map((doc) => (
+                  <Chip
+                    key={doc.id}
+                    label={doc.label}
+                    selected={timelineDoctor === doc.id}
+                    onPress={() => setTimelineDoctor(doc.id)}
+                  />
+                ))}
+              </Chips>
+            ) : null}
+            {filterTimeline(d.visits, timelineDoctor).map((v) => (
+              <View key={v.id} style={[styles.visit, v.doctorId !== myId && styles.visitOther]}>
+                <Pressable
+                  onPress={() => {
+                    setTimelineOpen(false);
+                    router.push({ pathname: '/visit', params: { visitId: v.id } });
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Open the visit of ${shortDate(v.visitDate, true)}`}
+                >
+                  <Text style={styles.meta}>
+                    {shortDate(v.visitDate, true)} · {visitTag(v, myId)}
+                    {v.status === 'draft' ? ' · Draft' : ''}
+                    {versionTag(v, now, istTime) ? ` · ${versionTag(v, now, istTime)}` : ''}
+                  </Text>
+                  <Text style={styles.diagnosis}>{v.diagnosis ?? 'No diagnosis recorded'}</Text>
+                  <Text style={styles.outlineText}>Open visit record ›</Text>
+                </Pressable>
                 {v.status === 'signed' ? (
                   <Pressable
                     style={styles.editLink}
@@ -341,7 +384,6 @@ export default function PatientScreen() {
                 ) : null}
               </View>
             ))}
-            <Text style={cardStyles.empty}>Opening a full visit record arrives with DIG-49.</Text>
           </ScrollView>
         </View>
       </Modal>
@@ -350,6 +392,7 @@ export default function PatientScreen() {
 }
 
 const styles = StyleSheet.create({
+  visitOther: { borderLeftWidth: 4, borderLeftColor: colors.secondary, paddingLeft: spacing.sm },
   editLink: { alignSelf: 'flex-start', minHeight: MIN_TAP, justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: colors.surfaceContainer },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },

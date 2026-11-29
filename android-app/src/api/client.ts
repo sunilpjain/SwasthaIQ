@@ -17,6 +17,8 @@ import type {
   PrintSections,
   SignInput,
   SummaryDocument,
+  Trend,
+  TrendOption,
   VisitAmendmentInput,
   VisitDraftInput,
 } from '@swasthyaiq/shared';
@@ -155,8 +157,20 @@ export class ApiClient {
   printCopyPdf(visitId: string, input: PrintCopyInput): Promise<Uint8Array> {
     return this.binary('POST', `/visits/${encodeURIComponent(visitId)}/print-copy`, input);
   }
-  visit(id: string): Promise<VisitDetail> {
-    return this.request('GET', `/visits/${encodeURIComponent(id)}`);
+  /** The latest version, or (DIG-49) an earlier one, read-only. */
+  visit(id: string, version?: number): Promise<VisitDetail> {
+    const q = version ? `?version=${version}` : '';
+    return this.request('GET', `/visits/${encodeURIComponent(id)}${q}`);
+  }
+  /** DIG-49: what can be shown as a trend for this patient (labs, IOP). */
+  trends(patientId: string): Promise<TrendOption[]> {
+    return this.request('GET', `/patients/${encodeURIComponent(patientId)}/trends`);
+  }
+  trend(patientId: string, code: string): Promise<Trend> {
+    return this.request(
+      'GET',
+      `/patients/${encodeURIComponent(patientId)}/trends/${encodeURIComponent(code)}`,
+    );
   }
 
   /** A binary (PDF) response; errors are JSON like every other call. */
