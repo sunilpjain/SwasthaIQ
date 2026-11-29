@@ -1,5 +1,6 @@
 import type { SummaryDocument } from '@swasthyaiq/shared';
-import { pdfSafe, renderSummaryPdf, scriptRuns } from './pdf';
+import { lineFromMedicine, localInstruction, type Medicine } from '@swasthyaiq/shared';
+import { measureFont, pdfSafe, renderSummaryPdf, scriptRuns, shapeable } from './pdf';
 import { applyPrintCopy, effectiveHidden, PrintCopyMismatch, withoutSections } from './summary-document';
 
 const doc: SummaryDocument = {
@@ -90,5 +91,50 @@ describe('A4 PDF (DIG-72)', () => {
     expect(effectiveHidden(d, ['advice', 'medication-order', 'unknown'])).toEqual(['advice']);
     expect(withoutSections(d, ['advice']).sections.map((s) => s.id)).toEqual(['medication-order']);
     expect(withoutSections(d, [])).toBe(d);
+  });
+
+  it('never crashes on marks fontkit can’t place (dev crash, 29 Nov)', async () => {
+    // A Gujarati vowel sign after a space, a joiner from an Android keyboard, a stray mark first.
+    // The line that crashed dev: generated for an eye drop, OD, four times a day, with meals.
+    const drop: Medicine = {
+      id: 'x',
+      specialty: 'eye',
+      generic: 'carboxymethylcellulose',
+      strength: '0.5%',
+      form: 'Eye drops',
+      route: 'eye',
+      therapeuticClass: 'lubricant',
+      allergyClasses: [],
+      defaults: { dose: '1 drop', frequency: '1-1-1-1', timing: 'with meals', duration: '1 week' },
+    };
+    const devLine = localInstruction({ ...lineFromMedicine(drop, 'l'), eye: 'RE' }, 'gu');
+    expect(devLine).toBe('જમણી આંખમાં · સવારે, બપોરે, સાંજે, રાત્રે · 1 drop · જમવા સાથે · 1 અઠવાડિયા સુધી');
+    expect(measureFont(devLine)).toBe('Sans');
+    expect(measureFont('સવારે')).toBe('Guj');
+    const hard = [devLine, 'સવારે ે દિવસ', 'ક\u200D્ષ', '\u0ABEસવાર', 'a\u0A82 b', 'ज़रूरत · हफ़्ते', 'Dr. A·B'];
+    expect(scriptRuns('ક\u200D્ષ', 'Sans')).toHaveLength(1); // the joiner stays with its run
+    expect(scriptRuns('a\u0A82', 'Sans')).toEqual([{ font: 'Sans', text: 'a\u0A82' }]);
+    expect(shapeable('Guj', 'aં')).not.toContain('ં');
+    const d = {
+      ...doc,
+      sections: [
+        { id: 'advice', title: 'Advice', lines: hard },
+        {
+          id: 'medication-order',
+          title: 'Medication order',
+          lines: [],
+          medicines: hard.map((t, i) => ({
+            id: `m${i}`,
+            drug: `Drug ${i}`,
+            instruction: t,
+            taper: null,
+            local: t,
+            localLanguage: 'gu' as const,
+          })),
+        },
+      ],
+    };
+    const b = await renderSummaryPdf(d);
+    expect(b.subarray(0, 5).toString()).toBe('%PDF-');
   });
 });

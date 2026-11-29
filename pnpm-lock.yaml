@@ -172,6 +172,9 @@ importers:
       '@swasthyaiq/shared':
         specifier: workspace:*
         version: link:../shared
+      fontkit:
+        specifier: 1.9.0
+        version: 1.9.0
       jose:
         specifier: ^5.9.6
         version: 5.10.0
@@ -209,6 +212,9 @@ importers:
       '@nestjs/testing':
         specifier: ^10.4.15
         version: 10.4.22(@nestjs/common@10.4.22(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@10.4.22)(@nestjs/platform-express@10.4.22)
+      '@types/fontkit':
+        specifier: ^2.0.9
+        version: 2.0.9
       '@types/jest':
         specifier: ^29.5.14
         version: 29.5.14
@@ -2450,6 +2456,9 @@ packages:
 
   '@types/estree@1.0.10':
     resolution: {integrity: sha512-lTyOMnOcmRBzdCv6/4zUZCrEhV0xrqQiUZBZtVcbmLHBXKLnN8q89v/wKRF/Q0HbwVsqbIG3o5HDoFl9sduM+g==}
+
+  '@types/fontkit@2.0.9':
+    resolution: {integrity: sha512-qNYerFky3muCmZPq+R+B3cUDRA5OONw/oh6aGGFxx2LOBz6yu8eamKusrhkHnC6rc2fm76+G9z9QoWSB2SaQaw==}
 
   '@types/graceful-fs@4.1.9':
     resolution: {integrity: sha512-olP3sd1qOEe5dXTSaFvQG+02VdRXcdytWLAZsAq1PecU8uqQAhkrnbli7DagjtXKW/Bl7YJbUsa8MPcuc8LHEQ==}
@@ -8839,6 +8848,10 @@ snapshots:
   '@types/cookiejar@2.1.5': {}
 
   '@types/estree@1.0.10': {}
+
+  '@types/fontkit@2.0.9':
+    dependencies:
+      '@types/node': 22.20.5
 
   '@types/graceful-fs@4.1.9':
     dependencies:
