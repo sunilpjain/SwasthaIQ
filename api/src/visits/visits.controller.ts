@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { VisitDetail } from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
@@ -23,8 +34,13 @@ export class VisitsController {
   async visit(
     @CurrentUser() user: AuthUser,
     @Param('id', new ParseUUIDPipe()) id: string,
+    @Query('version') version?: string,
   ): Promise<VisitDetail> {
-    const v = await this.visits.detail(id);
+    // DIG-49: ?version=n shows an earlier version, read-only.
+    if (version !== undefined && !/^\d{1,4}$/.test(version)) {
+      throw new BadRequestException({ code: 'invalid_query', message: 'version must be a number' });
+    }
+    const v = await this.visits.detail(id, version === undefined ? undefined : Number(version));
     if (v.doctorId !== user.id) {
       await this.audit.record({
         userId: user.id,

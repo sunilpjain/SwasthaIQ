@@ -284,6 +284,17 @@ describe('visits and consult note (DIG-41)', () => {
       });
     });
 
+    it('opens an earlier version read-only (DIG-49)', async () => {
+      const get = (q: string) => http().get(`/visits/${V1}${q}`).set('Authorization', `Bearer ${saiyam}`);
+      const latest = (await get('').expect(200)).body as VisitDetail;
+      const v1 = (await get('?version=1').expect(200)).body as VisitDetail;
+      expect(v1).toMatchObject({ version: 1, latestVersion: latest.version, amendments: [], editedAt: null });
+      expect(v1.diagnoses.map((d) => d.label)).toEqual(['GERD', 'Anxiety']); // as signed
+      expect(latest.latestVersion).toBe(latest.version);
+      expect((await get(`?version=${latest.version + 1}`).expect(404)).body.code).toBe('no_such_version');
+      await get('?version=x').expect(400);
+    });
+
     it('needs a reason for a visit signed on an earlier day', async () => {
       const res = await amend(seedUuid('visit:G1-v1'), saiyam, {
         id: 'a1b2c3d4-0000-4000-8000-0000000000b2',

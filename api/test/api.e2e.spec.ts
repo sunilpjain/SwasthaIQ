@@ -13,6 +13,7 @@ describe('API integration (real PostgreSQL)', () => {
   const http = () => request(t.app.getHttpServer());
   const G3 = seedUuid('patient:G3');
   const E2 = seedUuid('patient:E2');
+  const E4 = seedUuid('patient:E4');
   const G6 = seedUuid('patient:G6');
   const statuses = (q: QueueEntry[]) => Object.fromEntries(q.map((e) => [e.patient.token, e.status]));
 
@@ -225,17 +226,37 @@ describe('API integration (real PostgreSQL)', () => {
       ).toBe('94');
     });
 
-    it('gives trend data: Imran’s ALT and Nilesh’s HbA1c', async () => {
+    it('gives trend data: Imran’s ALT, Nilesh’s HbA1c and Bhavesh’s IOP (DIG-49)', async () => {
       const alt = await http()
-        .get(`/patients/${G3}/labs/alt/trend`)
+        .get(`/patients/${G3}/trends/alt`)
         .set('Authorization', `Bearer ${saiyam}`)
         .expect(200);
-      expect(alt.body.map((p: { value: string }) => p.value)).toEqual(['112', '94']);
+      expect(alt.body).toMatchObject({ code: 'ALT', unit: 'U/L' });
+      expect(alt.body.points.map((p: { value: number; flag: string }) => [p.value, p.flag])).toEqual([
+        [112, 'H'],
+        [94, 'H'],
+      ]);
       const a1c = await http()
-        .get(`/patients/${E2}/labs/HBA1C/trend`)
+        .get(`/patients/${E2}/trends/HBA1C`)
         .set('Authorization', `Bearer ${saiyam}`)
         .expect(200);
-      expect(a1c.body.map((p: { value: string }) => p.value)).toEqual(['9.2', '8.4']);
+      expect(a1c.body.points.map((p: { text: string }) => p.text)).toEqual(['9.2', '8.4']);
+      const options = await http()
+        .get(`/patients/${E4}/trends`)
+        .set('Authorization', `Bearer ${samradnyee}`)
+        .expect(200);
+      expect(options.body[0]).toMatchObject({ code: 'IOP', count: 2 });
+      const iop = await http()
+        .get(`/patients/${E4}/trends/IOP`)
+        .set('Authorization', `Bearer ${samradnyee}`)
+        .expect(200);
+      expect(
+        iop.body.points
+          .filter((p: { series: string }) => p.series === 'OD')
+          .map((p: { value: number }) => p.value),
+      ).toEqual([26, 19]);
+      expect(iop.body.points[0].flag).toBe('H');
+      await http().get(`/patients/${G3}/trends/NOPE`).set('Authorization', `Bearer ${saiyam}`).expect(404);
     });
 
     it('searches by name, phone and token', async () => {
@@ -257,9 +278,9 @@ describe('API integration (real PostgreSQL)', () => {
 
     it('keeps search and trends doctor-only, and 400s a non-UUID trend', async () => {
       await http().get('/patients?q=kanta').set('Authorization', `Bearer ${admin}`).expect(403);
-      await http().get(`/patients/${G3}/labs/alt/trend`).set('Authorization', `Bearer ${admin}`).expect(403);
+      await http().get(`/patients/${G3}/trends/alt`).set('Authorization', `Bearer ${admin}`).expect(403);
       await http()
-        .get('/patients/not-a-uuid/labs/alt/trend')
+        .get('/patients/not-a-uuid/trends/alt')
         .set('Authorization', `Bearer ${saiyam}`)
         .expect(400);
     });

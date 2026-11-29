@@ -129,7 +129,26 @@
         ]
       }
     },
-    "/patients/{id}/labs/{testCode}/trend": {
+    "/patients/{id}/trends": {
+      "get": {
+        "operationId": "PatientsController_trends",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{id}/trends/{code}": {
       "get": {
         "operationId": "PatientsController_trend",
         "parameters": [],

@@ -17,6 +17,8 @@ import type {
   PrescriptionSummary,
   RxLine,
   RxLineInput,
+  Trend,
+  TrendOption,
   VisitSummary,
 } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
@@ -137,20 +139,105 @@ export class PatientsService {
   }
 
   /** Values of one lab test across all of a patient's reports, oldest first (for trend lines). */
-  async labTrend(
-    patientId: string,
-    testCode: string,
-  ): Promise<{ date: string; value: string; unit: string | null }[]> {
+  /** DIG-49: labs with a value on confirmed reports, and IOP when an eye exam recorded it. */
+  async trendOptions(patientId: string): Promise<TrendOption[]> {
     assertUuid(patientId, 'Patient');
+    const labs = await this.db
+      .selectFrom('lab_values')
+      .innerJoin('lab_reports', 'lab_reports.id', 'lab_values.lab_report_id')
+      .select(['lab_values.test_code as code', (eb) => eb.fn.max('lab_values.test_name').as('name')])
+      .select((eb) => eb.fn.count<string>('lab_values.test_code').as('count'))
+      .where('lab_reports.patient_id', '=', patientId)
+      .where('lab_reports.confirmed', '=', true)
+      .groupBy('lab_values.test_code')
+      .orderBy('lab_values.test_code')
+      .execute();
+    const iop = await this.iopRows(patientId);
+    const out: TrendOption[] = labs.map((l) => ({
+      code: l.code,
+      name: l.name ?? l.code,
+      count: Number(l.count),
+    }));
+    const iopVisits = new Set(iop.map((r) => r.visit_id)).size;
+    if (iopVisits) out.unshift({ code: 'IOP', name: 'IOP (eye pressure)', count: iopVisits });
+    return out;
+  }
+
+  /** DIG-49: one test over time, oldest first. Lab ranges and flags come from each report. */
+  async trend(patientId: string, code: string): Promise<Trend> {
+    assertUuid(patientId, 'Patient');
+    const c = code.toUpperCase();
+    if (!/^[A-Z0-9_]{1,20}$/.test(c))
+      throw new NotFoundException({ code: 'not_found', message: 'No such test' });
+    const num = (t: string) => {
+      const n = Number.parseFloat(t.replace(',', '.'));
+      return Number.isFinite(n) ? n : null;
+    };
+    if (c === 'IOP') {
+      const rows = await this.iopRows(patientId);
+      return {
+        code: 'IOP',
+        name: 'IOP (eye pressure)',
+        unit: 'mmHg',
+        refRange: '10–21',
+        points: rows.map((r) => ({
+          date: r.visit_date,
+          value: num(r.value),
+          text: r.value,
+          flag: (num(r.value) ?? 0) > 21 ? 'H' : null,
+          series: r.key === 're_iop' ? 'OD' : 'OS',
+          visitId: r.visit_id,
+        })),
+      };
+    }
     const rows = await this.db
       .selectFrom('lab_values')
       .innerJoin('lab_reports', 'lab_reports.id', 'lab_values.lab_report_id')
-      .select(['lab_reports.report_date', 'lab_values.value_text', 'lab_values.unit'])
+      .select([
+        'lab_reports.report_date',
+        'lab_values.test_name',
+        'lab_values.value_text',
+        'lab_values.unit',
+        'lab_values.ref_range',
+        'lab_values.flag',
+      ])
       .where('lab_reports.patient_id', '=', patientId)
-      .where('lab_values.test_code', '=', testCode.toUpperCase())
+      .where('lab_reports.confirmed', '=', true)
+      .where('lab_values.test_code', '=', c)
       .orderBy('lab_reports.report_date', 'asc')
       .execute();
-    return rows.map((r) => ({ date: r.report_date, value: r.value_text, unit: r.unit }));
+    if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No values for this test' });
+    const last = rows[rows.length - 1]!;
+    return {
+      code: c,
+      name: last.test_name,
+      unit: last.unit,
+      refRange: last.ref_range,
+      points: rows.map((r) => ({
+        date: r.report_date,
+        value: num(r.value_text),
+        text: r.value_text,
+        flag: r.flag,
+        series: c,
+        visitId: null,
+      })),
+    };
+  }
+
+  /** IOP per eye from signed visits (the signed note; see DIG-97 for edits). */
+  private iopRows(patientId: string) {
+    return this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.id as visit_id', 'visits.visit_date', 'consult_fields.key', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', 'eye')
+      .where('consult_fields.key', 'in', ['re_iop', 'le_iop'])
+      .where('consult_fields.value', '!=', '')
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('consult_fields.key', 'desc')
+      .execute();
   }
 
   /**

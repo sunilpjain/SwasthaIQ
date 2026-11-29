@@ -459,7 +459,8 @@ export class VisitsService {
     return rows.rows.map((r) => ({ icd10Code: r.code, label: r.label, uses: Number(r.uses) }));
   }
 
-  async detail(visitId: string): Promise<VisitDetail> {
+  /** The latest version, or (DIG-49) the visit as it stood at version `upTo`. */
+  async detail(visitId: string, upTo?: number): Promise<VisitDetail> {
     assertUuid(visitId, 'Visit');
     const v = await this.db
       .selectFrom('visits')
@@ -614,7 +615,12 @@ export class VisitsService {
       testCode: o.test_code,
     }));
     let currentFollowUp = v.follow_up;
-    const amendmentList: VisitAmendment[] = amendments.map((a) => {
+    const latestVersion = Number(v.version);
+    if (upTo !== undefined && (!Number.isInteger(upTo) || upTo < 1 || upTo > latestVersion)) {
+      throw new NotFoundException({ code: 'no_such_version', message: 'This visit has no such version' });
+    }
+    const applied = upTo === undefined ? amendments : amendments.filter((a) => a.version <= upTo);
+    const amendmentList: VisitAmendment[] = applied.map((a) => {
       const c = (typeof a.changes === 'string' ? JSON.parse(a.changes) : a.changes) as AmendmentChanges;
       for (const f of c.fields ?? []) current.set(`${f.section}.${f.key}`, { ...f });
       if (c.diagnoses) {
@@ -648,7 +654,7 @@ export class VisitsService {
       .filter((f) => f.value !== '')
       .sort((x, y) => x.section.localeCompare(y.section) || x.key.localeCompare(y.key));
     const primary = currentDiagnoses.find((d) => d.role === 'primary') ?? currentDiagnoses[0];
-    const last = amendments[amendments.length - 1];
+    const last = applied[applied.length - 1];
 
     return {
       id: v.id,
@@ -658,7 +664,8 @@ export class VisitsService {
       doctorSpecialty: v.specialty,
       visitDate: v.visit_date,
       status: v.status,
-      version: Number(v.version),
+      version: upTo ?? latestVersion,
+      latestVersion,
       diagnosis: last && primary ? primary.label : v.diagnosis,
       diagnosisCode: last && primary ? primary.icd10Code : v.icd10_code,
       editedAt: last?.created_at.toISOString() ?? null,

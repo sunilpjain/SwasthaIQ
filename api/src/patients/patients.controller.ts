@@ -1,6 +1,13 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import type { AllergyList, Patient, PatientCondition, PatientDetail } from '@swasthyaiq/shared';
+import type {
+  AllergyList,
+  Patient,
+  PatientCondition,
+  PatientDetail,
+  Trend,
+  TrendOption,
+} from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { parseAllergyInput, parseConditionInput, parseConditionUpdate } from './condition-input';
@@ -28,9 +35,16 @@ export class PatientsController {
     return this.patients.patient(id, doctorId);
   }
 
-  @Get(':id/labs/:testCode/trend')
-  trend(@Param('id', new ParseUUIDPipe()) id: string, @Param('testCode') testCode: string) {
-    return this.patients.labTrend(id, testCode);
+  /** DIG-49: the tests that can be shown as a trend (labs with values, IOP from eye exams). */
+  @Get(':id/trends')
+  trends(@Param('id', new ParseUUIDPipe()) id: string): Promise<TrendOption[]> {
+    return this.patients.trendOptions(id);
+  }
+
+  /** DIG-49: one test over time, e.g. ALT, HBA1C, or IOP (OD and OS). */
+  @Get(':id/trends/:code')
+  trend(@Param('id', new ParseUUIDPipe()) id: string, @Param('code') code: string): Promise<Trend> {
+    return this.patients.trend(id, code);
   }
 
   @Post(':id/conditions')
