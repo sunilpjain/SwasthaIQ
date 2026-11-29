@@ -83,6 +83,21 @@ describe('A4 consultation summary (DIG-72/73)', () => {
     await t.db.destroy();
   });
 
+  it('renders the A4 of every seed visit (regression: dev crashed in font shaping)', async () => {
+    const visits = await t.db.selectFrom('visits').select(['id', 'doctor_id']).execute();
+    const failures: string[] = [];
+    for (const v of visits) {
+      const tok = v.doctor_id === seedUuid('user:saiyam') ? saiyam : samradnyee;
+      const res = await http()
+        .get(`/visits/${v.id}/summary.pdf`)
+        .set('Authorization', `Bearer ${tok}`)
+        .buffer(true)
+        .parse(binary);
+      if (res.status !== 200) failures.push(`${v.id} ${res.status}`);
+    }
+    expect(failures).toEqual([]);
+  });
+
   it('lays out the summary in the DIG-29 order, investigations before medicines', async () => {
     const doc = await summary();
     expect(doc).toMatchObject({
@@ -109,7 +124,7 @@ describe('A4 consultation summary (DIG-72/73)', () => {
     const body = res.body as Buffer;
     expect(body.subarray(0, 5).toString()).toBe('%PDF-');
     expect(body.length).toBeLessThan(300_000);
-    expect(t.files.files.size).toBe(0); // drafts are not stored
+    expect(t.files.files.has(summaryKey(V, 1))).toBe(false); // drafts are not stored
   });
 
   it('stores the signed version from a background job and serves it from then on', async () => {
