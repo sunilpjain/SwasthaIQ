@@ -55,6 +55,7 @@ const DEFAULT_GROUPS: Record<string, string[]> = {
   saiyam: ['doctor'],
   samradnyee: ['doctor'],
   admin: ['admin'],
+  playreview: ['doctor'],
 };
 
 export async function token(keys: Keys, o: TokenOpts): Promise<string> {
