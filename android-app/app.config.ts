@@ -1,13 +1,15 @@
 import type { ExpoConfig } from 'expo/config';
 
 /**
- * "SwasthyaIQ · Arihant" — Android only (no iPhone or web app in the prototype).
+ * "SwasthyaIQ" (Arihant Clinic prototype) — Android only (no iPhone or web app in the prototype).
  * APP_ENV picks the backend: dev (default) or demo. EAS build profiles set it (eas.json).
  */
 const appEnv = process.env.EXPO_PUBLIC_APP_ENV === 'demo' ? 'demo' : 'dev';
+const projectId = '217ca44a-3f46-47ef-9515-483839cd036e'; // @swasthyaiq/swasthyaiq-arihant
 
 const config: ExpoConfig = {
-  name: appEnv === 'demo' ? 'SwasthyaIQ · Arihant' : 'SwasthyaIQ · Arihant (dev)',
+  // The name under the icon and in Play Console (29 Nov): the dev build says so.
+  name: appEnv === 'demo' ? 'SwasthyaIQ' : 'SwasthyaIQ (dev)',
   owner: 'swasthyaiq', // Expo account (DIG-21)
   slug: 'swasthyaiq-arihant',
   scheme: 'swasthyaiq',
@@ -43,9 +45,21 @@ const config: ExpoConfig = {
     ['expo-build-properties', { android: { minSdkVersion: 29 } }], // Android 10+
   ],
   experiments: { typedRoutes: true },
+  /**
+   * DIG-46: over-the-air JavaScript fixes (Expo Updates). The fingerprint policy gives every
+   * native build its own runtime version, so an update only reaches builds with the same native
+   * code. Each EAS profile has its own channel (eas.json); updates are published from CI.
+   */
+  runtimeVersion: { policy: 'fingerprint' },
+  updates: {
+    url: `https://u.expo.dev/${projectId}`,
+    checkAutomatically: 'ON_LOAD',
+    // Start with the installed bundle straight away; a downloaded fix applies on the next start.
+    fallbackToCacheTimeout: 0,
+  },
   extra: {
     appEnv,
-    eas: { projectId: '217ca44a-3f46-47ef-9515-483839cd036e' }, // @swasthyaiq/swasthyaiq-arihant
+    eas: { projectId },
   },
 };
 
