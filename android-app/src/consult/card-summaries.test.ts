@@ -83,9 +83,9 @@ describe('accordion card summaries (DIG-103)', () => {
       }),
       now,
     );
-    expect(cards.map((c) => c.id)).toEqual(['diagnosis', 'surgery', 'medication', 'plan']);
+    expect(cards.map((c) => c.id)).toEqual(['diagnosis', 'surgery', 'medication', 'glasses', 'plan']);
     expect(cards[0]).toMatchObject({ summary: null, attention: true });
     expect(cards[2]).toMatchObject({ summary: '1 medicine · timolol 0.5%', attention: true });
-    expect(cards[3]?.summary).toMatch(/^Tests: OCT · In 1 month/);
+    expect(cards[4]?.summary).toMatch(/^Tests: OCT · In 1 month/);
   });
 });

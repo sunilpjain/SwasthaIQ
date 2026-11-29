@@ -94,7 +94,7 @@ function istStamp(iso: string): string {
 
 const SPECIALTY = { gastro: 'Surgical Gastroenterology', eye: 'Ophthalmology' } as const;
 
-function header(pdf: Pdf, doc: SummaryDocument): void {
+function header(pdf: Pdf, doc: SummaryDocument, label = 'CONSULTATION SUMMARY'): void {
   const m = PAGE.margin;
   // Placeholder logo: a filled circle with the initial.
   pdf.circle(m + 18, m + 18, 18).fill(COLOR.primary);
@@ -148,7 +148,7 @@ function header(pdf: Pdf, doc: SummaryDocument): void {
     .font('SansBold')
     .fontSize(10)
     .fillColor(COLOR.primary)
-    .text('CONSULTATION SUMMARY', m + 10, barY + 8, {
+    .text(label, m + 10, barY + 8, {
       width: PAGE.width - 2 * m - 20,
       align: 'right',
     });
@@ -223,16 +223,16 @@ function medicationSection(pdf: Pdf, s: SummarySection): void {
 function signature(pdf: Pdf, doc: SummaryDocument): void {
   ensureRoom(pdf, 110);
   sectionTitle(pdf, 'Consultant');
-  const x = PAGE.width - PAGE.margin - 240;
+  const x = PAGE.width - PAGE.margin - 290;
   const y = pdf.y;
   pdf
     .font('Sign')
     .fontSize(26)
     .fillColor(COLOR.primary)
-    .text(doc.doctor.name, x, y, { width: 240, align: 'center' });
+    .text(doc.doctor.name, x, y, { width: 290, align: 'center' });
   pdf
     .moveTo(x + 20, pdf.y + 2)
-    .lineTo(x + 220, pdf.y + 2)
+    .lineTo(x + 270, pdf.y + 2)
     .lineWidth(0.5)
     .strokeColor(COLOR.line)
     .stroke();
@@ -244,7 +244,7 @@ function signature(pdf: Pdf, doc: SummaryDocument): void {
     doc.signedAt ? `Signed ${istStamp(doc.signedAt)}` : 'Draft — not signed',
   ].filter(Boolean) as string[];
   for (const l of lines) {
-    pdf.font('Sans').fontSize(9).fillColor(COLOR.muted).text(l, x, pdf.y, { width: 240, align: 'center' });
+    pdf.font('Sans').fontSize(9).fillColor(COLOR.muted).text(l, x, pdf.y, { width: 290, align: 'center' });
   }
   pdf
     .font('Sans')
@@ -301,12 +301,65 @@ function decoratePages(pdf: Pdf, doc: SummaryDocument, o: RenderOptions): void {
 }
 
 /** Renders the summary to a PDF buffer. */
-export function renderSummaryPdf(doc: SummaryDocument, o: RenderOptions = {}): Promise<Buffer> {
+/** DIG-105: a table section (the glasses prescription): header row, OD / OS rows, then details. */
+function tableSection(pdf: Pdf, s: SummarySection, big = false): void {
+  const t = s.table!;
+  sectionTitle(pdf, s.title);
+  const m = PAGE.margin;
+  const width = PAGE.width - 2 * m;
+  const first = big ? 70 : 60;
+  const col = (width - first) / (t.head.length - 1);
+  const rowH = big ? 30 : 24;
+  const size = big ? 14 : 11.5;
+  ensureRoom(pdf, rowH * (t.rows.length + 1) + 10);
+  let y = pdf.y;
+  const xs = t.head.map((_, i) => (i === 0 ? m : m + first + (i - 1) * col));
+  const ws = t.head.map((_, i) => (i === 0 ? first : col));
+  pdf.rect(m, y, width, rowH).fill(COLOR.primaryContainer);
+  t.head.forEach((h, i) => {
+    pdf
+      .font('SansBold')
+      .fontSize(size - 2)
+      .fillColor(COLOR.primary);
+    pdf.text(h, xs[i]!, y + (rowH - size) / 2, { width: ws[i]!, align: 'center', lineBreak: false });
+  });
+  y += rowH;
+  for (const row of t.rows) {
+    row.forEach((c, i) => {
+      pdf
+        .font(i === 0 ? 'SansBold' : 'Sans')
+        .fontSize(size)
+        .fillColor(COLOR.text);
+      pdf.text(pdfSafe(c), xs[i]!, y + (rowH - size) / 2 - 1, {
+        width: ws[i]!,
+        align: 'center',
+        lineBreak: false,
+      });
+    });
+    y += rowH;
+    pdf
+      .moveTo(m, y)
+      .lineTo(m + width, y)
+      .lineWidth(0.5)
+      .strokeColor(COLOR.line)
+      .stroke();
+  }
+  pdf
+    .rect(m, y - rowH * (t.rows.length + 1), width, rowH * (t.rows.length + 1))
+    .lineWidth(0.8)
+    .strokeColor(COLOR.line)
+    .stroke();
+  pdf.y = y + 6;
+  for (const line of s.lines) write(pdf, line, { size: big ? 12.5 : BODY, gap: 0.1 });
+  pdf.moveDown(0.6);
+}
+
+function newPdf(title: string, doc: SummaryDocument) {
   const pdf = new PDFDocument({
     size: 'A4',
     margins: { top: PAGE.margin, bottom: PAGE.margin + PAGE.footer, left: PAGE.margin, right: PAGE.margin },
     bufferPages: true,
-    info: { Title: 'Consultation summary (sample)', Author: doc.clinic, Producer: 'SwasthyaIQ prototype' },
+    info: { Title: title, Author: doc.clinic, Producer: 'SwasthyaIQ prototype' },
   });
   for (const [name, file] of Object.entries(FONTS)) pdf.registerFont(name, join(FONT_DIR, file));
   const chunks: Buffer[] = [];
@@ -315,14 +368,46 @@ export function renderSummaryPdf(doc: SummaryDocument, o: RenderOptions = {}): P
     pdf.on('end', () => resolve(Buffer.concat(chunks)));
     pdf.on('error', reject);
   });
+  return { pdf, done };
+}
 
+/** Renders the summary to a PDF buffer. */
+export function renderSummaryPdf(doc: SummaryDocument, o: RenderOptions = {}): Promise<Buffer> {
+  const { pdf, done } = newPdf('Consultation summary (sample)', doc);
   header(pdf, doc);
   for (const s of doc.sections) {
     if (s.medicines) medicationSection(pdf, s);
+    else if (s.table) tableSection(pdf, s);
     else textSection(pdf, s);
   }
   signature(pdf, doc);
   decoratePages(pdf, doc, o);
+  pdf.end();
+  return done;
+}
+
+/**
+ * DIG-105: the one-page spectacle prescription the patient takes to the optician. Null when the
+ * visit has no glasses prescription.
+ */
+export function renderGlassesPdf(doc: SummaryDocument): Promise<Buffer> | null {
+  const g = doc.sections.find((s) => s.table);
+  if (!g) return null;
+  const { pdf, done } = newPdf('Spectacle prescription (sample)', doc);
+  header(pdf, doc, 'SPECTACLE PRESCRIPTION');
+  tableSection(pdf, { ...g, title: 'Glasses prescription' }, true);
+  pdf
+    .font('Sans')
+    .fontSize(9)
+    .fillColor(COLOR.muted)
+    .text(
+      'SPH, CYL and ADD in dioptres; AXIS in degrees. Near: distance correction plus ADD.',
+      PAGE.margin,
+      pdf.y,
+    );
+  pdf.moveDown(1);
+  signature(pdf, doc);
+  decoratePages(pdf, doc, {});
   pdf.end();
   return done;
 }

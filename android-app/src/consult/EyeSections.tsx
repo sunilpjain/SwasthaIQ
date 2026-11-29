@@ -1,6 +1,18 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { EYE_SIDES, eyesWithLines } from '@swasthyaiq/shared';
+import {
+  COATINGS,
+  EYE_SIDES,
+  eyesWithLines,
+  GLASSES_FIELD,
+  GLASSES_ROWS,
+  GLASSES_USES,
+  glassesKey,
+  glassesPrefill,
+  glassesWarnings,
+  LENS_TYPES,
+  VALID_FOR,
+} from '@swasthyaiq/shared';
 import Card from '../patient/Card';
 import { istTime } from '../queue/queue-view';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
@@ -347,6 +359,139 @@ export function EyeTagChips({
         ))}
       </Chips>
     </View>
+  );
+}
+
+/** A chip row that stores one choice (or several, comma-separated) in a field. */
+function ChoiceChips({
+  d,
+  field,
+  options,
+  readOnly,
+  label,
+  multi = false,
+}: Props & { field: string; options: readonly string[]; label: string; multi?: boolean }) {
+  const value = d.value(field);
+  const chosen = value
+    .split(',')
+    .map((x) => x.trim())
+    .filter(Boolean);
+  return (
+    <View style={{ gap: spacing.xs }}>
+      <Text style={chipStyles.chipLabel}>{label}</Text>
+      <Chips>
+        {options.map((o) => {
+          const on = chosen.includes(o);
+          return (
+            <Chip
+              key={o}
+              label={o}
+              selected={on}
+              disabled={readOnly}
+              onPress={() =>
+                d.setField(
+                  field,
+                  multi ? (on ? chosen.filter((x) => x !== o) : [...chosen, o]).join(', ') : on ? '' : o,
+                )
+              }
+            />
+          );
+        })}
+      </Chips>
+    </View>
+  );
+}
+
+/**
+ * DIG-105: glasses (spectacle) prescription. Per eye: distance SPH / CYL / AXIS / VA, ADD and near
+ * VA; PD, lens type, use, coatings and validity. "Fill from refraction" copies what the vision
+ * card holds into empty cells. Checks only warn.
+ */
+export function GlassesCard({ d, readOnly }: Props) {
+  const fields = d.state.fields;
+  const prefill = glassesPrefill(fields);
+  const warnings = glassesWarnings(fields);
+  return (
+    <Card id="glasses" title="Glasses prescription">
+      {!readOnly && Object.keys(prefill).length ? (
+        <Pressable
+          style={styles.normal}
+          onPress={() => {
+            for (const [k, v] of Object.entries(prefill)) d.setField(k, v);
+          }}
+          accessibilityRole="button"
+        >
+          <Text style={styles.normalText}>Fill from refraction ({Object.keys(prefill).length} values)</Text>
+        </Pressable>
+      ) : null}
+      <TableHeader />
+      {GLASSES_ROWS.map((r) => (
+        <View key={r.key} style={styles.row}>
+          <Text style={styles.rowLabel}>{r.label}</Text>
+          {SIDES.map((s) => (
+            <Cell
+              key={s}
+              label={`${r.label} ${s}`}
+              value={d.value(glassesKey(s, r.key))}
+              onChange={(v) => d.setField(glassesKey(s, r.key), v)}
+              placeholder={r.placeholder}
+              readOnly={readOnly}
+              keyboardType={/va$/.test(r.key) ? 'default' : 'numbers-and-punctuation'}
+              warn={warnings.some((w) => w.startsWith(s) && w.includes(r.label.split(' ').pop()!))}
+            />
+          ))}
+        </View>
+      ))}
+      <View style={styles.row}>
+        <Text style={styles.rowLabel}>PD (mm)</Text>
+        <Cell
+          label="PD in millimetres"
+          value={d.value(GLASSES_FIELD.pd)}
+          onChange={(v) => d.setField(GLASSES_FIELD.pd, v)}
+          placeholder="62"
+          readOnly={readOnly}
+          keyboardType="number-pad"
+        />
+        <View style={{ flex: 1 }} />
+      </View>
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.lensType}
+        options={LENS_TYPES}
+        label="Lens"
+      />
+      <ChoiceChips d={d} readOnly={readOnly} field={GLASSES_FIELD.use} options={GLASSES_USES} label="Use" />
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.coatings}
+        options={COATINGS}
+        label="Coatings (optional)"
+        multi
+      />
+      <ChoiceChips
+        d={d}
+        readOnly={readOnly}
+        field={GLASSES_FIELD.validFor}
+        options={VALID_FOR}
+        label="Valid for"
+      />
+      <TextInput
+        style={[styles.cell, { textAlign: 'left' }]}
+        value={d.value(GLASSES_FIELD.remarks)}
+        onChangeText={(v) => d.setField(GLASSES_FIELD.remarks, v)}
+        placeholder="Remarks for the optician (optional)"
+        placeholderTextColor={colors.onSurfaceVariant}
+        editable={!readOnly}
+        accessibilityLabel="Remarks for the optician"
+      />
+      {warnings.map((w) => (
+        <Text key={w} style={styles.warning}>
+          ⚠ {w} You can still print it.
+        </Text>
+      ))}
+    </Card>
   );
 }
 

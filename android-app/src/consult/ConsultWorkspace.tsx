@@ -61,6 +61,7 @@ import {
   DilatationCard,
   ExamCard,
   EyeTagChips,
+  GlassesCard,
   IopCard,
   PhotosCard,
   PurposeCard,
@@ -703,6 +704,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       onCatalogue={() => setCatalogueReady((n) => n + 1)}
                     />
                   </Card>
+                  {eye ? <GlassesCard d={d} readOnly={readOnly} /> : null}
 
                   <Card id="plan" title="Plan">
                     <Text style={styles.chipLabel}>Investigations</Text>

@@ -177,4 +177,50 @@ describe('A4 consultation summary (DIG-72/73)', () => {
       'not_your_visit',
     );
   });
+
+  it('prints the glasses prescription on its own page for an eye visit, and 404s without one (DIG-105)', async () => {
+    const gastro = await http()
+      .get(`/visits/${V}/glasses.pdf`)
+      .set('Authorization', `Bearer ${saiyam}`)
+      .expect(404);
+    expect(gastro.body.code).toBe('no_glasses');
+    const VE = 'c1b2c3d4-0000-4000-8000-000000000002';
+    const at = '2026-11-29T04:00:00.000Z';
+    const g = (key: string, value: string) => ({
+      section: 'glasses',
+      key,
+      value,
+      source: 'typed',
+      confirmed: true,
+      clientUpdatedAt: at,
+    });
+    await http()
+      .put(`/visits/${VE}`)
+      .set('Authorization', `Bearer ${samradnyee}`)
+      .send({
+        patientId: seedUuid('patient:E2'),
+        fields: [g('re_dist_sph', '−1.25'), g('le_dist_sph', '−1.50'), g('pd', '62')],
+      })
+      .expect(200);
+    const doc = (
+      await http().get(`/visits/${VE}/summary`).set('Authorization', `Bearer ${samradnyee}`).expect(200)
+    ).body as SummaryDocument;
+    expect(doc.sections.find((s) => s.id === 'glasses-prescription')?.table?.rows[0]).toEqual([
+      'OD',
+      '−1.25',
+      '—',
+      '—',
+      '—',
+      '—',
+      '—',
+    ]);
+    const res = await http()
+      .get(`/visits/${VE}/glasses.pdf`)
+      .set('Authorization', `Bearer ${samradnyee}`)
+      .buffer(true)
+      .parse(binary)
+      .expect(200);
+    expect(res.headers['content-disposition']).toBe('inline; filename="spectacle-prescription-v1.pdf"');
+    expect((res.body as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
+  });
 });

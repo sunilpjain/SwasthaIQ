@@ -4,6 +4,7 @@ import { FIELD, followUpLabel, VITALS, vitalWarning } from './consult-fields';
 import type { NoteField } from './fields';
 import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fields';
 import { GASTRO_FIELD } from './gastro-fields';
+import { glassesTable, glassesWarnings } from './glasses';
 import { linesMissingEye } from './rx-checks';
 import { lineSig, lineTitle } from './rx-lines';
 
@@ -166,6 +167,16 @@ export function buildReview(input: ReviewInput): Review {
     'Investigation order',
     input.investigations.map((t) => ({ text: t.testName })),
   );
+  if (eye) {
+    // DIG-105: the spectacle prescription, one line per eye plus the details.
+    const g = glassesTable(f);
+    if (g) {
+      add('Glasses prescription', [
+        ...g.rows.map((r) => ({ text: r.map((c, i) => (i === 0 ? c : `${g.head[i]} ${c}`)).join(' · ') })),
+        ...g.details.map((t) => ({ text: t })),
+      ]);
+    }
+  }
   add(
     'Medication order',
     (input.rxLines ?? []).map((l) => ({ text: `${lineTitle(l)} — ${lineSig(l)}` })),
@@ -205,6 +216,7 @@ export function buildReview(input: ReviewInput): Review {
       if (w) warnings.push(`IOP ${side}: ${w}.`);
     }
   }
+  if (eye) warnings.push(...glassesWarnings(f).map((w) => `Glasses: ${w}`));
   if (!input.followUp) warnings.push(eye ? 'No review date set.' : 'No follow-up set.');
 
   return { sections, blocking, warnings };

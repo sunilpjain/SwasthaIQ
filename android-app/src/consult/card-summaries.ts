@@ -5,6 +5,8 @@ import {
   FIELD,
   followUpLabel,
   GASTRO_FIELD,
+  glassesTable,
+  glassesWarnings,
   linesMissingEye,
   VITALS,
   type Diagnosis,
@@ -165,7 +167,15 @@ export function orderCards(specialty: Specialty, n: NoteState, now: Date): CardI
       [EYE_FIELD.surgeryEye],
       f,
     );
-    return [diagnosis, surgery, medication, plan];
+    const g = glassesTable(f);
+    const glasses: CardInfo = {
+      id: 'glasses',
+      summary: g
+        ? summary([...g.rows.map((r) => `${r[0]} ${r[1]} / ${r[2]} × ${r[3]}`), ...g.details.slice(0, 1)])
+        : null,
+      attention: glassesWarnings(f).length > 0,
+    };
+    return [diagnosis, surgery, medication, glasses, plan];
   }
   return [diagnosis, medication, plan];
 }

@@ -131,6 +131,10 @@ export class ApiClient {
   summaryPdf(visitId: string): Promise<Uint8Array> {
     return this.binary('GET', `/visits/${encodeURIComponent(visitId)}/summary.pdf`);
   }
+  /** The one-page spectacle prescription (DIG-105); 404 no_glasses when the visit has none. */
+  glassesPdf(visitId: string): Promise<Uint8Array> {
+    return this.binary('GET', `/visits/${encodeURIComponent(visitId)}/glasses.pdf`);
+  }
   /** A reworded printout (DIG-73): not saved, not written back to the visit. */
   printCopyPdf(visitId: string, input: PrintCopyInput): Promise<Uint8Array> {
     return this.binary('POST', `/visits/${encodeURIComponent(visitId)}/print-copy`, input);

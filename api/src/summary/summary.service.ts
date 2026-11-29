@@ -3,6 +3,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  NotFoundException,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -14,7 +15,7 @@ import type { Job, JobQueue } from '../jobs/job-queue';
 import { FILES, JOBS } from '../jobs/tokens';
 import { logger } from '../logging/logger';
 import { VisitsService } from '../visits/visits.service';
-import { renderSummaryPdf } from './pdf';
+import { renderGlassesPdf, renderSummaryPdf } from './pdf';
 import { applyPrintCopy, buildSummaryDocument, PrintCopyMismatch } from './summary-document';
 
 export const summaryKey = (visitId: string, version: number) => `visits/${visitId}/summary-v${version}.pdf`;
@@ -77,6 +78,16 @@ export class SummaryService implements OnModuleInit, OnModuleDestroy {
     const doc = await this.document(visitId);
     if (doc.status !== 'signed') return { body: await renderSummaryPdf(doc), version: doc.version };
     return { body: await this.stored(doc), version: doc.version };
+  }
+
+  /** DIG-105: the one-page spectacle prescription; 404 when the visit has none. */
+  async glassesPdf(visitId: string): Promise<{ body: Buffer; version: number }> {
+    const doc = await this.document(visitId);
+    const pending = renderGlassesPdf(doc);
+    if (!pending) {
+      throw new NotFoundException({ code: 'no_glasses', message: 'This visit has no glasses prescription' });
+    }
+    return { body: await pending, version: doc.version };
   }
 
   /** DIG-73: the doctor's reworded printout. Only the visit's doctor; never saved. */

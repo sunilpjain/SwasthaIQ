@@ -374,6 +374,25 @@
         ]
       }
     },
+    "/visits/{id}/glasses.pdf": {
+      "get": {
+        "operationId": "SummaryController_glasses",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
     "/visits/{id}/print-copy": {
       "post": {
         "operationId": "SummaryController_printCopy",

@@ -36,6 +36,18 @@ export class SummaryController {
     return pdfFile(body, version);
   }
 
+  /** DIG-105: the one-page spectacle prescription for the optician (eye visits). */
+  @Get(':id/glasses.pdf')
+  @ApiProduces('application/pdf')
+  async glasses(@Param('id', new ParseUUIDPipe()) id: string): Promise<StreamableFile> {
+    const { body, version } = await this.summary.glassesPdf(id);
+    return new StreamableFile(body, {
+      type: 'application/pdf',
+      disposition: `inline; filename="spectacle-prescription-v${version}.pdf"`,
+      length: body.length,
+    });
+  }
+
   /** DIG-73: a reworded printout. Not saved, not written back; audited (no text). */
   @Post(':id/print-copy')
   @HttpCode(200)

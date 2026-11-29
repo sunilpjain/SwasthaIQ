@@ -514,6 +514,7 @@ export * from './note/fields';
 export * from './note/consult-fields';
 export * from './note/eye-fields';
 export * from './note/gastro-fields';
+export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';
 export * from './note/summary';
@@ -541,6 +542,8 @@ export interface SummarySection {
   lines: string[];
   /** Only on the "medication-order" section. */
   medicines?: SummaryMedicine[];
+  /** DIG-105: the glasses prescription as a table (OD / OS rows); `lines` then holds the details. */
+  table?: { head: string[]; rows: string[][] };
 }
 
 /**

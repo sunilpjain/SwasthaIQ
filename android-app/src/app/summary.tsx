@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { hasGlasses, type NoteField } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import { printPdf, savePdf, sharePdf } from '../summary/pdf-files';
@@ -10,18 +11,21 @@ import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 type Load =
   | { status: 'loading' }
   | { status: 'error'; offline: boolean }
-  | { status: 'ready'; uri: string; version: number; signed: boolean; mine: boolean };
+  | { status: 'ready'; uri: string; version: number; signed: boolean; mine: boolean; glasses: boolean };
 
 /**
  * The A4 consultation summary with the prescription (DIG-73): preview in the app, share through
  * the Android share sheet, print, or reword a print copy. `file` is a print copy just made.
  */
 export default function SummaryScreen() {
-  const { visitId, file, version } = useLocalSearchParams<{
+  const { visitId, file, version, kind } = useLocalSearchParams<{
     visitId: string;
     file?: string;
     version?: string;
+    /** "glasses": the one-page spectacle prescription (DIG-105). */
+    kind?: string;
   }>();
+  const glassesPage = kind === 'glasses';
   const router = useRouter();
   const { me } = useSession();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -33,23 +37,20 @@ export default function SummaryScreen() {
     try {
       const v = await api.visit(visitId);
       const mine = v.doctorId === me.id;
+      const fields: Record<string, NoteField> = {};
+      for (const f of v.fields) fields[`${f.section}.${f.key}`] = f;
+      const base = { version: v.version, signed: v.status === 'signed', mine, glasses: hasGlasses(fields) };
       if (file) {
-        setLoad({
-          status: 'ready',
-          uri: file,
-          version: Number(version ?? v.version),
-          signed: v.status === 'signed',
-          mine,
-        });
+        setLoad({ status: 'ready', uri: file, ...base, version: Number(version ?? v.version) });
         return;
       }
-      const bytes = await api.summaryPdf(visitId);
-      const uri = await savePdf(bytes, `summary-${visitId}-v${v.version}.pdf`);
-      setLoad({ status: 'ready', uri, version: v.version, signed: v.status === 'signed', mine });
+      const bytes = glassesPage ? await api.glassesPdf(visitId) : await api.summaryPdf(visitId);
+      const uri = await savePdf(bytes, `${glassesPage ? 'glasses' : 'summary'}-${visitId}-v${v.version}.pdf`);
+      setLoad({ status: 'ready', uri, ...base });
     } catch (e) {
       setLoad({ status: 'error', offline: e instanceof ApiError && e.code === 'network' });
     }
-  }, [visitId, file, version, me]);
+  }, [visitId, file, version, me, glassesPage]);
 
   useEffect(() => {
     void start();
@@ -81,7 +82,7 @@ export default function SummaryScreen() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} accessibilityRole="header">
-            Consultation summary
+            {glassesPage ? 'Spectacle prescription' : 'Consultation summary'}
           </Text>
           <Text style={styles.sub}>{title}</Text>
         </View>
@@ -125,7 +126,17 @@ export default function SummaryScreen() {
             >
               <Text style={styles.outlineText}>Print</Text>
             </Pressable>
-            {load.mine ? (
+            {load.glasses && !glassesPage && !edited ? (
+              <Pressable
+                style={[styles.outline, { flex: 1.2 }]}
+                onPress={() => router.push({ pathname: '/summary', params: { visitId, kind: 'glasses' } })}
+                accessibilityRole="button"
+                accessibilityLabel="Open the one-page glasses prescription"
+              >
+                <Text style={styles.outlineText}>Glasses page</Text>
+              </Pressable>
+            ) : null}
+            {load.mine && !glassesPage ? (
               <Pressable
                 style={[styles.outline, { flex: 1.4 }]}
                 onPress={() => router.push({ pathname: '/print-copy', params: { visitId } })}

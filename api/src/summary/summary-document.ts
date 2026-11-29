@@ -2,6 +2,7 @@ import {
   buildReview,
   dateRange,
   eyeLabel,
+  glassesTable,
   lineSig,
   lineTitle,
   shortDate,
@@ -17,6 +18,7 @@ import {
 
 export const CLINIC_NAME = 'Arihant Clinic';
 export const MEDICATION_SECTION = 'medication-order';
+export const GLASSES_SECTION = 'glasses-prescription';
 
 const slug = (title: string) =>
   title
@@ -82,8 +84,18 @@ export function buildSummaryDocument(
   });
 
   const sections: SummarySection[] = [];
+  const glasses = doctor.specialty === 'eye' ? glassesTable(fields) : null;
   for (const s of review.sections) {
     const id = slug(s.title);
+    if (id === GLASSES_SECTION && glasses) {
+      sections.push({
+        id,
+        title: s.title,
+        lines: glasses.details,
+        table: { head: glasses.head, rows: glasses.rows },
+      });
+      continue;
+    }
     sections.push({ id, title: s.title, lines: s.lines.map((l) => l.text) });
     // DIG-29 order: … diagnosis → investigation order → medication order → plan, advice, follow-up.
     if (id === 'investigation-order') sections.push(medication(medicines));
@@ -96,6 +108,11 @@ export function buildSummaryDocument(
     const i = sections.findIndex((s) => s.id === MEDICATION_SECTION);
     if (i !== -1) sections.splice(i, 1);
   }
+
+  // DIG-105: the glasses prescription follows the medication order.
+  const gi = sections.findIndex((s) => s.id === GLASSES_SECTION);
+  const mi = sections.findIndex((s) => s.id === MEDICATION_SECTION);
+  if (gi !== -1 && mi > gi) sections.splice(mi, 0, ...sections.splice(gi, 1));
 
   return {
     visitId: visit.id,
