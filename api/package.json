@@ -14,7 +14,8 @@
     "openapi": "tsx scripts/generate-openapi.ts",
     "test": "jest",
     "test:ci": "jest --coverage --runInBand",
-    "lab-reports": "tsx scripts/lab-reports/generate.ts"
+    "lab-reports": "tsx scripts/lab-reports/generate.ts",
+    "lab-benchmark": "tsx scripts/lab-reports/benchmark.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.716.0",

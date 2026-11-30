@@ -683,3 +683,4 @@ export interface UsageRow {
   costInr: number | null;
 }
 export * from './labs/lab-tests';
+export * from './labs/extraction';
