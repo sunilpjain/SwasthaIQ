@@ -682,3 +682,4 @@ export interface UsageRow {
   unitType: string | null;
   costInr: number | null;
 }
+export * from './labs/lab-tests';
