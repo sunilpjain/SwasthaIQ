@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import request from 'supertest';
-import type { PatientDetail, PatientReport } from '@swasthyaiq/shared';
+import type { LabHistory, PatientDetail, PatientReport, Trend, VisitDetail } from '@swasthyaiq/shared';
 import { LAB_MODEL, type LabReader } from '../src/labs/lab-reader';
 import { seedUuid } from '../src/seed/seed';
 import { startApp, type TestApp } from './helpers';
@@ -306,5 +306,169 @@ describe('reports without a reader (local runs)', () => {
       .get(`/reports/${r.id}/file`)
       .set('Authorization', `Bearer ${tok}`)
       .expect(200);
+  });
+});
+
+describe('confirming lab values (DIG-67)', () => {
+  let t: TestApp;
+  let saiyam: string;
+  let samradnyee: string;
+  const http = () => request(t.app.getHttpServer());
+  const G3 = seedUuid('patient:G3');
+  const auth = (tok: string) => ({ Authorization: `Bearer ${tok}` });
+
+  async function readReport(visitId?: string): Promise<PatientReport> {
+    let req = http().post(`/patients/${G3}/reports`).set(auth(saiyam)).field('kind', 'lab_report');
+    if (visitId) req = req.field('visitId', visitId);
+    const res = await req.attach('files', JPG, 'r.jpg').expect(201);
+    await t.jobs.idle();
+    return (
+      await http()
+        .get(`/reports/${(res.body as PatientReport).id}`)
+        .set(auth(saiyam))
+        .expect(200)
+    ).body as PatientReport;
+  }
+  const lines = (r: PatientReport) =>
+    (r.lab?.values ?? []).map((v) => ({
+      id: v.id,
+      code: v.code,
+      printedName: v.printedName,
+      value: v.value,
+      unit: v.unit,
+      refRange: v.refRange,
+      flag: v.flag,
+      rejected: false,
+    }));
+
+  beforeAll(async () => {
+    t = await startApp(0, { labReader: fakeReader });
+    saiyam = await t.tokenFor('saiyam');
+    samradnyee = await t.tokenFor('samradnyee');
+  });
+
+  afterAll(async () => {
+    await t.app.close();
+    await t.db.destroy();
+  });
+
+  it('gives earlier confirmed results for the sparklines', async () => {
+    const r = await readReport();
+    const h = (await http().get(`/reports/${r.id}/history`).set(auth(saiyam)).expect(200))
+      .body as LabHistory[];
+    // Imran's seed ALT values (112, then 94); GGT has no earlier result.
+    expect(h).toEqual([
+      {
+        code: 'ALT',
+        points: [
+          { date: '2026-07-08', value: 112, text: '112', flag: 'H' },
+          { date: '2026-09-16', value: 94, text: '94', flag: 'H' },
+        ],
+      },
+    ]);
+  });
+
+  it('confirms with an edit and an added line; the values then reach the summary, trends and visit record', async () => {
+    const visitId = 'b1b2c3d4-0000-4000-8000-000000000067';
+    await http().put(`/visits/${visitId}`).set(auth(saiyam)).send({ patientId: G3, fields: [] }).expect(200);
+    const r = await readReport(visitId);
+
+    // Before confirming, nothing read is in the visit record.
+    const before = (await http().get(`/visits/${visitId}`).set(auth(saiyam)).expect(200)).body as VisitDetail;
+    expect(before.labReports).toEqual([]);
+
+    const [alt, ggt] = lines(r);
+    const res = await http()
+      .put(`/reports/${r.id}/lab`)
+      .set(auth(saiyam))
+      .send({
+        reportDate: '2026-11-26',
+        labName: 'Tapi Pathology Lab',
+        values: [
+          alt,
+          { ...ggt, value: '59' },
+          {
+            id: null,
+            code: 'TBIL',
+            printedName: 'S. Bilirubin Total',
+            value: '0.8',
+            unit: 'mg/dL',
+            refRange: '0.2–1.2',
+            flag: null,
+            rejected: false,
+          },
+        ],
+      })
+      .expect(200);
+    const done = res.body as PatientReport;
+    expect(done.lab).toMatchObject({ confirmed: true, confirmedAt: expect.any(String) });
+    expect(done.lab?.values.map((v) => [v.code, v.value, v.edited, v.abnormal])).toEqual([
+      ['ALT', '64', false, true],
+      ['GGT', '59', true, true],
+      ['TBIL', '0.8', true, false],
+    ]);
+
+    const p = (await http().get(`/patients/${G3}`).set(auth(saiyam)).expect(200)).body as PatientDetail;
+    expect(p.latestLabs.find((l) => l.testCode === 'ALT')).toMatchObject({
+      value: '64',
+      reportDate: '2026-11-26',
+    });
+    const trend = (await http().get(`/patients/${G3}/trends/ALT`).set(auth(saiyam)).expect(200))
+      .body as Trend;
+    expect(trend.points.map((pt) => pt.text)).toEqual(['112', '94', '64']);
+    const after = (await http().get(`/visits/${visitId}`).set(auth(saiyam)).expect(200)).body as VisitDetail;
+    expect(after.labReports[0]?.values.map((v) => v.testCode)).toEqual(['ALT', 'GGT', 'TBIL']);
+
+    const usage = await t.db
+      .selectFrom('usage_events')
+      .select('meta')
+      .where('event_type', '=', 'lab.confirmed')
+      .executeTakeFirstOrThrow();
+    expect(usage.meta).toMatchObject({
+      reportId: r.id,
+      again: false,
+      kept: 3,
+      edited: 1,
+      rejected: 0,
+      added: 1,
+    });
+
+    // Confirming again corrects the record: GGT rejected.
+    const again = await http()
+      .put(`/reports/${r.id}/lab`)
+      .set(auth(saiyam))
+      .send({
+        reportDate: '2026-11-26',
+        labName: 'Tapi Pathology Lab',
+        values: (done.lab?.values ?? []).map((v) => ({
+          id: v.id,
+          code: v.code,
+          printedName: v.printedName,
+          value: v.value,
+          unit: v.unit,
+          refRange: v.refRange,
+          flag: v.flag,
+          rejected: v.code === 'GGT',
+        })),
+      })
+      .expect(200);
+    expect((again.body as PatientReport).lab?.values.map((v) => v.code)).toEqual(['ALT', 'TBIL']);
+  });
+
+  it('refuses confirmations it cannot take', async () => {
+    const r = await readReport();
+    const [alt, ggt] = lines(r);
+    const put = (tok: string, b: object) => http().put(`/reports/${r.id}/lab`).set(auth(tok)).send(b);
+    const ok = { reportDate: '2026-11-26', labName: null, values: [alt, ggt] };
+    expect((await put(saiyam, { ...ok, values: [alt] }).expect(400)).body.code).toBe('values_mismatch');
+    expect(
+      (await put(saiyam, { ...ok, values: [alt, { ...ggt, code: 'NOPE' }] }).expect(400)).body.code,
+    ).toBe('invalid_input');
+    expect((await put(samradnyee, ok).expect(403)).body.code).toBe('not_your_patient');
+    await http()
+      .put(`/reports/${seedUuid('nothing')}/lab`)
+      .set(auth(saiyam))
+      .send(ok)
+      .expect(404);
   });
 });

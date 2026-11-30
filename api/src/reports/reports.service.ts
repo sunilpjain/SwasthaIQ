@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
@@ -8,7 +9,11 @@ import {
 } from '@nestjs/common';
 import {
   IST_OFFSET_MS,
+  LAB_CONFIDENCE_REVIEW,
+  OTHER_LAB_CODE,
   REPORT_KINDS,
+  type LabConfirmInput,
+  type LabHistory,
   type PatientReport,
   type ReportKind,
   type ReportLabResult,
@@ -21,9 +26,11 @@ import type { FileStore } from '../files/file-store';
 import type { Job, JobQueue } from '../jobs/job-queue';
 import { FILES, JOBS } from '../jobs/tokens';
 import { LabExtractionService } from '../labs/lab-extraction.service';
+import { isPositiveResult, parseLabNumber } from '../labs/lab-normalise';
 import { LabReadError, type LabFile } from '../labs/lab-reader';
 import { logger } from '../logging/logger';
 import { assertUuid, isUuid } from '../patients/patient-row';
+import { UsageService } from '../usage/usage.service';
 import { toStoredFile, type UploadPart } from './report-files';
 
 /**
@@ -77,6 +84,7 @@ export class ReportsService {
     @Inject(FILES) private readonly files: FileStore,
     @Inject(JOBS) private readonly jobs: JobQueue,
     private readonly extraction: LabExtractionService,
+    private readonly usage: UsageService,
   ) {}
 
   /** Stores the report and queues it for reading. A retried upload (same clientUploadId) returns the first. */
@@ -181,6 +189,181 @@ export class ReportsService {
     const body = a ? await this.files.get(a.s3_key) : null;
     if (!a || !body) throw new NotFoundException({ code: 'not_found', message: 'Report file not found' });
     return { body, mimeType: a.mime_type };
+  }
+
+  /**
+   * DIG-67: the doctor confirms a lab report: every line read is kept (as is or edited) or
+   * rejected, and missed lines can be added. Only confirmed values reach the patient summary,
+   * trends and the visit record. Can be done again to correct a confirmed report.
+   */
+  async confirm(user: AuthUser, id: string, input: LabConfirmInput): Promise<PatientReport> {
+    assertUuid(id, 'Report');
+    const a = await this.db
+      .selectFrom('attachments')
+      .innerJoin('patients', 'patients.id', 'attachments.patient_id')
+      .select(['attachments.kind', 'patients.primary_doctor_id'])
+      .where('attachments.id', '=', id)
+      .executeTakeFirst();
+    if (!a || a.kind !== 'lab_report')
+      throw new NotFoundException({ code: 'not_found', message: 'Lab report not found' });
+    if (a.primary_doctor_id !== user.id) throw notYourPatient();
+    const lab = await this.db
+      .selectFrom('lab_reports')
+      .select(['id', 'confirmed'])
+      .where('attachment_id', '=', id)
+      .executeTakeFirst();
+    if (!lab) throw new ConflictException({ code: 'not_read', message: 'This report has not been read yet' });
+
+    const stored = await this.db
+      .selectFrom('lab_values')
+      .select([
+        'id',
+        'test_code',
+        'test_name',
+        'value_text',
+        'unit',
+        'ref_range',
+        'flag',
+        'confidence',
+        'edited',
+        'position',
+      ])
+      .where('lab_report_id', '=', lab.id)
+      .execute();
+    const byId = new Map(stored.map((v) => [v.id, v]));
+    const listed = input.values.filter((v) => v.id !== null);
+    if (listed.length !== stored.length || listed.some((v) => !byId.has(v.id ?? ''))) {
+      throw new BadRequestException({
+        code: 'values_mismatch',
+        message: 'List every value read from the report, kept or rejected',
+      });
+    }
+
+    const counts = { kept: 0, edited: 0, rejected: 0, added: 0, lowConfidence: 0, lowConfidenceEdited: 0 };
+    let position = stored.reduce((n, v) => Math.max(n, v.position ?? 0), 0);
+    await this.db.transaction().execute(async (trx) => {
+      for (const line of input.values) {
+        const before = line.id ? byId.get(line.id) : undefined;
+        const low =
+          before?.confidence !== null &&
+          before?.confidence !== undefined &&
+          Number(before.confidence) < LAB_CONFIDENCE_REVIEW;
+        if (low) counts.lowConfidence += 1;
+        if (line.rejected) {
+          counts.rejected += 1;
+          await trx
+            .deleteFrom('lab_values')
+            .where('id', '=', line.id ?? '')
+            .execute();
+          continue;
+        }
+        counts.kept += 1;
+        const values = {
+          test_code: line.code,
+          test_name: line.printedName,
+          value_text: line.value,
+          value_num: parseLabNumber(line.value),
+          unit: line.unit,
+          ref_range: line.refRange,
+          flag: line.flag,
+          abnormal: line.flag !== null || isPositiveResult(line.value),
+        };
+        if (!before) {
+          counts.added += 1;
+          position += 1;
+          await trx
+            .insertInto('lab_values')
+            .values({ ...values, lab_report_id: lab.id, confidence: 1, edited: true, checks: [], position })
+            .execute();
+          continue;
+        }
+        const changed =
+          before.test_code !== line.code ||
+          before.test_name !== line.printedName ||
+          before.value_text !== line.value ||
+          before.unit !== line.unit ||
+          before.ref_range !== line.refRange ||
+          before.flag !== line.flag;
+        if (!changed) continue;
+        counts.edited += 1;
+        if (low) counts.lowConfidenceEdited += 1;
+        await trx
+          .updateTable('lab_values')
+          .set({ ...values, edited: true })
+          .where('id', '=', before.id)
+          .execute();
+      }
+      await trx
+        .updateTable('lab_reports')
+        .set({
+          report_date: input.reportDate,
+          lab_name: input.labName,
+          confirmed: true,
+          confirmed_by: user.id,
+          confirmed_at: new Date(),
+        })
+        .where('id', '=', lab.id)
+        .execute();
+    });
+    // Validation metrics: how much the doctor had to correct (ids and numbers only).
+    await this.usage.record(user.id, 'lab.confirmed', { reportId: id, again: lab.confirmed, ...counts });
+    return this.one(id);
+  }
+
+  /** DIG-67: earlier confirmed results of the tests on this report (up to 6 each), for sparklines. */
+  async history(id: string): Promise<LabHistory[]> {
+    assertUuid(id, 'Report');
+    const lab = await this.db
+      .selectFrom('lab_reports')
+      .select(['id', 'patient_id'])
+      .where('attachment_id', '=', id)
+      .executeTakeFirst();
+    if (!lab) return [];
+    const codes = [
+      ...new Set(
+        (
+          await this.db
+            .selectFrom('lab_values')
+            .select('test_code')
+            .where('lab_report_id', '=', lab.id)
+            .execute()
+        )
+          .map((v) => v.test_code)
+          .filter((c) => c !== OTHER_LAB_CODE),
+      ),
+    ];
+    if (!codes.length) return [];
+    const rows = await this.db
+      .selectFrom('lab_values')
+      .innerJoin('lab_reports', 'lab_reports.id', 'lab_values.lab_report_id')
+      .select([
+        'lab_values.test_code',
+        'lab_reports.report_date',
+        'lab_values.value_num',
+        'lab_values.value_text',
+        'lab_values.flag',
+      ])
+      .where('lab_reports.patient_id', '=', lab.patient_id)
+      .where('lab_reports.confirmed', '=', true)
+      .where('lab_reports.id', '!=', lab.id)
+      .where('lab_values.test_code', 'in', codes)
+      .orderBy('lab_reports.report_date')
+      .orderBy('lab_reports.created_at')
+      .execute();
+    return codes
+      .map((code) => ({
+        code,
+        points: rows
+          .filter((r) => r.test_code === code)
+          .slice(-6)
+          .map((r) => ({
+            date: r.report_date,
+            value: r.value_num === null ? null : Number(r.value_num),
+            text: r.value_text,
+            flag: r.flag,
+          })),
+      }))
+      .filter((h) => h.points.length > 0);
   }
 
   /** Background job: read the report once. Reading failures are recorded, not retried. */
@@ -318,7 +501,7 @@ export class ReportsService {
     if (ids.length) {
       const reports = await this.db
         .selectFrom('lab_reports')
-        .select(['id', 'attachment_id', 'report_date', 'lab_name', 'confirmed'])
+        .select(['id', 'attachment_id', 'report_date', 'lab_name', 'confirmed', 'confirmed_at'])
         .where('attachment_id', 'in', ids)
         .execute();
       const values = reports.length
@@ -341,6 +524,7 @@ export class ReportsService {
           reportDate: r.report_date,
           labName: r.lab_name,
           confirmed: r.confirmed,
+          confirmedAt: r.confirmed_at ? new Date(r.confirmed_at).toISOString() : null,
           values: values
             .filter((v) => v.lab_report_id === r.id)
             .map((v) => ({
@@ -357,6 +541,7 @@ export class ReportsService {
               confidence: v.confidence === null ? 0 : Number(v.confidence),
               checks: v.checks,
               page: v.page ?? 1,
+              edited: v.edited,
             })),
         });
       }

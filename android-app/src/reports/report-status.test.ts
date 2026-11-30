@@ -32,6 +32,7 @@ const value = (abnormal: boolean): ReportLabValue => ({
   confidence: 0.97,
   checks: [],
   page: 1,
+  edited: false,
 });
 
 describe('report status lines (DIG-65)', () => {
@@ -56,7 +57,13 @@ describe('report status lines (DIG-65)', () => {
   });
 
   it('describes lab reports by what was read', () => {
-    const lab = { id: 'l', reportDate: '2026-11-26', labName: 'Tapi Pathology Lab', confirmed: false };
+    const lab = {
+      id: 'l',
+      reportDate: '2026-11-26',
+      labName: 'Tapi Pathology Lab',
+      confirmed: false,
+      confirmedAt: null,
+    };
     expect(reportLine({ ...base, lab: { ...lab, values: [value(true), value(false)] } })).toEqual({
       title: expect.stringMatching(/^Lab report · /),
       line: 'Tapi Pathology Lab · 2 values read · 1 outside range · not yet confirmed',

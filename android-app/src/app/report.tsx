@@ -16,10 +16,11 @@ type Load =
 
 /**
  * DIG-65: one uploaded report: the file as stored, with what was read from it. Lab values are
- * shown as read and are not part of the record until the doctor confirms them (DIG-67).
+ * shown as read and are not part of the record until the doctor confirms them (DIG-67); `own`
+ * (the patient's own doctor) shows the button to confirm or correct them.
  */
 export default function ReportScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, own } = useLocalSearchParams<{ id: string; own?: string }>();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [showValues, setShowValues] = useState(false);
@@ -77,6 +78,17 @@ export default function ReportScreen() {
         </View>
       ) : (
         <>
+          {own === '1' && load.report.kind === 'lab_report' && load.report.lab ? (
+            <Pressable
+              style={styles.confirm}
+              onPress={() => router.replace({ pathname: '/lab-confirm', params: { id: load.report.id } })}
+              accessibilityRole="button"
+            >
+              <Text style={styles.confirmText}>
+                {load.report.lab.confirmed ? 'Correct the values' : 'Confirm the values'}
+              </Text>
+            </Pressable>
+          ) : null}
           {values.length ? (
             <View style={styles.panel}>
               <Pressable
@@ -159,6 +171,15 @@ const styles = StyleSheet.create({
     borderColor: colors.outline,
   },
   outlineText: { ...type.labelLarge, color: colors.primary },
+  confirm: {
+    minHeight: MIN_TAP,
+    margin: spacing.sm,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  confirmText: { ...type.labelLarge, color: colors.onPrimary },
   panel: { backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.outlineVariant },
   toggle: { minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: spacing.md },
   values: { maxHeight: 260, paddingHorizontal: spacing.md },

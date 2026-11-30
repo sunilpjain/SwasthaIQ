@@ -571,6 +571,8 @@ export class VisitsService {
         .selectFrom('lab_reports')
         .select(['id', 'report_date', 'lab_name'])
         .where('visit_id', '=', visitId)
+        // DIG-67: values read from an uploaded report join the record only once confirmed.
+        .where('confirmed', '=', true)
         .orderBy('report_date', 'desc')
         .execute(),
       this.db

@@ -1,4 +1,4 @@
-import type { ExtractedLabValue } from './extraction';
+import type { ExtractedLabValue, LabFlag } from './extraction';
 
 /**
  * Reports uploaded from the phone (DIG-65): lab reports, whose values are read for the doctor to
@@ -20,6 +20,8 @@ export type ReportMimeType = (typeof REPORT_MIME_TYPES)[number];
 /** A lab value as stored: what was read, not yet confirmed until the lab report is. */
 export interface ReportLabValue extends ExtractedLabValue {
   id: string;
+  /** DIG-67: the doctor changed or typed this line. */
+  edited: boolean;
 }
 
 export interface ReportLabResult {
@@ -29,6 +31,7 @@ export interface ReportLabResult {
   labName: string | null;
   /** True once the doctor has confirmed the values (DIG-67). */
   confirmed: boolean;
+  confirmedAt: string | null;
   values: ReportLabValue[];
 }
 
@@ -69,4 +72,33 @@ export function reportErrorMessage(code: string | null): string {
     default:
       return 'This report could not be read. The file is saved; enter the values you need by hand.';
   }
+}
+
+// ---------------------------------------------------------------- confirming (DIG-67)
+
+/** One line as the doctor confirms it. id null = a line the doctor added (missed by the reading). */
+export interface LabConfirmLine {
+  id: string | null;
+  /** Code from LAB_TESTS, or OTHER. */
+  code: string;
+  printedName: string;
+  value: string;
+  unit: string | null;
+  refRange: string | null;
+  flag: LabFlag | null;
+  /** Left out of the record. */
+  rejected: boolean;
+}
+
+/** PUT /reports/:id/lab: every line read from the report, kept or rejected, plus any added. */
+export interface LabConfirmInput {
+  reportDate: string;
+  labName: string | null;
+  values: LabConfirmLine[];
+}
+
+/** Earlier confirmed results of the tests on a report, for the sparklines. Oldest first. */
+export interface LabHistory {
+  code: string;
+  points: { date: string; value: number | null; text: string; flag: LabFlag | null }[];
 }
