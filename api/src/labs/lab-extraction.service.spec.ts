@@ -5,6 +5,7 @@ import { LAB_MODEL, LabReadError, type LabReader } from './lab-reader';
 
 describe('LabExtractionService (DIG-66)', () => {
   const reader: LabReader = {
+    summarise: jest.fn(),
     read: jest.fn().mockResolvedValue({
       model: LAB_MODEL,
       inputTokens: 3000,
@@ -73,7 +74,10 @@ describe('LabExtractionService (DIG-66)', () => {
 
   it('passes a read failure on and records nothing', async () => {
     const record = jest.fn();
-    const failing: LabReader = { read: jest.fn().mockRejectedValue(new LabReadError('refusal')) };
+    const failing: LabReader = {
+      read: jest.fn().mockRejectedValue(new LabReadError('refusal')),
+      summarise: jest.fn(),
+    };
     const service = new LabExtractionService(failing, { record } as unknown as UsageService);
     await expect(
       service.extract({ kind: 'pdf', data: Buffer.from('x') }, { userId: null, reportId: 'r2' }),

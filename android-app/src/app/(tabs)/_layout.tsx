@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
+import { startReportUploads } from '../../reports/reports';
 import { startUsage } from '../../usage/usage';
 import { Text, type ColorValue } from 'react-native';
 import ProfileMenu from '../../components/ProfileMenu';
@@ -14,6 +15,8 @@ const icon = (glyph: string) =>
 export default function TabsLayout() {
   // DIG-42: send usage events in the background while signed in.
   useEffect(() => startUsage(), []);
+  // DIG-65: upload queued reports while signed in (they wait offline).
+  useEffect(() => startReportUploads(), []);
   return (
     <Tabs
       screenOptions={{

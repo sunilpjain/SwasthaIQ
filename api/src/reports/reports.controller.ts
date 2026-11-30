@@ -1,0 +1,76 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  StreamableFile,
+  UploadedFiles,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiProduces, ApiTags } from '@nestjs/swagger';
+import { REPORT_MAX_BYTES, REPORT_MAX_PAGES, type PatientReport } from '@swasthyaiq/shared';
+import { Audit } from '../audit/audit.interceptor';
+import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
+import { parseUploadInput, ReportsService } from './reports.service';
+
+/** DIG-65: lab and narrative reports, added from the phone and read in the background. Doctors only. */
+@ApiTags('reports')
+@ApiBearerAuth()
+@Roles('doctor')
+@Controller()
+export class ReportsController {
+  constructor(private readonly reports: ReportsService) {}
+
+  /**
+   * Multipart form: `kind` (lab_report | narrative_report), optional `visitId` and
+   * `clientUploadId`, and `files` (one PDF, or 1–10 JPG/PNG photos; at most 10 MB in all).
+   */
+  @Post('patients/:id/reports')
+  @Audit('report.upload')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FilesInterceptor('files', REPORT_MAX_PAGES, {
+      limits: { fileSize: REPORT_MAX_BYTES, files: REPORT_MAX_PAGES, fields: 5, fieldSize: 200 },
+    }),
+  )
+  upload(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) patientId: string,
+    @UploadedFiles() files: { buffer: Buffer; size: number }[] | undefined,
+    @Body() body: Record<string, unknown>,
+  ): Promise<PatientReport> {
+    const input = parseUploadInput(body ?? {});
+    return this.reports.upload(
+      user,
+      patientId,
+      input,
+      (files ?? []).map((f) => ({ buffer: f.buffer, size: f.size })),
+    );
+  }
+
+  @Get('patients/:id/reports')
+  list(@Param('id', new ParseUUIDPipe()) patientId: string): Promise<PatientReport[]> {
+    return this.reports.list(patientId);
+  }
+
+  @Get('reports/:id')
+  one(@Param('id', new ParseUUIDPipe()) id: string): Promise<PatientReport> {
+    return this.reports.one(id);
+  }
+
+  @Get('reports/:id/file')
+  @ApiProduces('application/pdf', 'image/jpeg', 'image/png')
+  async file(@Param('id', new ParseUUIDPipe()) id: string): Promise<StreamableFile> {
+    const f = await this.reports.file(id);
+    const ext = f.mimeType === 'application/pdf' ? 'pdf' : f.mimeType === 'image/png' ? 'png' : 'jpg';
+    return new StreamableFile(f.body, {
+      type: f.mimeType,
+      // The report id only in the file name, never the patient's name.
+      disposition: `inline; filename="report-${id}.${ext}"`,
+      length: f.body.length,
+    });
+  }
+}

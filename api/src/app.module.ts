@@ -20,7 +20,10 @@ import { MedicinesService } from './medicines/medicines.service';
 import { MemoryFileStore, type FileStore } from './files/file-store';
 import { InlineJobQueue, type JobQueue } from './jobs/job-queue';
 import { FILES, JOBS } from './jobs/tokens';
+import { JobsWorker } from './jobs/jobs.worker';
 import { LabExtractionService } from './labs/lab-extraction.service';
+import { ReportsController } from './reports/reports.controller';
+import { ReportsService } from './reports/reports.service';
 import { UnavailableLabReader, type LabReader } from './labs/lab-reader';
 import { LAB_READER } from './labs/tokens';
 import { PrintSectionsController, SummaryController } from './summary/summary.controller';
@@ -69,6 +72,7 @@ export class AppModule {
         UsageEventsController,
         AdminUsageController,
         AdminController,
+        ReportsController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -80,6 +84,8 @@ export class AppModule {
         { provide: STATUS_TTL, useValue: deps.statusTtlMs ?? STATUS_TTL_MS },
         { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
         LabExtractionService,
+        ReportsService,
+        JobsWorker,
         AuthService,
         AuditService,
         ClinicService,

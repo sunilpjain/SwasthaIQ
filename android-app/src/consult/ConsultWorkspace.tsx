@@ -45,6 +45,7 @@ import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
+import ReportsCard from '../reports/ReportsCard';
 import StartFrom from './StartFrom';
 import { markConsultStart, markRxStart, sinceConsultStart, sinceRxStart, track } from '../usage/usage';
 import { doctorLabel } from '../patient/summary-view';
@@ -668,6 +669,9 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       'e.g. Father diabetic; non-smoker; no alcohol',
                     )}
                   </Card>
+
+                  {/* DIG-65: reports the patient brought; added here, they are linked to this visit. */}
+                  <ReportsCard patientId={p.id} visitId={state.visitId} canAdd />
 
                   {!eye ? vitalsCard : null}
 

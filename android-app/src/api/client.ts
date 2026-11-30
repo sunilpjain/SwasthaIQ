@@ -8,6 +8,9 @@ import type {
   PatientConditionUpdate,
   QueueResetResult,
   PatientDetail,
+  PatientReport,
+  ReportKind,
+  ReportMimeType,
   QueueEntry,
   UserSummary,
   VisitDetail,
@@ -178,11 +181,49 @@ export class ApiClient {
     );
   }
 
+  /** DIG-65: the patient's lab and narrative reports, newest first. */
+  reports(patientId: string): Promise<PatientReport[]> {
+    return this.request('GET', `/patients/${encodeURIComponent(patientId)}/reports`);
+  }
+  report(id: string): Promise<PatientReport> {
+    return this.request('GET', `/reports/${encodeURIComponent(id)}`);
+  }
+  /** The stored report: a PDF, or a JPG/PNG photo. */
+  reportFile(id: string): Promise<Uint8Array> {
+    return this.binary('GET', `/reports/${encodeURIComponent(id)}/file`, undefined, '*/*');
+  }
+  /**
+   * DIG-65: uploads a report (one PDF, or 1–10 photos). The phone picks clientUploadId, so a
+   * retried upload is stored once.
+   */
+  async uploadReport(
+    patientId: string,
+    input: {
+      kind: ReportKind;
+      visitId: string | null;
+      clientUploadId: string;
+      files: { uri: string; name: string; type: ReportMimeType }[];
+    },
+  ): Promise<PatientReport> {
+    const form = new FormData();
+    form.append('kind', input.kind);
+    form.append('clientUploadId', input.clientUploadId);
+    if (input.visitId) form.append('visitId', input.visitId);
+    // React Native's FormData takes { uri, name, type } for a file on the device.
+    for (const f of input.files) form.append('files', f as unknown as Blob);
+    return this.request('POST', `/patients/${encodeURIComponent(patientId)}/reports`, true, form, 120_000);
+  }
+
   /** A binary (PDF) response; errors are JSON like every other call. */
-  private async binary(method: string, path: string, body?: object): Promise<Uint8Array> {
+  private async binary(
+    method: string,
+    path: string,
+    body?: object,
+    accept = 'application/pdf',
+  ): Promise<Uint8Array> {
     const token = await this.getToken();
     if (!token) throw new ApiError(401, 'not_signed_in', 'Please sign in');
-    const headers: Record<string, string> = { Accept: 'application/pdf', Authorization: `Bearer ${token}` };
+    const headers: Record<string, string> = { Accept: accept, Authorization: `Bearer ${token}` };
     if (body) headers['Content-Type'] = 'application/json';
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), this.timeoutMs * 2);
@@ -204,23 +245,31 @@ export class ApiClient {
     throw new ApiError(res.status, b.code ?? `http_${res.status}`, b.message ?? 'Something went wrong');
   }
 
-  private async request<T>(method: string, path: string, auth = true, body?: object): Promise<T> {
+  private async request<T>(
+    method: string,
+    path: string,
+    auth = true,
+    body?: object,
+    timeoutMs = this.timeoutMs,
+  ): Promise<T> {
+    const multipart = body instanceof FormData;
     const headers: Record<string, string> = { Accept: 'application/json' };
-    if (body) headers['Content-Type'] = 'application/json';
+    // Multipart: fetch sets the content type with its boundary.
+    if (body && !multipart) headers['Content-Type'] = 'application/json';
     if (auth) {
       const token = await this.getToken();
       if (!token) throw new ApiError(401, 'not_signed_in', 'Please sign in');
       headers.Authorization = `Bearer ${token}`;
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     let res: Response;
     try {
       res = await this.fetchImpl(`${this.baseUrl}${path}`, {
         method,
         headers,
         signal: controller.signal,
-        ...(body ? { body: JSON.stringify(body) } : {}),
+        ...(body ? { body: multipart ? body : JSON.stringify(body) } : {}),
       });
     } catch {
       throw new ApiError(0, 'network', 'Offline — will retry');

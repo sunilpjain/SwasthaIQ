@@ -3,8 +3,8 @@ import { LAB_CONFIDENCE_REVIEW, type ExtractedLabReport } from '@swasthyaiq/shar
 import { logger } from '../logging/logger';
 import { tokenCostInr } from '../usage/ai-cost';
 import { UsageService } from '../usage/usage.service';
-import { normaliseLabRead } from './lab-normalise';
-import type { LabFile, LabReader } from './lab-reader';
+import { isDate, normaliseLabRead } from './lab-normalise';
+import { LabReadError, type LabFile, type LabReader } from './lab-reader';
 import { LAB_READER } from './tokens';
 
 /**
@@ -51,5 +51,38 @@ export class LabExtractionService {
       'lab report read',
     );
     return report;
+  }
+
+  /** DIG-65: a narrative report (USG, OGD, CT, OCT…) read into a short summary. */
+  async summarise(
+    file: LabFile,
+    ctx: { userId: string | null; reportId: string },
+  ): Promise<{ reportType: string | null; reportDate: string | null; summary: string }> {
+    const read = await this.reader.summarise(file);
+    const tidy = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim() || null;
+    const summary = tidy(read.raw.summary);
+    if (!summary) throw new LabReadError('no_text');
+    await this.usage.record(
+      ctx.userId,
+      'ai.report_summary',
+      {
+        reportId: ctx.reportId,
+        model: read.model,
+        inputTokens: read.inputTokens,
+        outputTokens: read.outputTokens,
+        pages: file.kind === 'images' ? file.pages.length : null,
+        ms: read.ms,
+      },
+      {
+        units: read.inputTokens + read.outputTokens,
+        unitType: 'tokens',
+        costInr: tokenCostInr(read.model, read.inputTokens, read.outputTokens),
+      },
+    );
+    return {
+      reportType: tidy(read.raw.report_type)?.slice(0, 120) ?? null,
+      reportDate: isDate(read.raw.report_date) ? read.raw.report_date : null,
+      summary: summary.slice(0, 1000),
+    };
   }
 }

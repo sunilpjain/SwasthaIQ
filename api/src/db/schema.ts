@@ -209,6 +209,18 @@ export interface AttachmentsTable {
   summary: string | null;
   created_by: string;
   created_at: Timestamp;
+  /** DIG-65 (migration 013): reading in the background. */
+  status: ColumnType<
+    'processing' | 'ready' | 'failed',
+    'processing' | 'ready' | 'failed' | undefined,
+    'processing' | 'ready' | 'failed'
+  >;
+  error_code: string | null;
+  pages: number | null;
+  report_type: string | null;
+  report_date: ColumnType<string | null, string | null | undefined, string | null>;
+  client_upload_id: string | null;
+  read_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 export interface LabReportsTable {
@@ -234,6 +246,11 @@ export interface LabValuesTable {
   ref_range: string | null;
   flag: 'H' | 'L' | null;
   confidence: Numeric;
+  /** DIG-65 (migration 013). */
+  abnormal: Generated<boolean>;
+  section: string | null;
+  page: number | null;
+  checks: ColumnType<string[], string[] | undefined, string[]>;
 }
 
 export interface AuditLogTable {

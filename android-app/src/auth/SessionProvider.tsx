@@ -3,6 +3,8 @@ import { AppState, View } from 'react-native';
 import type { UserSummary } from '@swasthyaiq/shared';
 import { ApiClient } from '../api/client';
 import { clearDrafts } from '../consult/draft-registry';
+import { clearReportFiles } from '../reports/report-files';
+import { clearReportUploads } from '../reports/reports';
 import { clearPdfs } from '../summary/pdf-files';
 import { clearUsage } from '../usage/usage';
 import { env } from '../config/env';
@@ -19,8 +21,10 @@ export const session = new SessionManager({
   wipe: async () => {
     clearDrafts();
     clearUsage();
+    clearReportUploads(); // queued reports hold patient documents (DIG-65)
     try {
       clearPdfs(); // saved A4 summaries hold patient data (DIG-73)
+      clearReportFiles(); // viewed reports too (DIG-65)
     } catch {
       // cache already gone
     }
