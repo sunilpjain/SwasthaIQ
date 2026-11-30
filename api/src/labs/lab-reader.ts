@@ -22,8 +22,24 @@ export interface LabReadResult {
   ms: number;
 }
 
+/** A narrative report (USG, OGD, CT, OCT…) read into a short summary (DIG-65). */
+export interface NarrativeRead {
+  report_type: string | null;
+  report_date: string | null;
+  summary: string;
+}
+
+export interface NarrativeReadResult {
+  raw: NarrativeRead;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  ms: number;
+}
+
 export interface LabReader {
   read(file: LabFile): Promise<LabReadResult>;
+  summarise(file: LabFile): Promise<NarrativeReadResult>;
 }
 
 /** The model stopped without a complete answer (refusal, output limit). The doctor types values. */
@@ -48,6 +64,27 @@ export const LAB_SYSTEM = [
   'date if no reported date) as YYYY-MM-DD; null if not shown.',
 ].join(' ');
 
+export const NARRATIVE_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['report_type', 'report_date', 'summary'],
+  properties: {
+    report_type: { type: ['string', 'null'] },
+    report_date: { type: ['string', 'null'] },
+    summary: { type: 'string' },
+  },
+} as const;
+
+export const NARRATIVE_SYSTEM = [
+  'You read Indian diagnostic reports (ultrasound, endoscopy, CT, MRI, OCT and similar; PDFs or phone photos)',
+  'for a doctor in a clinic app.',
+  'report_type is the study as named on the report, e.g. "USG abdomen", "Upper GI endoscopy", "OCT macula OU".',
+  'report_date is the report date as YYYY-MM-DD, or null if not shown.',
+  'summary is at most 60 words in English: the key findings and the impression or conclusion, with',
+  'measurements and the side or eye where given. Use only what the report says; do not add advice or a diagnosis',
+  'of your own. Leave out the patient details, the referring doctor and the signature.',
+].join(' ');
+
 /** The messages.create surface the reader needs (lets tests pass a fake client). */
 export interface MessagesClient {
   messages: Pick<AnthropicBedrock['messages'], 'create'>;
@@ -61,6 +98,21 @@ export class BedrockLabReader implements LabReader {
   }
 
   async read(file: LabFile): Promise<LabReadResult> {
+    const out = await this.call(
+      file,
+      LAB_SYSTEM,
+      RAW_LAB_SCHEMA,
+      'Transcribe every test result on this lab report.',
+    );
+    return { ...out, raw: out.raw as RawLabRead };
+  }
+
+  async summarise(file: LabFile): Promise<NarrativeReadResult> {
+    const out = await this.call(file, NARRATIVE_SYSTEM, NARRATIVE_SCHEMA, 'Summarise this report.');
+    return { ...out, raw: out.raw as NarrativeRead };
+  }
+
+  private async call(file: LabFile, system: string, schema: object, ask: string) {
     const pages =
       file.kind === 'pdf'
         ? [
@@ -81,21 +133,19 @@ export class BedrockLabReader implements LabReader {
     const res = await this.client.messages.create({
       model: LAB_MODEL,
       max_tokens: 16000,
-      system: LAB_SYSTEM,
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: RAW_LAB_SCHEMA } },
-      messages: [
-        {
-          role: 'user',
-          content: [...pages, { type: 'text', text: 'Transcribe every test result on this lab report.' }],
-        },
-      ],
+      system,
+      output_config: {
+        effort: 'medium',
+        format: { type: 'json_schema', schema: schema as Record<string, unknown> },
+      },
+      messages: [{ role: 'user', content: [...pages, { type: 'text', text: ask }] }],
     });
     const ms = Date.now() - started;
     if (res.stop_reason !== 'end_turn') throw new LabReadError(res.stop_reason ?? 'unknown');
     const text = res.content.find((b) => b.type === 'text');
     if (!text || text.type !== 'text') throw new LabReadError('no_text');
     return {
-      raw: JSON.parse(text.text) as RawLabRead,
+      raw: JSON.parse(text.text) as unknown,
       model: LAB_MODEL,
       inputTokens: res.usage.input_tokens,
       outputTokens: res.usage.output_tokens,
@@ -107,6 +157,10 @@ export class BedrockLabReader implements LabReader {
 /** Local runs and tests without AWS: reading is not available. */
 export class UnavailableLabReader implements LabReader {
   async read(): Promise<LabReadResult> {
+    throw new LabReadError('not_configured');
+  }
+
+  async summarise(): Promise<NarrativeReadResult> {
     throw new LabReadError('not_configured');
   }
 }

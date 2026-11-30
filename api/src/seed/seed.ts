@@ -302,11 +302,13 @@ export async function resetQueue(db: Db, now = new Date()): Promise<number> {
   });
 }
 
-/** "Clear test visits": deletes visits and lab reports made during testing; keeps seed history. */
+/** "Clear test visits": deletes visits, lab reports and uploaded reports made during testing; keeps seed history. */
 export async function clearTestVisits(db: Db): Promise<number> {
   return db.transaction().execute(async (trx) => {
     await sql`SET LOCAL swasthyaiq.allow_test_clear = 'on'`.execute(trx);
     await trx.deleteFrom('lab_reports').where('is_seed', '=', false).execute();
+    // DIG-65: uploaded reports (the seed has none). Their files stay in the private bucket.
+    await trx.deleteFrom('attachments').where('kind', 'in', ['lab_report', 'narrative_report']).execute();
     // The seed writes no amendments, so any amendment (even on a seed visit) was made in testing.
     await trx.deleteFrom('visit_amendments').execute();
     const res = await trx.deleteFrom('visits').where('is_seed', '=', false).executeTakeFirst();

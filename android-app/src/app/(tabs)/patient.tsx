@@ -21,6 +21,7 @@ import { patientCards } from '../../patient/patient-cards';
 import { filterTimeline, timelineDoctors, visitTag } from '../../patient/visit-record';
 import Chip, { Chips } from '../../consult/Chip';
 import { Accordion, AccordionBar } from '../../ui/accordion';
+import ReportsCard from '../../reports/ReportsCard';
 import ConditionsCard from '../../patient/ConditionsCard';
 import {
   currentMedicineRows,
@@ -278,6 +279,9 @@ export default function PatientScreen() {
               </View>
             ))}
           </Card>
+
+          {/* DIG-65: lab and other reports; only the patient's own doctor adds them. */}
+          <ReportsCard patientId={p.id} visitId={null} canAdd={mine} />
         </ScrollView>
       </Accordion>
 

@@ -4,16 +4,14 @@ import {
   Inject,
   Injectable,
   NotFoundException,
-  type OnModuleDestroy,
-  type OnModuleInit,
 } from '@nestjs/common';
 import type { PrintCopyInput, PrintSections, SummaryDocument } from '@swasthyaiq/shared';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
 import type { FileStore } from '../files/file-store';
-import type { Job, JobQueue } from '../jobs/job-queue';
-import { FILES, JOBS } from '../jobs/tokens';
+import type { Job } from '../jobs/job-queue';
+import { FILES } from '../jobs/tokens';
 import { logger } from '../logging/logger';
 import { VisitsService } from '../visits/visits.service';
 import { renderGlassesPdf, renderSummaryPdf } from './pdf';
@@ -33,22 +31,13 @@ export const summaryKey = (visitId: string, version: number) => `visits/${visitI
  * preview. Print-copy edits are rendered on request and never stored or written back.
  */
 @Injectable()
-export class SummaryService implements OnModuleInit, OnModuleDestroy {
+export class SummaryService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly visits: VisitsService,
     @Inject(FILES) private readonly files: FileStore,
-    @Inject(JOBS) private readonly jobs: JobQueue,
     private readonly audit: AuditService,
   ) {}
-
-  onModuleInit(): void {
-    this.jobs.start((job) => this.handle(job));
-  }
-
-  async onModuleDestroy(): Promise<void> {
-    await this.jobs.stop();
-  }
 
   async document(visitId: string): Promise<SummaryDocument> {
     const visit = await this.visits.detail(visitId);

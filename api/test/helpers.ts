@@ -1,3 +1,4 @@
+import type { LabReader } from '../src/labs/lab-reader';
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type KeyLike } from 'jose';
@@ -95,7 +96,7 @@ export interface TestApp {
   tokenFor: (username: string, extra?: Partial<TokenOpts>) => Promise<string>;
 }
 
-export async function startApp(statusTtlMs = 0): Promise<TestApp> {
+export async function startApp(statusTtlMs = 0, o: { labReader?: LabReader } = {}): Promise<TestApp> {
   const db = await freshDb();
   const keys = await makeKeys();
   const cognito = new FakeCognitoAdmin();
@@ -109,6 +110,7 @@ export async function startApp(statusTtlMs = 0): Promise<TestApp> {
     statusTtlMs,
     files,
     jobs,
+    labReader: o.labReader,
   });
   await app.init();
   return {

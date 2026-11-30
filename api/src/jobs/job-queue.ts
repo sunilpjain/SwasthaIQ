@@ -7,7 +7,10 @@ import {
 import { logger } from '../logging/logger';
 
 /** Background jobs (DIG-31 queue: 3 tries, then the dead-letter queue). Ids only in a job. */
-export type Job = { type: 'render-summary'; visitId: string; version: number };
+export type Job =
+  | { type: 'render-summary'; visitId: string; version: number }
+  /** DIG-65: read an uploaded report (lab values or a narrative summary). */
+  | { type: 'read-report'; attachmentId: string };
 
 export type JobHandler = (job: Job) => Promise<void>;
 
@@ -19,8 +22,17 @@ export interface JobQueue {
 }
 
 function isJob(v: unknown): v is Job {
-  const j = v as Partial<Job>;
-  return j?.type === 'render-summary' && typeof j.visitId === 'string' && typeof j.version === 'number';
+  const j = (v ?? {}) as Record<string, unknown>;
+  if (j.type === 'render-summary') return typeof j.visitId === 'string' && typeof j.version === 'number';
+  if (j.type === 'read-report') return typeof j.attachmentId === 'string';
+  return false;
+}
+
+/** The job's id for logs: ids only, never content. */
+export function jobRef(job: Job): Record<string, string> {
+  return job.type === 'render-summary'
+    ? { type: job.type, visitId: job.visitId }
+    : { type: job.type, attachmentId: job.attachmentId };
 }
 
 /** SQS with long polling. A failed job is not deleted, so SQS retries it, then dead-letters it. */
@@ -67,10 +79,7 @@ export class SqsJobQueue implements JobQueue {
             try {
               await handler(job);
             } catch (err) {
-              logger.error(
-                { type: job.type, visitId: job.visitId, err: (err as Error).message },
-                'job failed',
-              );
+              logger.error({ ...jobRef(job), err: (err as Error).message }, 'job failed');
               continue; // left on the queue: retried, then dead-lettered
             }
           }
@@ -94,7 +103,7 @@ export class InlineJobQueue implements JobQueue {
   async send(job: Job): Promise<void> {
     if (!this.handler) return;
     const p = this.handler(job)
-      .catch((err: unknown) => logger.error({ type: job.type, err: (err as Error).message }, 'job failed'))
+      .catch((err: unknown) => logger.error({ ...jobRef(job), err: (err as Error).message }, 'job failed'))
       .finally(() => this.pending.delete(p));
     this.pending.add(p);
   }

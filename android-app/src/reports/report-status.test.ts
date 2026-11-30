@@ -1,0 +1,95 @@
+import type { PatientReport, ReportLabValue } from '@swasthyaiq/shared';
+import { anyReading, queuedLine, reportLine } from './report-status';
+import type { QueuedUpload } from './upload-queue';
+
+const base: PatientReport = {
+  id: 'r1',
+  patientId: 'p1',
+  visitId: null,
+  kind: 'lab_report',
+  status: 'ready',
+  errorCode: null,
+  pages: 1,
+  bytes: 1000,
+  createdAt: '2026-11-30T05:00:00Z',
+  createdByName: 'Dr. Saiyam Shah',
+  summary: null,
+  reportType: null,
+  reportDate: '2026-11-26',
+  lab: null,
+};
+const value = (abnormal: boolean): ReportLabValue => ({
+  id: 'v',
+  code: 'ALT',
+  printedName: 'SGPT',
+  section: null,
+  value: '64',
+  valueNum: 64,
+  unit: 'U/L',
+  refRange: '0–45',
+  flag: abnormal ? 'H' : null,
+  abnormal,
+  confidence: 0.97,
+  checks: [],
+  page: 1,
+});
+
+describe('report status lines (DIG-65)', () => {
+  it('describes queued uploads', () => {
+    const u: QueuedUpload = {
+      clientUploadId: 'c1',
+      patientId: 'p1',
+      visitId: null,
+      kind: 'lab_report',
+      files: [1, 2].map((n) => ({ uri: `f${n}`, name: `${n}.jpg`, type: 'image/jpeg' as const, size: 1 })),
+      createdAt: '',
+      state: 'offline',
+      message: null,
+      tries: 1,
+    };
+    expect(queuedLine(u)).toEqual({
+      title: 'Lab report · 2 pages',
+      line: 'Waiting for a connection · saved on this phone',
+      tone: 'busy',
+    });
+    expect(queuedLine({ ...u, state: 'failed', message: 'Too big' }).line).toBe('Not uploaded: Too big');
+  });
+
+  it('describes lab reports by what was read', () => {
+    const lab = { id: 'l', reportDate: '2026-11-26', labName: 'Tapi Pathology Lab', confirmed: false };
+    expect(reportLine({ ...base, lab: { ...lab, values: [value(true), value(false)] } })).toEqual({
+      title: expect.stringMatching(/^Lab report · /),
+      line: 'Tapi Pathology Lab · 2 values read · 1 outside range · not yet confirmed',
+      tone: 'attention',
+    });
+    expect(reportLine({ ...base, lab: { ...lab, confirmed: true, values: [value(false)] } }).line).toBe(
+      'Tapi Pathology Lab · 1 value read · confirmed',
+    );
+    expect(reportLine({ ...base, lab: { ...lab, values: [] } }).line).toMatch(/No test values/);
+  });
+
+  it('describes reading, failures and narrative summaries', () => {
+    expect(reportLine({ ...base, status: 'processing' })).toMatchObject({
+      line: 'Reading the report…',
+      tone: 'busy',
+    });
+    expect(reportLine({ ...base, status: 'failed', errorCode: 'refusal' })).toMatchObject({
+      line: expect.stringMatching(/could not be read/),
+      tone: 'error',
+    });
+    expect(
+      reportLine({
+        ...base,
+        kind: 'narrative_report',
+        reportType: 'USG abdomen',
+        summary: 'Grade I fatty liver.',
+        pages: 2,
+      }),
+    ).toMatchObject({
+      title: expect.stringMatching(/^USG abdomen · .* · 2 pages$/),
+      line: 'Grade I fatty liver.',
+    });
+    expect(anyReading([base, { ...base, status: 'processing' }])).toBe(true);
+    expect(anyReading([base])).toBe(false);
+  });
+});

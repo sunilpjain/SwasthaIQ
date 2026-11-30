@@ -684,3 +684,4 @@ export interface UsageRow {
 }
 export * from './labs/lab-tests';
 export * from './labs/extraction';
+export * from './labs/reports';
