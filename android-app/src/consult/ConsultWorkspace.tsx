@@ -204,6 +204,24 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   }, [visitKey, rxCount]);
   useEffect(() => (draft ? draft.subscribe(setState) : undefined), [draft]);
 
+  // DIG-55: dictated or scanned values waiting for the doctor (drafts only; edits of a signed
+  // visit take no proposals). Checked whenever the consult comes back into view.
+  const [waiting, setWaiting] = useState(0);
+  const draftVisit = load.status === 'ready' && !load.editing ? state?.visitId : undefined;
+  useFocusEffect(
+    useCallback(() => {
+      if (!draftVisit) return;
+      let live = true;
+      api
+        .proposals(draftVisit)
+        .then((list) => live && setWaiting(list.length))
+        .catch(() => undefined);
+      return () => {
+        live = false;
+      };
+    }, [draftVisit]),
+  );
+
   // Save straight away when the doctor leaves the screen or the app goes to the background.
   useFocusEffect(
     useCallback(() => {
@@ -397,7 +415,9 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
               ? 'Add at least one diagnosis (ICD-10 or Misc).'
               : x.code === 'rx_eye_missing'
                 ? 'Choose the eye (OD, OS or OU) for every eye medicine.'
-                : 'Confirm the dictated or scanned values.',
+                : x.code === 'proposals_pending'
+                  ? 'Review the dictated or scanned values: accept, edit or reject.'
+                  : 'Confirm the dictated or scanned values.',
           ),
         });
       } else if (e instanceof ApiError) {
@@ -517,6 +537,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
             followUp: state.followUp,
             knownAllergies: p.allergies,
             now,
+            pendingProposals: waiting,
           })}
           sign={sign}
           onEdit={() => {
@@ -592,6 +613,23 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
               ) : (
                 <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
               )}
+
+              {waiting > 0 && !readOnly ? (
+                <Pressable
+                  style={styles.proposalsBanner}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/proposals',
+                      params: { visitId: state.visitId, patientId: p.id },
+                    })
+                  }
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.proposalsText}>
+                    {waiting} dictated or scanned value{waiting === 1 ? '' : 's'} to review ›
+                  </Text>
+                </Pressable>
+              ) : null}
 
               <AccordionBar />
 
@@ -930,6 +968,16 @@ function ModeButton({
 }
 
 const styles = StyleSheet.create({
+  proposalsBanner: {
+    minHeight: MIN_TAP,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.warningContainer,
+    borderWidth: 1,
+    borderColor: colors.warning,
+  },
+  proposalsText: { ...type.bodyStrong, color: colors.onSurface },
   screen: { flex: 1, backgroundColor: colors.surfaceContainer },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.xl },
   errorTitle: { ...type.title, color: colors.onSurface },

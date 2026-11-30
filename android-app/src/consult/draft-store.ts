@@ -193,6 +193,27 @@ export class DraftStore {
     this.schedule();
   }
 
+  /**
+   * DIG-55: the doctor decided dictated or scanned proposals, and the server wrote the accepted
+   * values into the note. Take those fields as the server now has them; a local edit to the same
+   * field waiting to save is dropped, since the decision came after it.
+   */
+  absorb(visit: VisitDetail, keys: string[]): void {
+    const fields = { ...this.current.fields };
+    for (const k of keys) {
+      const f = visit.fields.find((x) => `${x.section}.${x.key}` === k);
+      if (!f) continue;
+      fields[k] = {
+        value: f.value,
+        source: f.source,
+        confirmed: f.confirmed,
+        updatedAt: this.now().toISOString(),
+      };
+      this.dirtyFields.delete(k);
+    }
+    this.set({ fields, unsaved: this.pendingCount() });
+  }
+
   /** After a successful sign: read-only from now on, nothing more is saved. */
   markSigned(): void {
     if (this.timer) this.timers.clear(this.timer);

@@ -36,6 +36,8 @@ export interface ReviewInput {
   followUp: string | null;
   knownAllergies: string[];
   now: Date;
+  /** DIG-55: dictated or scanned values still waiting for Accept / Edit / Reject. */
+  pendingProposals?: number;
 }
 
 export interface Review {
@@ -197,6 +199,12 @@ export function buildReview(input: ReviewInput): Review {
   if (unconfirmed.length)
     blocking.push(
       `Confirm ${unconfirmed.length} dictated or scanned value${unconfirmed.length === 1 ? '' : 's'}.`,
+    );
+
+  const waiting = input.pendingProposals ?? 0;
+  if (waiting)
+    blocking.push(
+      `Review ${waiting} dictated or scanned value${waiting === 1 ? '' : 's'}: accept, edit or reject.`,
     );
 
   const noEye = linesMissingEye(input.rxLines ?? []).length;

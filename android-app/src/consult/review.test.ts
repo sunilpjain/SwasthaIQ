@@ -187,3 +187,22 @@ describe('review before signing (DIG-95)', () => {
     expect(r.warnings[0]).toBe('Timolol: listed as an allergy.');
   });
 });
+
+describe('review with proposals waiting (DIG-55)', () => {
+  it('blocks signing until every dictated or scanned value is decided', () => {
+    const base = {
+      specialty: 'gastro' as const,
+      fields: { 'complaint.chief_complaint': typed('Burning after meals') },
+      diagnoses: [gerd],
+      investigations: [],
+      followUp: null,
+      knownAllergies: [],
+      now,
+    };
+    expect(buildReview(base).blocking).toEqual([]);
+    expect(buildReview({ ...base, pendingProposals: 0 }).blocking).toEqual([]);
+    expect(buildReview({ ...base, pendingProposals: 2 }).blocking).toEqual([
+      'Review 2 dictated or scanned values: accept, edit or reject.',
+    ]);
+  });
+});
