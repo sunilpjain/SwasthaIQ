@@ -222,7 +222,7 @@ export class ReportsService {
             await trx
               .insertInto('lab_values')
               .values(
-                report.values.map((v) => ({
+                report.values.map((v, i) => ({
                   lab_report_id: lab.id,
                   test_code: v.code,
                   test_name: v.printedName,
@@ -236,6 +236,7 @@ export class ReportsService {
                   section: v.section,
                   page: v.page,
                   checks: v.checks,
+                  position: i + 1,
                 })),
               )
               .execute();
@@ -329,7 +330,7 @@ export class ReportsService {
               'in',
               reports.map((r) => r.id),
             )
-            .orderBy('page')
+            .orderBy('position')
             .orderBy('id')
             .execute()
         : [];

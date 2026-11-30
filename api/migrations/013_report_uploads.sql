@@ -24,6 +24,7 @@ ALTER TABLE lab_values
   ADD COLUMN abnormal boolean NOT NULL DEFAULT false,
   ADD COLUMN section  text,
   ADD COLUMN page     integer,
-  ADD COLUMN checks   text[] NOT NULL DEFAULT '{}';
+  ADD COLUMN checks   text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN position integer;  -- printed order on the report
 
 UPDATE lab_values SET abnormal = true WHERE flag IS NOT NULL;

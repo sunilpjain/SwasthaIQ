@@ -251,6 +251,7 @@ export interface LabValuesTable {
   section: string | null;
   page: number | null;
   checks: ColumnType<string[], string[] | undefined, string[]>;
+  position: number | null;
 }
 
 export interface AuditLogTable {
