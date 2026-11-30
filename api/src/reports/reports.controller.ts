@@ -5,15 +5,23 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   StreamableFile,
   UploadedFiles,
   UseInterceptors,
 } from '@nestjs/common';
 import { FilesInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiProduces, ApiTags } from '@nestjs/swagger';
-import { REPORT_MAX_BYTES, REPORT_MAX_PAGES, type PatientReport } from '@swasthyaiq/shared';
+import {
+  IST_OFFSET_MS,
+  REPORT_MAX_BYTES,
+  REPORT_MAX_PAGES,
+  type LabHistory,
+  type PatientReport,
+} from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
+import { parseLabConfirm } from './lab-confirm';
 import { parseUploadInput, ReportsService } from './reports.service';
 
 /** DIG-65: lab and narrative reports, added from the phone and read in the background. Doctors only. */
@@ -59,6 +67,24 @@ export class ReportsController {
   @Get('reports/:id')
   one(@Param('id', new ParseUUIDPipe()) id: string): Promise<PatientReport> {
     return this.reports.one(id);
+  }
+
+  /** DIG-67: confirm the values read from a lab report (edit, reject or add lines). */
+  @Put('reports/:id/lab')
+  @Audit('lab.confirm')
+  confirm(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<PatientReport> {
+    const today = new Date(Date.now() + IST_OFFSET_MS).toISOString().slice(0, 10);
+    return this.reports.confirm(user, id, parseLabConfirm(body, today));
+  }
+
+  /** DIG-67: earlier confirmed results of this report's tests, for the sparklines. */
+  @Get('reports/:id/history')
+  history(@Param('id', new ParseUUIDPipe()) id: string): Promise<LabHistory[]> {
+    return this.reports.history(id);
   }
 
   @Get('reports/:id/file')

@@ -233,6 +233,9 @@ export interface LabReportsTable {
   confirmed: Generated<boolean>;
   is_seed: Generated<boolean>;
   created_at: Timestamp;
+  /** DIG-67 (migration 014). */
+  confirmed_by: string | null;
+  confirmed_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
 }
 
 export interface LabValuesTable {
@@ -252,6 +255,8 @@ export interface LabValuesTable {
   page: number | null;
   checks: ColumnType<string[], string[] | undefined, string[]>;
   position: number | null;
+  /** DIG-67 (migration 014): changed or typed by the doctor. */
+  edited: Generated<boolean>;
 }
 
 export interface AuditLogTable {

@@ -693,6 +693,44 @@
         ]
       }
     },
+    "/reports/{id}/lab": {
+      "put": {
+        "operationId": "ReportsController_confirm",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/reports/{id}/history": {
+      "get": {
+        "operationId": "ReportsController_history",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/reports/{id}/file": {
       "get": {
         "operationId": "ReportsController_file",

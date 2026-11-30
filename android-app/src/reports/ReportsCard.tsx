@@ -116,7 +116,12 @@ export default function ReportsCard({
           key={r.id}
           s={reportLine(r)}
           by={r.createdByName}
-          onPress={() => router.push({ pathname: '/report', params: { id: r.id } })}
+          onPress={() =>
+            // DIG-67: the patient's own doctor goes straight to confirming a report just read.
+            canAdd && r.kind === 'lab_report' && r.status === 'ready' && r.lab && !r.lab.confirmed
+              ? router.push({ pathname: '/lab-confirm', params: { id: r.id } })
+              : router.push({ pathname: '/report', params: { id: r.id, own: canAdd ? '1' : '' } })
+          }
         />
       ))}
 

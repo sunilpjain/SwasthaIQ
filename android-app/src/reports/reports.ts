@@ -79,6 +79,11 @@ export const reportUploads = new ReportUploadQueue(
   },
 );
 
+/** A report changed on the server (e.g. its values were confirmed): cards for the patient refresh. */
+export function notifyReportsChanged(patientId: string): void {
+  for (const fn of uploadedListeners) fn(patientId);
+}
+
 export function onReportUploaded(fn: Uploaded): () => void {
   uploadedListeners.add(fn);
   return () => uploadedListeners.delete(fn);

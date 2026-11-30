@@ -9,6 +9,8 @@ import type {
   QueueResetResult,
   PatientDetail,
   PatientReport,
+  LabConfirmInput,
+  LabHistory,
   ReportKind,
   ReportMimeType,
   QueueEntry,
@@ -191,6 +193,14 @@ export class ApiClient {
   /** The stored report: a PDF, or a JPG/PNG photo. */
   reportFile(id: string): Promise<Uint8Array> {
     return this.binary('GET', `/reports/${encodeURIComponent(id)}/file`, undefined, '*/*');
+  }
+  /** DIG-67: confirm the values read from a lab report (edit, reject or add lines). */
+  confirmLab(id: string, input: LabConfirmInput): Promise<PatientReport> {
+    return this.request('PUT', `/reports/${encodeURIComponent(id)}/lab`, true, input);
+  }
+  /** DIG-67: earlier confirmed results of the report's tests, for the sparklines. */
+  labHistory(id: string): Promise<LabHistory[]> {
+    return this.request('GET', `/reports/${encodeURIComponent(id)}/history`);
   }
   /**
    * DIG-65: uploads a report (one PDF, or 1–10 photos). The phone picks clientUploadId, so a
