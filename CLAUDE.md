@@ -36,6 +36,7 @@ pnpm synth                    # cdk synth for all stacks
   - LLM: Claude Opus 5 via Bedrock inference profile `in.anthropic.claude-opus-5`. It routes only within India (ap-south-1, ap-south-2). Call it with the `AnthropicBedrock` client (InvokeModel) from `@anthropic-ai/bedrock-sdk`; the Bedrock Mantle endpoint isn't available in ap-south-1. Use structured outputs (`output_config.format`) for JSON.
   - Don't use `global.*` or other cross-region profiles. They are allowed only if a needed model has no `in.*` profile, only with synthetic data, and only with the decision recorded here.
   - OCR: Textract `AnalyzeDocument` with `TABLES`, in ap-south-1.
+  - Lab reports (DIG-66): Claude vision only, no Textract. One call per report (PDF as a document block, photos as images), rows transcribed as printed; codes, H/L, abnormal and confidence come from deterministic code in `api/src/labs/lab-normalise.ts`. Benchmark: `pnpm --filter api lab-benchmark`.
   - Speech: Sarvam `saaras:v4` realtime WebSocket with `language_code=auto`, `mode=codemix` and `stream_type=fast`. No shared `keyterms` list: it put gastro terms into an eye consult (DIG-25).
 - **Secrets:** Secrets Manager only (DB credentials, Sarvam key). Read at start-up by `api/src/config/config.ts`.
 

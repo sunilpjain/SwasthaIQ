@@ -48,3 +48,14 @@ pnpm --filter api lab-reports
 ```
 
 This needs poppler (`pdftoppm`) and Python 3 with Pillow for the photo versions (`brew install poppler`, `pip3 install pillow`). The output is deterministic, so re-running without changing `reports.ts` changes no files. Commit the regenerated files along with the change to `reports.ts`.
+
+## Extraction benchmark (DIG-66)
+
+```bash
+pnpm --filter api lab-benchmark            # all reports
+pnpm --filter api lab-benchmark LR02,LR08  # some
+```
+
+This reads each report with the real Bedrock reader (Claude Opus 5, India-only profile) and scores the result against `answer-key.json`. It needs AWS credentials for ap-south-1 and costs about ₹3 per report.
+
+**30 Nov 2026:** 103/103 rows fully right (value, unit, range, flag, abnormal), no extra rows, 10/10 dates and lab names. About 7 s per report, ₹33 for the set. These reports are clean and synthetic, so real reports will score lower; the confidence checks and the doctor's confirmation (DIG-67) cover that.

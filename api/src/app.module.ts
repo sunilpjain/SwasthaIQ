@@ -20,6 +20,9 @@ import { MedicinesService } from './medicines/medicines.service';
 import { MemoryFileStore, type FileStore } from './files/file-store';
 import { InlineJobQueue, type JobQueue } from './jobs/job-queue';
 import { FILES, JOBS } from './jobs/tokens';
+import { LabExtractionService } from './labs/lab-extraction.service';
+import { UnavailableLabReader, type LabReader } from './labs/lab-reader';
+import { LAB_READER } from './labs/tokens';
 import { PrintSectionsController, SummaryController } from './summary/summary.controller';
 import { SummaryService } from './summary/summary.service';
 import { AdminUsageController, UsageEventsController } from './usage/usage.controller';
@@ -40,6 +43,8 @@ export interface AppDeps {
   files?: FileStore;
   /** Background jobs (DIG-72). Defaults to running them in-process straight away. */
   jobs?: JobQueue;
+  /** Lab report reader (DIG-66). Defaults to unavailable (local runs and tests). */
+  labReader?: LabReader;
 }
 
 /**
@@ -73,6 +78,8 @@ export class AppModule {
         { provide: FILES, useValue: deps.files ?? new MemoryFileStore() },
         { provide: JOBS, useValue: deps.jobs ?? new InlineJobQueue() },
         { provide: STATUS_TTL, useValue: deps.statusTtlMs ?? STATUS_TTL_MS },
+        { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
+        LabExtractionService,
         AuthService,
         AuditService,
         ClinicService,
