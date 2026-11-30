@@ -13,7 +13,8 @@
     "db:seed": "tsx src/seed/seed.cli.ts",
     "openapi": "tsx scripts/generate-openapi.ts",
     "test": "jest",
-    "test:ci": "jest --coverage --runInBand"
+    "test:ci": "jest --coverage --runInBand",
+    "lab-reports": "tsx scripts/lab-reports/generate.ts"
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.716.0",
