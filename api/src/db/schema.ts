@@ -259,6 +259,28 @@ export interface LabValuesTable {
   edited: Generated<boolean>;
 }
 
+export interface FieldProposalsTable {
+  id: Generated<string>;
+  visit_id: string;
+  batch_id: string;
+  position: number;
+  source: 'dictated' | 'scanned';
+  attachment_id: string | null;
+  section: string;
+  key: string;
+  value: string;
+  confidence: ColumnType<string, number | string, number | string>;
+  alternatives: ColumnType<string[], string[] | undefined, string[]>;
+  status: ColumnType<
+    'pending' | 'accepted' | 'edited' | 'rejected',
+    'pending' | undefined,
+    'pending' | 'accepted' | 'edited' | 'rejected'
+  >;
+  decided_by: string | null;
+  decided_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  created_at: Timestamp;
+}
+
 export interface AuditLogTable {
   id: Generated<string>;
   user_id: string | null;
@@ -302,6 +324,7 @@ export interface Database {
   print_preferences: PrintPreferencesTable;
   attachments: AttachmentsTable;
   lab_reports: LabReportsTable;
+  field_proposals: FieldProposalsTable;
   lab_values: LabValuesTable;
   audit_log: AuditLogTable;
   usage_events: UsageEventsTable;

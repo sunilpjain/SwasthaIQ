@@ -749,6 +749,44 @@
           "reports"
         ]
       }
+    },
+    "/visits/{id}/proposals": {
+      "get": {
+        "operationId": "ProposalsController_pending",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
+    },
+    "/visits/{id}/proposals/decisions": {
+      "post": {
+        "operationId": "ProposalsController_decide",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
     }
   },
   "info": {

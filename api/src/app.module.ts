@@ -33,6 +33,8 @@ import { UsageService } from './usage/usage.service';
 import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
 import { DiagnosesController } from './visits/diagnoses.controller';
+import { ProposalsController } from './visits/proposals.controller';
+import { ProposalsService } from './visits/proposals.service';
 import { VisitsController } from './visits/visits.controller';
 import { VisitsService } from './visits/visits.service';
 
@@ -73,6 +75,7 @@ export class AppModule {
         AdminUsageController,
         AdminController,
         ReportsController,
+        ProposalsController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -85,6 +88,7 @@ export class AppModule {
         { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
         LabExtractionService,
         ReportsService,
+        ProposalsService,
         JobsWorker,
         AuthService,
         AuditService,

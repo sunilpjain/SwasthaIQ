@@ -326,8 +326,16 @@ export class VisitsService {
         .where('rx_lines.eye', 'is', null)
         .orderBy('rx_lines.position')
         .execute();
+      // DIG-55: dictated or scanned values still waiting for Accept / Edit / Reject.
+      const pending = await trx
+        .selectFrom('field_proposals')
+        .select('id')
+        .where('visit_id', '=', visitId)
+        .where('status', '=', 'pending')
+        .execute();
       const problems: SignProblem[] = [];
       if (diagnoses.length === 0) problems.push({ code: 'no_diagnosis' });
+      if (pending.length) problems.push({ code: 'proposals_pending', count: pending.length });
       if (noEye.length) problems.push({ code: 'rx_eye_missing', rxLines: noEye.map((l) => l.id) });
       if (unconfirmed.length) {
         problems.push({

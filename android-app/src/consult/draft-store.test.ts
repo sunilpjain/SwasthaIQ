@@ -96,6 +96,28 @@ describe('DraftStore', () => {
     expect(t.calls).toHaveLength(1);
   });
 
+  it('takes in decided proposals from the server and drops a waiting local edit to them (DIG-55)', async () => {
+    const t = setup();
+    t.store.setField('plan.advice', 'Typed advice');
+    t.store.setField('vitals.pulse', '82');
+    const visit = {
+      fields: [
+        { section: 'plan', key: 'advice', value: 'Avoid spicy food', source: 'dictated', confirmed: true },
+        { section: 'assessment', key: 'assessment', value: 'Gastritis', source: 'dictated', confirmed: true },
+      ],
+    } as unknown as VisitDetail;
+    t.store.absorb(visit, ['plan.advice', 'assessment.assessment', 'plan.missing']);
+    expect(t.store.state.fields['plan.advice']).toMatchObject({
+      value: 'Avoid spicy food',
+      source: 'dictated',
+      confirmed: true,
+    });
+    expect(t.store.value('assessment.assessment')).toBe('Gastritis');
+    await t.timers.advance(SAVE_DEBOUNCE_MS);
+    // Only the pulse is still the phone's to save.
+    expect(t.calls[0]?.input.fields?.map((f) => f.key)).toEqual(['pulse']);
+  });
+
   it('sends ordered tests and the follow-up date with their own timestamps', async () => {
     const t = setup();
     t.store.setInvestigations([{ testName: 'LFT', testCode: 'ALT' }]);

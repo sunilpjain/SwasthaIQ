@@ -285,11 +285,13 @@ export interface VisitAmendment {
 
 /** Why a sign was refused (422 `sign_blocked`). */
 export interface SignProblem {
-  code: 'no_diagnosis' | 'unconfirmed_fields' | 'rx_eye_missing';
+  code: 'no_diagnosis' | 'unconfirmed_fields' | 'rx_eye_missing' | 'proposals_pending';
   /** For unconfirmed_fields: "section.key" of each field still waiting for the doctor. */
   fields?: string[];
   /** For rx_eye_missing (DIG-71): ids of eye-medicine lines with no OD / OS / OU. */
   rxLines?: string[];
+  /** For proposals_pending (DIG-55): how many dictated or scanned values still wait for a decision. */
+  count?: number;
 }
 
 /** Advisory Rx warnings (DIG-71). They never block; signing past one is logged as an override. */
@@ -553,6 +555,7 @@ export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';
 export * from './note/summary';
+export * from './note/proposals';
 
 // ---------------------------------------------------------------- A4 summary (DIG-72/73)
 

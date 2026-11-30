@@ -9,6 +9,8 @@ import type {
   QueueResetResult,
   PatientDetail,
   PatientReport,
+  FieldProposal,
+  ProposalDecisionsInput,
   LabConfirmInput,
   LabHistory,
   ReportKind,
@@ -183,6 +185,17 @@ export class ApiClient {
     );
   }
 
+  /** DIG-55: dictated or scanned values waiting for the doctor on this visit. */
+  proposals(visitId: string): Promise<FieldProposal[]> {
+    return this.request('GET', `/visits/${encodeURIComponent(visitId)}/proposals`);
+  }
+  /** DIG-55: accept, edit or reject proposals; accepted values go into the note, confirmed. */
+  decideProposals(
+    visitId: string,
+    input: ProposalDecisionsInput,
+  ): Promise<{ proposals: FieldProposal[]; visit: VisitDetail }> {
+    return this.request('POST', `/visits/${encodeURIComponent(visitId)}/proposals/decisions`, true, input);
+  }
   /** DIG-65: the patient's lab and narrative reports, newest first. */
   reports(patientId: string): Promise<PatientReport[]> {
     return this.request('GET', `/patients/${encodeURIComponent(patientId)}/reports`);
