@@ -23,9 +23,18 @@ sed -i "s#^API_IMAGE=.*#API_IMAGE=${API_IMAGE}#" .env
 docker compose pull api
 docker compose up -d
 
+# Healthy = the API container itself answers /health with status ok on this tag (APP_VERSION is
+# the image tag). Asked inside the container: port 80 (Caddy) only redirects to HTTPS, and
+# curl -f counted that redirect as success, so a crash-looping API once passed (1 Dec 2026).
+# A crashed or restarting container makes `exec` fail. Two good answers in a row are needed.
+healthy() {
+  local out
+  out="$(docker compose exec -T api wget -qO- http://127.0.0.1:3000/health 2>/dev/null)" || return 1
+  [[ "$out" == *'"status":"ok"'* && "$out" == *"\"version\":\"${TAG}\""* ]]
+}
+
 for i in $(seq 1 30); do
-  if curl -fsS http://127.0.0.1:80/health -H "Host: ${API_DOMAIN}" -o /dev/null 2>/dev/null \
-     || docker compose exec -T api wget -qO- http://127.0.0.1:3000/health >/dev/null 2>&1; then
+  if healthy && sleep 5 && healthy; then
     if [[ "${1:-}" != "--rollback" && -n "$CURRENT" && "$CURRENT" != "$TAG" ]]; then
       echo "$CURRENT" > previous-tag
     fi
