@@ -71,7 +71,8 @@ export const reportUploads = new ReportUploadQueue(
       kind: u.kind,
       visitId: u.visitId,
       clientUploadId: u.clientUploadId,
-      files: u.files.map((f) => ({ uri: f.uri, name: f.name, type: f.type })),
+      // expo-file-system Files are Blob-like: Expo's fetch reads their bytes into the upload.
+      files: u.files.map((f) => ({ name: f.name, data: new File(f.uri) as unknown as Blob })),
     }),
   () => Crypto.randomUUID(),
   (r) => {

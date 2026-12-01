@@ -172,3 +172,50 @@ describe('ApiClient sign (DIG-95)', () => {
     expect(err.details.problems).toEqual([{ code: 'no_diagnosis' }]);
   });
 });
+
+describe('report upload body (DIG-65)', () => {
+  /** Like an expo-file-system File: Blob-like, with a name, a type and its bytes. */
+  class FakeFile {
+    readonly name = '1.jpg';
+    readonly type = 'image/jpeg';
+    async bytes(): Promise<Uint8Array> {
+      return new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+    }
+  }
+
+  it('sends the file objects themselves with their names, never React Native { uri } parts', async () => {
+    const appended: [string, unknown, unknown][] = [];
+    // Record what goes into the form (Expo's fetch turns Blob-like parts into the multipart body;
+    // React Native-style { uri, name, type } parts made it fail before sending, 1 Dec 2026).
+    class RecordingFormData {
+      append(name: string, value: unknown, filename?: unknown) {
+        appended.push([name, value, filename]);
+      }
+    }
+    const nodeFormData = globalThis.FormData;
+    globalThis.FormData = RecordingFormData as unknown as typeof FormData;
+    try {
+      const f = fakeFetch(201, { id: 'r1' });
+      const api = new ApiClient('https://api.test', async () => 't', f.impl);
+      const file = new FakeFile();
+      await api.uploadReport('p1', {
+        kind: 'lab_report',
+        visitId: 'v1',
+        clientUploadId: 'c1',
+        files: [{ name: '1.jpg', data: file as unknown as Blob }],
+      });
+      expect(appended).toEqual([
+        ['kind', 'lab_report', undefined],
+        ['clientUploadId', 'c1', undefined],
+        ['visitId', 'v1', undefined],
+        ['files', file, '1.jpg'],
+      ]);
+      expect(f.calls[0]?.url).toBe('https://api.test/patients/p1/reports');
+      expect(f.calls[0]?.init.body).toBeInstanceOf(RecordingFormData);
+      // Multipart: fetch sets the content type with its boundary.
+      expect((f.calls[0]?.init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+    } finally {
+      globalThis.FormData = nodeFormData;
+    }
+  });
+});

@@ -14,7 +14,6 @@ import type {
   LabConfirmInput,
   LabHistory,
   ReportKind,
-  ReportMimeType,
   QueueEntry,
   UserSummary,
   VisitDetail,
@@ -225,15 +224,17 @@ export class ApiClient {
       kind: ReportKind;
       visitId: string | null;
       clientUploadId: string;
-      files: { uri: string; name: string; type: ReportMimeType }[];
+      /** Blob-like file contents with a file name; on the phone, expo-file-system `File`s. */
+      files: { name: string; data: Blob }[];
     },
   ): Promise<PatientReport> {
     const form = new FormData();
     form.append('kind', input.kind);
     form.append('clientUploadId', input.clientUploadId);
     if (input.visitId) form.append('visitId', input.visitId);
-    // React Native's FormData takes { uri, name, type } for a file on the device.
-    for (const f of input.files) form.append('files', f as unknown as Blob);
+    // Expo's fetch (the app's global fetch) reads Blob-like parts; it does not support React
+    // Native's { uri, name, type } file parts and failed before sending (1 Dec 2026).
+    for (const f of input.files) form.append('files', f.data, f.name);
     return this.request('POST', `/patients/${encodeURIComponent(patientId)}/reports`, true, form, 120_000);
   }
 
