@@ -96,6 +96,38 @@ jobs:
           status=$(aws ssm get-command-invocation --command-id "$id" --instance-id "${{ steps.stack.outputs.instance }}" --query Status --output text)
           test "$status" = "Success"
 
+      # deploy.sh's own check can pass while the API is down (port 80 only redirects to HTTPS, and
+      # curl -f counts a redirect as success): on 1 Dec 2026 the dev API crash-looped for a day
+      # after "successful" deploys. So check from outside, through HTTPS, like the app does.
+      - name: Check the API is up and runs the new version
+        env:
+          API_URL: ${{ env.TARGET == 'demo' && 'https://api.swasthyaiq.in' || 'https://dev-api.swasthyaiq.in' }}
+          # A rollback runs the previous image, so any healthy version will do.
+          WANT_VERSION: ${{ !inputs.rollback && steps.tag.outputs.tag || '' }}
+        run: |
+          body=""
+          code=""
+          for i in $(seq 1 24); do
+            code=$(curl -s -m 10 -o health.json -w '%{http_code}' "$API_URL/health" || true)
+            body=$(cat health.json 2>/dev/null || true)
+            if [ "$code" = "200" ] && { [ -z "$WANT_VERSION" ] || grep -q "\"version\":\"${WANT_VERSION}\"" health.json; }; then
+              echo "API healthy: $body"
+              exit 0
+            fi
+            echo "waiting for the API ($i/24): HTTP $code"
+            sleep 10
+          done
+          echo "::error::$API_URL/health is not healthy on ${WANT_VERSION:-the rolled-back version} after 4 minutes (HTTP $code: $body)"
+          status=$(aws ssm send-command --instance-ids "${{ steps.stack.outputs.instance }}" \
+            --document-name AWS-RunShellScript --comment "deploy check: container status" \
+            --parameters 'commands=["docker ps -a --format \"{{.Names}} {{.Status}} {{.Image}}\""]' \
+            --query Command.CommandId --output text)
+          sleep 5
+          aws ssm get-command-invocation --command-id "$status" --instance-id "${{ steps.stack.outputs.instance }}" \
+            --query StandardOutputContent --output text || true
+          echo "Read the API log through SSM (docker logs swasthyaiq-api-1); roll back with this workflow's 'rollback' option."
+          exit 1
+
       - uses: pnpm/action-setup@v4
         if: ${{ !inputs.rollback }}
       - uses: actions/setup-node@v4
