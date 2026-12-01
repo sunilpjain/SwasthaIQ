@@ -178,6 +178,13 @@ describe('DIG-33 server', () => {
     expect(json).toContain('/opt/swasthyaiq/deploy.sh');
     expect(json).toContain('reverse_proxy api:3000');
   });
+  it('deploy script checks the API inside its container, on the deployed version', () => {
+    const json = JSON.stringify(t.server.toJSON());
+    // Port 80 only redirects to HTTPS; curl -f counted that as healthy (1 Dec 2026).
+    expect(json).not.toContain('http://127.0.0.1:80/health');
+    expect(json).toContain('docker compose exec -T api wget -qO- http://127.0.0.1:3000/health');
+    expect(json).toContain('healthy && sleep 5 && healthy');
+  });
 });
 
 describe('DIG-34 least-privilege IAM, secrets and admin hosting', () => {
