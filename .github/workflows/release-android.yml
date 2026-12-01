@@ -3,7 +3,8 @@
 #   tag v*            -> demo: signed App Bundle, uploaded to Google Play internal testing
 #                        (only after 10 pm IST, like the demo server deploy)
 #   run by hand       -> build: a dev-internal or demo bundle to Play internal testing
-#                        update: an over-the-air JavaScript fix to the dev or demo channel
+#                        update: an over-the-air JavaScript fix to the dev, demo or development
+#                                channel (development = the phone-test APKs built by hand)
 #
 # Needs the repository secret EXPO_TOKEN (an Expo robot token) and, for submits, the Play
 # service-account key stored in EAS credentials. No key or token is kept in the repository.
@@ -20,9 +21,9 @@ on:
         options: [build, update]
         default: build
       target:
-        description: 'dev (dev API) or demo (doctors’ environment, after 10 pm IST only)'
+        description: 'dev (dev API), demo (doctors’ environment, after 10 pm IST only), or development (update only: the phone-test APKs, dev API)'
         type: choice
-        options: [dev, demo]
+        options: [dev, demo, development]
         default: dev
       message:
         description: 'Update message (update only), e.g. "Fix A4 preview"'
@@ -43,6 +44,12 @@ jobs:
     env:
       TARGET: ${{ github.event_name == 'push' && 'demo' || inputs.target }}
       ACTION: ${{ github.event_name == 'push' && 'build' || inputs.action }}
+      # Backend the JavaScript is bundled for: the development channel's APKs use the dev API.
+      APP_ENV: ${{ (github.event_name == 'push' || inputs.target == 'demo') && 'demo' || 'dev' }}
+      # EAS environment, as the channel's builds resolve it: store builds (dev-internal, demo)
+      # use "production", the internal APKs (development profile) "preview". eas-cli requires it
+      # for non-interactive updates.
+      EAS_ENVIRONMENT: ${{ (github.event_name != 'push' && inputs.target == 'development') && 'preview' || 'production' }}
     defaults:
       run:
         working-directory: android-app
@@ -83,6 +90,12 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: Development APKs are built by hand
+        if: env.ACTION == 'build' && env.TARGET == 'development'
+        run: |
+          echo "::error::The development (phone-test APK) profile is built by hand (RELEASE.md); pick dev or demo to build for Play."
+          exit 1
+
       - name: Build and submit to Play internal testing
         if: env.ACTION == 'build'
         run: |
@@ -93,6 +106,8 @@ jobs:
         if: env.ACTION == 'update'
         env:
           # The update must be bundled for the same backend as the channel's builds.
-          EXPO_PUBLIC_APP_ENV: ${{ env.TARGET }}
+          EXPO_PUBLIC_APP_ENV: ${{ env.APP_ENV }}
           MESSAGE: ${{ inputs.message || github.sha }}
-        run: eas update --channel "$TARGET" --message "$MESSAGE" --platform android --non-interactive
+        run: |
+          eas update --channel "$TARGET" --environment "$EAS_ENVIRONMENT" --message "$MESSAGE" \
+            --platform android --non-interactive

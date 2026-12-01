@@ -85,7 +85,8 @@ These steps need your own Google and Expo accounts, so they can't be automated f
 - **Dev build to internal testing:** GitHub → Actions → release-android → Run workflow →
   action `build`, target `dev`.
 - **Over-the-air fix (JavaScript only):** Actions → release-android → Run workflow → action
-  `update`, target `dev` or `demo` (demo after 10 pm IST), with a short message. Phones get it
+  `update`, target `dev`, `demo` (demo after 10 pm IST) or `development` (the phone-test APKs
+  built with the `development` profile), with a short message. Phones get it
   on the next start of the app.
 - **Quick test APK** (no Play Store): as before.
 
