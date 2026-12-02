@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { buildReview, lineSig, lineTitle, type NoteField, type VisitDetail } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
@@ -76,7 +77,7 @@ export default function VisitRecordScreen() {
     router.push({ pathname: '/visit', params: { visitId: v.id, ...(n ? { version: String(n) } : {}) } });
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -208,7 +209,7 @@ export default function VisitRecordScreen() {
           </Pressable>
         ) : null}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

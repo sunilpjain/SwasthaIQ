@@ -104,6 +104,50 @@ function clean(s: string | null): string | null {
   return t ? t : null;
 }
 
+/**
+ * Labels that only name a part of a test ("Result", "Pattern", "Titre"…). Alone they say nothing,
+ * so such a row is named after its section as well: "ANA BY IFA – Pattern" (2 Dec 2026 feedback).
+ */
+const GENERIC_NAMES = new Set([
+  'result',
+  'results',
+  'value',
+  'observed value',
+  'finding',
+  'findings',
+  'pattern',
+  'titre',
+  'titer',
+  'intensity',
+  'interpretation',
+  'method',
+  'remark',
+  'remarks',
+  'comment',
+  'comments',
+  'impression',
+  'status',
+  'grade',
+  'index',
+]);
+
+const MAIN_VALUE = new Set(['result', 'results', 'value', 'observed value']);
+const squashName = (name: string) =>
+  name
+    .toLowerCase()
+    .replace(/[^a-z ]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** "Result" / "Value": the row holds the test's own value, not one part of it. */
+function isMainValue(name: string): boolean {
+  return MAIN_VALUE.has(squashName(name));
+}
+
+export function isGenericName(name: string): boolean {
+  return GENERIC_NAMES.has(squashName(name));
+}
+
 // ------------------------------------------------------------------ one row
 
 const PENALTY = {
@@ -118,12 +162,18 @@ const PENALTY = {
 type Check = keyof typeof PENALTY | 'flag_from_range';
 
 export function normaliseRow(row: RawLabRow): ExtractedLabValue {
-  const printedName = clean(row.test) ?? '';
   const section = clean(row.section);
+  const asPrinted = clean(row.test) ?? '';
+  const printedName = section && isGenericName(asPrinted) ? `${section} – ${asPrinted}` : asPrinted;
   const value = clean(row.value) ?? '';
   const unit = clean(row.unit);
   const refRange = clean(row.ref_range);
-  const code = codeFor(printedName, section);
+  let code = codeFor(printedName, section);
+  // "Result" under a section that is itself one known test (e.g. "GLYCATED HAEMOGLOBIN") is that test.
+  if (code === OTHER_LAB_CODE && section && isMainValue(asPrinted)) {
+    const bySection = matchLabTestName(section);
+    if (bySection !== OTHER_LAB_CODE) code = bySection;
+  }
   const test = labTestByCode(code);
   const valueNum = parseLabNumber(value);
   const checks: Check[] = [];

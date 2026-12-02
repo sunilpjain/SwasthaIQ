@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { PatientReport } from '@swasthyaiq/shared';
@@ -45,7 +46,7 @@ export default function ReportScreen() {
   const values = load.status === 'ready' ? (load.report.lab?.values ?? []) : [];
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -141,7 +142,7 @@ export default function ReportScreen() {
           )}
         </>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 

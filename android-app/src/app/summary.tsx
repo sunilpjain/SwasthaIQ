@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { hasGlasses, type NoteField } from '@swasthyaiq/shared';
@@ -88,7 +89,7 @@ export default function SummaryScreen() {
         }`;
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -143,14 +144,14 @@ export default function SummaryScreen() {
           ) : null}
           <View style={styles.actions}>
             <Pressable
-              style={[styles.primary, { flex: 1 }]}
+              style={[styles.primary, styles.action]}
               onPress={() => void act('share', load.uri)}
               accessibilityRole="button"
             >
               <Text style={styles.primaryText}>Share</Text>
             </Pressable>
             <Pressable
-              style={[styles.outline, { flex: 1 }]}
+              style={[styles.outline, styles.action]}
               onPress={() => void act('print', load.uri)}
               accessibilityRole="button"
             >
@@ -158,7 +159,7 @@ export default function SummaryScreen() {
             </Pressable>
             {load.glasses && !glassesPage && !edited ? (
               <Pressable
-                style={[styles.outline, { flex: 1.2 }]}
+                style={[styles.outline, styles.action]}
                 onPress={() => router.push({ pathname: '/summary', params: { visitId, kind: 'glasses' } })}
                 accessibilityRole="button"
                 accessibilityLabel="Open the one-page glasses prescription"
@@ -168,7 +169,7 @@ export default function SummaryScreen() {
             ) : null}
             {load.mine && !glassesPage ? (
               <Pressable
-                style={[styles.outline, { flex: 1.4 }]}
+                style={[styles.outline, styles.action]}
                 onPress={() =>
                   router.push({
                     pathname: '/print-copy',
@@ -196,7 +197,7 @@ export default function SummaryScreen() {
           }}
         />
       ) : null}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -231,12 +232,15 @@ const styles = StyleSheet.create({
   },
   actions: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.sm,
     padding: spacing.md,
     backgroundColor: colors.surface,
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.outlineVariant,
   },
+  // Two per row at most, so labels like "Edit print copy" are never cut off.
+  action: { flexGrow: 1, flexBasis: '45%' },
   primary: {
     minHeight: MIN_TAP,
     borderRadius: radius.full,
