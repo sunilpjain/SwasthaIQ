@@ -196,6 +196,42 @@ describe('lab normalising rules', () => {
     ).toMatchObject({ code: 'HBA1C', printedName: 'Glycated Haemoglobin – Result', flag: 'H' });
   });
 
+  it('reads a hospital urine report: heading path, units in values, trace, pending tests (2 Dec)', () => {
+    const CHEM = 'ROUTINE URINE ANALYSIS - CHEMICAL EXAMINATION';
+    const MICRO = 'ROUTINE URINE ANALYSIS - MICROSCOPIC EXAMINATION';
+    const r = (test: string, value: string, ref: string | null, section: string) =>
+      row({ test, value, unit: null, ref_range: ref, section });
+    const out = normaliseLabRead({
+      lab_name: 'City Hospital',
+      report_date: '2026-09-15',
+      rows: [
+        r('Volume', '25.0 ml', null, 'ROUTINE URINE ANALYSIS - PHYSICAL EXAMINATION'),
+        r('Glucose', 'NEGATIVE', 'Negative', CHEM),
+        r('Protein/Albumin', 'NEGATIVE', 'Negative', CHEM),
+        r('Blood', 'PRESENT TRACE', 'Negative', CHEM),
+        r('WBC/Pus Cells', '1-2 /hpf', '0-5/hpf', MICRO),
+        r('Red Blood Cells', 'OCCASIONAL /hpf', '0-2/hpf', MICRO),
+        r('Urine Culture', 'In-Progress', null, 'REPORTS SUMMARY'),
+      ],
+    });
+    expect(out.values.map((v) => [v.code, v.printedName, v.value, v.unit, v.flag, v.abnormal])).toEqual([
+      ['OTHER', 'Volume', '25.0', 'ml', null, false],
+      ['U_GLUCOSE', 'Glucose', 'NEGATIVE', null, null, false],
+      ['U_PROTEIN', 'Protein/Albumin', 'NEGATIVE', null, null, false],
+      ['OTHER', 'Blood', 'PRESENT TRACE', null, null, true],
+      ['U_PUS', 'WBC/Pus Cells', '1-2', '/hpf', null, false],
+      ['OTHER', 'Red Blood Cells', 'OCCASIONAL', '/hpf', null, false],
+    ]);
+    // A count above the range is high.
+    expect(normaliseRow(r('WBC/Pus Cells', '8-10 /hpf', '0-5/hpf', MICRO))).toMatchObject({
+      value: '8-10',
+      flag: 'H',
+      abnormal: true,
+    });
+    // Without urine in the heading, "Glucose" is not urine sugar.
+    expect(codeFor('Glucose', 'CHEMICAL EXAMINATION')).toBe('OTHER');
+  });
+
   it('keeps only valid dates, tidies text and drops empty rows', () => {
     const out = normaliseLabRead({
       lab_name: '  Sunrise   Diagnostics ',

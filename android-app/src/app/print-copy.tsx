@@ -17,11 +17,13 @@ import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
 import { savePdf } from '../summary/pdf-files';
 import { printCopyInput, toEditable, type EditableSummary } from '../summary/print-copy';
+import { sameSections, toggleSection } from '../summary/sections';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 /**
- * "Edit print copy" (DIG-73): reword or shorten the text so the patient can read it. The edits
- * apply to this printout only and are never written back to the consultation record.
+ * "Edit print copy" (DIG-73): reword or shorten the text so the patient can read it, and (2 Dec
+ * feedback, DIG-104) choose which sections go on this printout. The edits apply to this printout
+ * only and are never written back to the consultation record.
  */
 export default function PrintCopyScreen() {
   const { visitId, hide, custom } = useLocalSearchParams<{
@@ -34,18 +36,23 @@ export default function PrintCopyScreen() {
   const [edit, setEdit] = useState<EditableSummary | null>(null);
   const [failed, setFailed] = useState(false);
   const [making, setMaking] = useState(false);
+  // Sections left off this printout; starts from the preview's choice, else the doctor's default.
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [defaults, setDefaults] = useState<string[]>([]);
 
   const start = useCallback(async () => {
     if (!visitId) return;
     setFailed(false);
     try {
-      const d = await api.summary(visitId);
+      const [d, p] = await Promise.all([api.summary(visitId), api.printSections()]);
       setDoc(d);
       setEdit(toEditable(d));
+      setDefaults(p.hidden);
+      setHidden(hide !== undefined ? hide.split(',').filter(Boolean) : p.hidden);
     } catch {
       setFailed(true);
     }
-  }, [visitId]);
+  }, [visitId, hide]);
 
   useEffect(() => {
     void start();
@@ -55,12 +62,11 @@ export default function PrintCopyScreen() {
     if (!doc || !edit || !visitId) return;
     setMaking(true);
     try {
-      // DIG-104: keep the sections chosen in the preview for this print.
+      // DIG-104: the sections chosen here; "chosen for this print" unless they match the default.
       const input = {
         ...printCopyInput(doc, edit),
-        ...(hide !== undefined
-          ? { hidden: hide.split(',').filter(Boolean), customSections: custom === '1' }
-          : {}),
+        hidden,
+        customSections: custom === '1' || !sameSections(hidden, defaults),
       };
       const bytes = await api.printCopyPdf(visitId, input);
       const uri = await savePdf(bytes, `print-copy-${visitId}-v${doc.version}.pdf`);
@@ -110,14 +116,15 @@ export default function PrintCopyScreen() {
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
               <View style={styles.banner}>
                 <Text style={styles.bannerText}>
-                  Reword or shorten anything so the patient can read it. The changes go on this printout only:
-                  the consultation record is not changed. The PDF footer will say “print copy edited”.
+                  Reword or shorten anything so the patient can read it, and switch off sections the patient
+                  doesn’t need. The changes go on this printout only: the consultation record is not changed.
+                  The PDF footer will say “print copy edited”.
                 </Text>
               </View>
               {doc.sections.map((s) =>
                 s.medicines ? (
                   <View key={s.id} style={styles.card}>
-                    <Text style={styles.cardTitle}>{s.title}</Text>
+                    <SectionHead title={s.title} required={!!s.required} />
                     {s.medicines.map((m) => (
                       <View key={m.id} style={styles.med}>
                         <Text style={styles.medTitle}>{m.drug}</Text>
@@ -157,15 +164,27 @@ export default function PrintCopyScreen() {
                     ))}
                   </View>
                 ) : (
-                  <View key={s.id} style={styles.card}>
-                    <Text style={styles.cardTitle}>{s.title}</Text>
-                    <TextInput
-                      style={styles.input}
-                      multiline
-                      value={edit.sections[s.id] ?? ''}
-                      onChangeText={(v) => setEdit({ ...edit, sections: { ...edit.sections, [s.id]: v } })}
-                      accessibilityLabel={s.title}
+                  <View
+                    key={s.id}
+                    style={[styles.card, hidden.includes(s.id) && !s.required && styles.cardOff]}
+                  >
+                    <SectionHead
+                      title={s.title}
+                      required={!!s.required}
+                      printed={!hidden.includes(s.id)}
+                      onToggle={() => setHidden(toggleSection(hidden, s.id))}
                     />
+                    {hidden.includes(s.id) && !s.required ? (
+                      <Text style={styles.offNote}>Left out of this printout.</Text>
+                    ) : (
+                      <TextInput
+                        style={styles.input}
+                        multiline
+                        value={edit.sections[s.id] ?? ''}
+                        onChangeText={(v) => setEdit({ ...edit, sections: { ...edit.sections, [s.id]: v } })}
+                        accessibilityLabel={s.title}
+                      />
+                    )}
                   </View>
                 ),
               )}
@@ -173,7 +192,10 @@ export default function PrintCopyScreen() {
             <View style={styles.actions}>
               <Pressable
                 style={[styles.outline, { flex: 1 }]}
-                onPress={() => setEdit(toEditable(doc))}
+                onPress={() => {
+                  setEdit(toEditable(doc));
+                  setHidden(hide !== undefined ? hide.split(',').filter(Boolean) : defaults);
+                }}
                 accessibilityRole="button"
               >
                 <Text style={styles.outlineText}>Undo changes</Text>
@@ -198,7 +220,56 @@ export default function PrintCopyScreen() {
   );
 }
 
+/** A section's title with its "Print" switch; required sections are always printed (DIG-104). */
+function SectionHead({
+  title,
+  required,
+  printed = true,
+  onToggle,
+}: {
+  title: string;
+  required: boolean;
+  printed?: boolean;
+  onToggle?: () => void;
+}) {
+  return (
+    <View style={styles.head}>
+      <Text style={[styles.cardTitle, { flex: 1 }]}>{title}</Text>
+      {required || !onToggle ? (
+        <Text style={styles.always}>Always printed</Text>
+      ) : (
+        <Pressable
+          style={[styles.toggle, printed && styles.toggleOn]}
+          onPress={onToggle}
+          accessibilityRole="switch"
+          accessibilityState={{ checked: printed }}
+          accessibilityLabel={`Print ${title}`}
+        >
+          <Text style={[styles.toggleText, printed && styles.toggleTextOn]}>
+            {printed ? '✓ Print' : 'Left out'}
+          </Text>
+        </Pressable>
+      )}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  always: { ...type.label, color: colors.onSurfaceVariant },
+  toggle: {
+    minHeight: MIN_TAP,
+    paddingHorizontal: spacing.md,
+    justifyContent: 'center',
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.outline,
+  },
+  toggleOn: { backgroundColor: colors.primaryContainer, borderColor: colors.primary },
+  toggleText: { ...type.labelLarge, color: colors.onSurfaceVariant },
+  toggleTextOn: { color: colors.onPrimaryContainer },
+  cardOff: { opacity: 0.7 },
+  offNote: { ...type.label, color: colors.onSurfaceVariant },
   screen: { flex: 1, backgroundColor: colors.surfaceContainer },
   header: {
     flexDirection: 'row',
