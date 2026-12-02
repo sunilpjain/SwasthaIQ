@@ -236,6 +236,8 @@ export interface LabReportsTable {
   /** DIG-67 (migration 014). */
   confirmed_by: string | null;
   confirmed_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  /** Migration 016: [{ title, text }], e.g. an antibiotic sensitivity table as printed. */
+  text_blocks: ColumnType<{ title: string; text: string }[], string | undefined, string>;
 }
 
 export interface LabValuesTable {

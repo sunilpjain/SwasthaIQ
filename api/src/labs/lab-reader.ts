@@ -66,6 +66,10 @@ export const LAB_SYSTEM = [
   'Skip tests that have no result yet (e.g. "In-Progress", "Pending", "Awaited").',
   'Lines that only name a method, such as "(Colorimetry)" or "(transmission refractometry)", are not rows.',
   'When a unit is printed inside the result (e.g. "1-2 /hpf", "30.0 ml"), put the unit in unit.',
+  'Culture reports: the organism, colony count, growth and similar results are rows. An antibiotic',
+  'sensitivity (susceptibility) table is NOT rows: put it in text_blocks as one block, titled as printed',
+  '(e.g. "Antibiotic sensitivity"), with one line per antibiotic as printed, e.g. "Amikacin  S  MIC 2".',
+  'Any other table that is not test results is also a text block. Leave text_blocks empty when there are none.',
   'lab_name is the laboratory name in the letterhead. report_date is the reported date (or the collection',
   'date if no reported date) as YYYY-MM-DD; null if not shown.',
 ].join(' ');

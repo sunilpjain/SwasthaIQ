@@ -8,6 +8,7 @@ import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
 import { saveReportFile } from '../reports/report-files';
 import { reportLine } from '../reports/report-status';
+import TextBlocks from '../reports/TextBlocks';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 type Load =
@@ -44,6 +45,7 @@ export default function ReportScreen() {
 
   const s = load.status === 'ready' ? reportLine(load.report) : null;
   const values = load.status === 'ready' ? (load.report.lab?.values ?? []) : [];
+  const blocks = load.status === 'ready' ? (load.report.lab?.textBlocks ?? []) : [];
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
@@ -90,7 +92,7 @@ export default function ReportScreen() {
               </Text>
             </Pressable>
           ) : null}
-          {values.length ? (
+          {values.length || blocks.length ? (
             <View style={styles.panel}>
               <Pressable
                 style={styles.toggle}
@@ -99,7 +101,8 @@ export default function ReportScreen() {
                 accessibilityState={{ expanded: showValues }}
               >
                 <Text style={styles.outlineText}>
-                  {showValues ? 'Hide' : 'Show'} the {values.length} values read
+                  {showValues ? 'Hide' : 'Show'}{' '}
+                  {values.length ? `the ${values.length} values read` : 'what was read'}
                 </Text>
               </Pressable>
               {showValues ? (
@@ -119,6 +122,7 @@ export default function ReportScreen() {
                       <Text style={styles.ref}>{v.refRange ?? ''}</Text>
                     </View>
                   ))}
+                  <TextBlocks blocks={blocks} />
                 </ScrollView>
               ) : null}
             </View>

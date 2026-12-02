@@ -399,6 +399,7 @@ export class ReportsService {
               report_date: report.reportDate ?? istDate(a.created_at),
               lab_name: report.labName,
               confirmed: false,
+              text_blocks: JSON.stringify(report.textBlocks),
             })
             .returning('id')
             .executeTakeFirstOrThrow();
@@ -502,7 +503,15 @@ export class ReportsService {
     if (ids.length) {
       const reports = await this.db
         .selectFrom('lab_reports')
-        .select(['id', 'attachment_id', 'report_date', 'lab_name', 'confirmed', 'confirmed_at'])
+        .select([
+          'id',
+          'attachment_id',
+          'report_date',
+          'lab_name',
+          'confirmed',
+          'confirmed_at',
+          'text_blocks',
+        ])
         .where('attachment_id', 'in', ids)
         .execute();
       const values = reports.length
@@ -526,6 +535,7 @@ export class ReportsService {
           labName: r.lab_name,
           confirmed: r.confirmed,
           confirmedAt: r.confirmed_at ? new Date(r.confirmed_at).toISOString() : null,
+          textBlocks: r.text_blocks ?? [],
           values: values
             .filter((v) => v.lab_report_id === r.id)
             .map((v) => ({

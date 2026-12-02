@@ -11,6 +11,7 @@ import Card, { cardStyles } from '../patient/Card';
 import { labFlag, labText, shortDate } from '../patient/summary-view';
 import { amendmentLine, versionLine, visitTag } from '../patient/visit-record';
 import { istTime } from '../queue/queue-view';
+import TextBlocks from '../reports/TextBlocks';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 type Load =
@@ -164,6 +165,7 @@ export default function VisitRecordScreen() {
                   </View>
                 );
               })}
+              <TextBlocks blocks={r.textBlocks} />
             </View>
           ))}
         </Card>

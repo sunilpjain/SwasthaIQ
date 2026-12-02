@@ -1,5 +1,6 @@
 import type { PatientReport, ReportLabValue } from '@swasthyaiq/shared';
 import {
+  confirmErrorMessage,
   confirmLabel,
   editLine,
   isEdited,
@@ -110,5 +111,31 @@ describe('lab confirmation lines (DIG-67)', () => {
       { value: 64, flag: 'H', current: true },
     ]);
     expect(sparkPoints([], a)).toEqual([]);
+  });
+});
+
+describe('long text on lab lines (2 Dec)', () => {
+  it('names the line whose text is too long before sending', () => {
+    const [a, b] = linesFromReport(report([v({}), v({ id: 'v2', printedName: 'Anti-CCP' })]));
+    if (!a || !b) throw new Error('lines');
+    expect(problem([a, { ...b, refRange: 'x'.repeat(301) }], '2026-11-26')).toBe(
+      '“Anti-CCP”: the range is too long (at most 300 characters). Shorten it, or reject the line.',
+    );
+    // A rejected line is not checked.
+    expect(problem([a, { ...b, refRange: 'x'.repeat(301), rejected: true }], '2026-11-26')).toBeNull();
+  });
+
+  it('turns the server’s values[i] messages into the line’s name', () => {
+    const [a, b] = linesFromReport(report([v({}), v({ id: 'v2', printedName: 'Anti-CCP' })]));
+    if (!a || !b) throw new Error('lines');
+    // An added line that was rejected is not sent, so it does not count.
+    const lines = [{ ...newLine('n0'), rejected: true }, a, b];
+    expect(confirmErrorMessage('values[1].refRange must be at most 300 characters', lines)).toBe(
+      '“Anti-CCP”: the range is too long (at most 300 characters). Shorten it, or reject the line.',
+    );
+    expect(confirmErrorMessage('values[0].code is not a known test', lines)).toBe(
+      '“SGPT”: the test code is not a known test',
+    );
+    expect(confirmErrorMessage('reportDate must be YYYY-MM-DD', lines)).toBe('reportDate must be YYYY-MM-DD');
   });
 });
