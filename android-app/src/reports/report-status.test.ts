@@ -63,6 +63,7 @@ describe('report status lines (DIG-65)', () => {
       labName: 'Tapi Pathology Lab',
       confirmed: false,
       confirmedAt: null,
+      textBlocks: [],
     };
     expect(reportLine({ ...base, lab: { ...lab, values: [value(true), value(false)] } })).toEqual({
       title: expect.stringMatching(/^Lab report · /),
@@ -73,6 +74,13 @@ describe('report status lines (DIG-65)', () => {
       'Tapi Pathology Lab · 1 value read · confirmed',
     );
     expect(reportLine({ ...base, lab: { ...lab, values: [] } }).line).toMatch(/No test values/);
+    // A culture with only its sensitivity table read as text (2 Dec).
+    expect(
+      reportLine({
+        ...base,
+        lab: { ...lab, values: [], textBlocks: [{ title: 'Antibiotic sensitivity', text: 'Amikacin — S' }] },
+      }).line,
+    ).toBe('Tapi Pathology Lab · Read as text: Antibiotic sensitivity · not yet confirmed');
   });
 
   it('describes reading, failures and narrative summaries', () => {

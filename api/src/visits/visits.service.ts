@@ -577,7 +577,7 @@ export class VisitsService {
         .execute(),
       this.db
         .selectFrom('lab_reports')
-        .select(['id', 'report_date', 'lab_name'])
+        .select(['id', 'report_date', 'lab_name', 'text_blocks'])
         .where('visit_id', '=', visitId)
         // DIG-67: values read from an uploaded report join the record only once confirmed.
         .where('confirmed', '=', true)
@@ -617,6 +617,7 @@ export class VisitsService {
       id: r.id,
       reportDate: r.report_date,
       labName: r.lab_name,
+      textBlocks: r.text_blocks ?? [],
       values: values
         .filter((lv) => lv.lab_report_id === r.id)
         .map((lv) => ({

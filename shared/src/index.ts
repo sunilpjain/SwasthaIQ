@@ -125,6 +125,8 @@ export interface LabReport {
   reportDate: string; // ISO date
   labName: string | null;
   values: LabValue[];
+  /** Tables kept as text, as printed, e.g. a culture's antibiotic sensitivity (2 Dec). */
+  textBlocks: { title: string; text: string }[];
 }
 
 export interface VisitSummary {

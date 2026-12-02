@@ -2,6 +2,7 @@ import {
   flagFromRange,
   isPositiveResult,
   LAB_CONFIDENCE_REVIEW,
+  LAB_LINE_LIMITS,
   labTestByCode,
   matchLabTestName,
   OTHER_LAB_CODE,
@@ -147,12 +148,42 @@ export function testLabel(code: string): string | null {
 }
 
 /** What stops confirming: an empty added line or an empty value. null = ready. */
+const FIELD_NAMES = { printedName: 'test name', value: 'result', unit: 'unit', refRange: 'range' } as const;
+type LimitedField = keyof typeof FIELD_NAMES;
+
+const lineName = (l: Pick<ConfirmLine, 'printedName'>) => l.printedName.trim() || 'A line';
+
+function tooLong(l: ConfirmLine, field: LimitedField): string {
+  return `“${lineName(l)}”: the ${FIELD_NAMES[field]} is too long (at most ${LAB_LINE_LIMITS[field]} characters). Shorten it, or reject the line.`;
+}
+
 export function problem(lines: ConfirmLine[], reportDate: string): string | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) return 'Enter the report date as YYYY-MM-DD.';
   const bad = lines.find((l) => !l.rejected && (!l.printedName.trim() || !l.value.trim()));
   if (bad)
     return 'Every kept line needs a test name and a value. Reject the line instead if it is not wanted.';
+  for (const l of lines) {
+    if (l.rejected) continue;
+    for (const f of Object.keys(FIELD_NAMES) as LimitedField[]) {
+      if (l[f].trim().length > LAB_LINE_LIMITS[f]) return tooLong(l, f);
+    }
+  }
   return null;
+}
+
+/**
+ * The server's "values[26].refRange must be at most 300 characters" as the doctor's words, naming
+ * the line: `values[i]` counts the lines toInput sends (added lines that were rejected are left out).
+ */
+export function confirmErrorMessage(message: string, lines: ConfirmLine[]): string {
+  const m = /^values\[(\d+)\]\.(\w+)/.exec(message);
+  const sent = lines.filter((l) => !(l.id === null && l.rejected));
+  const l = m ? sent[Number(m[1])] : undefined;
+  if (!m || !l) return message;
+  const field = m[2] as string;
+  if (field in FIELD_NAMES && /at most/.test(message)) return tooLong(l, field as LimitedField);
+  const what: Record<string, string> = { code: 'the test code', flag: 'the flag', id: 'the line' };
+  return `“${lineName(l)}”: ${what[field] ?? field} ${message.replace(/^values\[\d+\]\.\w+\s*/, '')}`;
 }
 
 export function toInput(lines: ConfirmLine[], reportDate: string, labName: string): LabConfirmInput {

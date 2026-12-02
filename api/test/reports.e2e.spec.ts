@@ -43,6 +43,7 @@ const fakeReader: LabReader = {
           unclear: false,
         },
       ],
+      text_blocks: [{ title: 'Remarks', text: 'Repeat sample as advised.' }],
     },
   }),
   summarise: jest.fn().mockResolvedValue({
@@ -112,6 +113,8 @@ describe('reports upload (DIG-65)', () => {
       reportDate: '2026-11-26',
       labName: 'Tapi Pathology Lab',
       confirmed: false,
+      // Tables kept as text come back with the report (2 Dec).
+      textBlocks: [{ title: 'Remarks', text: 'Repeat sample as advised.' }],
     });
     expect(r.lab?.values.map((v) => [v.code, v.value, v.flag, v.abnormal])).toEqual([
       ['ALT', '64', 'H', true],

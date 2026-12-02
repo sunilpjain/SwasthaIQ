@@ -42,6 +42,14 @@ export function reportLine(r: PatientReport): StatusLine {
   if (r.status === 'failed') return { title, line: reportErrorMessage(r.errorCode), tone: 'error' };
   if (r.kind === 'narrative_report') return { title, line: r.summary ?? 'No summary', tone: 'normal' };
   const values = r.lab?.values ?? [];
+  const blocks = r.lab?.textBlocks ?? [];
+  if (!values.length && blocks.length) {
+    const lab = r.lab?.labName ? `${r.lab.labName} · ` : '';
+    const what = `${lab}Read as text: ${blocks.map((b) => b.title).join(', ')}`;
+    return r.lab?.confirmed
+      ? { title, line: `${what} · confirmed`, tone: 'normal' }
+      : { title, line: `${what} · not yet confirmed`, tone: 'attention' };
+  }
   if (!values.length) return { title, line: 'No test values found on this report', tone: 'attention' };
   const out = values.filter((v) => v.abnormal).length;
   const by = r.lab?.labName ? `${r.lab.labName} · ` : '';

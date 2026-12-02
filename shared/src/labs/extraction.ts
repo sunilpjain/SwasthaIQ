@@ -31,11 +31,25 @@ export interface ExtractedLabValue {
   page: number;
 }
 
+/**
+ * A part of a report kept as text, as printed, instead of as lab values: e.g. a culture's antibiotic
+ * sensitivity table (drug, S / I / R, MIC). Shown to the doctor as it is; never trended.
+ */
+export interface LabTextBlock {
+  title: string;
+  text: string;
+}
+
+/** Longest text block kept (a long antibiotic table fits comfortably). */
+export const LAB_TEXT_BLOCK_MAX = 4000;
+
 export interface ExtractedLabReport {
   labName: string | null;
   /** YYYY-MM-DD when the report shows a readable date. */
   reportDate: string | null;
   values: ExtractedLabValue[];
+  /** Tables kept as text, e.g. antibiotic sensitivity (2 Dec feedback). */
+  textBlocks: LabTextBlock[];
 }
 
 /** Below this, the confirmation screen shows the line amber (same threshold as scanned notes). */

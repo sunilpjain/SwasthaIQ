@@ -1,5 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import {
+  LAB_LINE_LIMITS,
   labTestByCode,
   OTHER_LAB_CODE,
   type LabConfirmInput,
@@ -32,22 +33,35 @@ function line(v: unknown, i: number): LabConfirmLine {
   const id = o.id ?? null;
   if (id !== null && (typeof id !== 'string' || !isUuid(id)))
     throw bad(`values[${i}].id must be a UUID or null`);
+  if (typeof o.rejected !== 'boolean') throw bad(`values[${i}].rejected must be true or false`);
+  // A rejected line only needs its id: its text is left out, so it is not checked (a long
+  // range on a rejected line blocked confirming, 2 Dec).
+  if (o.rejected && id !== null) {
+    return {
+      id: id as string,
+      code: OTHER_LAB_CODE,
+      printedName: '',
+      value: '',
+      unit: null,
+      refRange: null,
+      flag: null,
+      rejected: true,
+    };
+  }
   const code = text(o.code, `values[${i}].code`, 20, true) ?? '';
   if (code !== OTHER_LAB_CODE && !labTestByCode(code)) throw bad(`values[${i}].code is not a known test`);
   const flag = o.flag ?? null;
   if (flag !== null && flag !== 'H' && flag !== 'L') throw bad(`values[${i}].flag must be H, L or null`);
-  if (typeof o.rejected !== 'boolean') throw bad(`values[${i}].rejected must be true or false`);
-  const rejected = o.rejected;
+  const L = LAB_LINE_LIMITS;
   return {
     id: id as string | null,
     code,
-    // A rejected line only needs its id.
-    printedName: text(o.printedName, `values[${i}].printedName`, 120, !rejected) ?? '',
-    value: text(o.value, `values[${i}].value`, 60, !rejected) ?? '',
-    unit: text(o.unit, `values[${i}].unit`, 30, false),
-    refRange: text(o.refRange, `values[${i}].refRange`, 60, false),
+    printedName: text(o.printedName, `values[${i}].printedName`, L.printedName, true) ?? '',
+    value: text(o.value, `values[${i}].value`, L.value, true) ?? '',
+    unit: text(o.unit, `values[${i}].unit`, L.unit, false),
+    refRange: text(o.refRange, `values[${i}].refRange`, L.refRange, false),
     flag: flag as LabFlag | null,
-    rejected,
+    rejected: o.rejected,
   };
 }
 

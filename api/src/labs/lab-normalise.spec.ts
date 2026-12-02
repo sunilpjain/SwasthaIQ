@@ -232,6 +232,64 @@ describe('lab normalising rules', () => {
     expect(codeFor('Glucose', 'CHEMICAL EXAMINATION')).toBe('OTHER');
   });
 
+  it('trims text longer than the line limits, so an unedited line always confirms', () => {
+    const long = normaliseRow(
+      row({
+        test: 'T'.repeat(250),
+        value: 'v'.repeat(250),
+        unit: 'u'.repeat(50),
+        ref_range: 'r'.repeat(400),
+      }),
+    );
+    expect([long.printedName.length, long.value.length, long.unit?.length, long.refRange?.length]).toEqual([
+      200, 200, 40, 300,
+    ]);
+    expect(long.refRange?.endsWith('…')).toBe(true);
+  });
+
+  it('keeps an antibiotic sensitivity table as text, not as lab values (2 Dec)', () => {
+    const AST = 'ANTIBIOTIC SENSITIVITY';
+    const out = normaliseLabRead({
+      lab_name: 'City Hospital',
+      report_date: '2026-10-12',
+      rows: [
+        row({
+          test: 'Organism isolated',
+          value: 'Escherichia coli',
+          unit: null,
+          ref_range: null,
+          section: 'URINE CULTURE',
+        }),
+        row({
+          test: 'Colony count',
+          value: '>10^5 CFU/ml',
+          unit: null,
+          ref_range: null,
+          section: 'URINE CULTURE',
+        }),
+        row({ test: 'Amikacin', value: 'S', unit: null, ref_range: 'MIC <=2', section: AST }),
+        row({ test: 'Ampicillin', value: 'Resistant', unit: null, ref_range: null, section: AST }),
+        row({ test: 'Nitrofurantoin', value: 'I', unit: null, ref_range: null, section: AST }),
+      ],
+      text_blocks: [{ title: '  Notes ', text: 'ESBL screen: negative  \n' }],
+    });
+    // The culture results stay lines to confirm; the table rows do not.
+    expect(out.values.map((v) => v.printedName)).toEqual(['Organism isolated', 'Colony count']);
+    expect(out.textBlocks).toEqual([
+      { title: 'Notes', text: 'ESBL screen: negative' },
+      { title: AST, text: 'Amikacin — S (MIC <=2)\nAmpicillin — Resistant\nNitrofurantoin — I' },
+    ]);
+    // A read with no blocks (older reads) gives an empty list; very long text is trimmed.
+    expect(normaliseLabRead({ lab_name: null, report_date: null, rows: [] }).textBlocks).toEqual([]);
+    const long = normaliseLabRead({
+      lab_name: null,
+      report_date: null,
+      rows: [],
+      text_blocks: [{ title: 'T', text: 'x'.repeat(5000) }],
+    });
+    expect(long.textBlocks[0]?.text.length).toBe(4000);
+  });
+
   it('keeps only valid dates, tidies text and drops empty rows', () => {
     const out = normaliseLabRead({
       lab_name: '  Sunrise   Diagnostics ',

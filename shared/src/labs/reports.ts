@@ -1,4 +1,4 @@
-import type { ExtractedLabValue, LabFlag } from './extraction';
+import type { ExtractedLabValue, LabFlag, LabTextBlock } from './extraction';
 
 /**
  * Reports uploaded from the phone (DIG-65): lab reports, whose values are read for the doctor to
@@ -33,6 +33,8 @@ export interface ReportLabResult {
   confirmed: boolean;
   confirmedAt: string | null;
   values: ReportLabValue[];
+  /** Tables kept as text, e.g. antibiotic sensitivity. */
+  textBlocks: LabTextBlock[];
 }
 
 export interface PatientReport {
@@ -75,6 +77,13 @@ export function reportErrorMessage(code: string | null): string {
 }
 
 // ---------------------------------------------------------------- confirming (DIG-67)
+
+/**
+ * Longest text kept per lab line (DIG-67). Sized for real reports, whose ranges can list several
+ * bands ("Negative: < 0.9, Borderline: 0.9–1.1, Positive: > 1.1"). Reading trims to these, the
+ * confirm screen won't type past them, and the API refuses longer kept lines.
+ */
+export const LAB_LINE_LIMITS = { printedName: 200, value: 200, unit: 40, refRange: 300 } as const;
 
 /** One line as the doctor confirms it. id null = a line the doctor added (missed by the reading). */
 export interface LabConfirmLine {

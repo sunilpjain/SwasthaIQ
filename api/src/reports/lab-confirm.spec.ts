@@ -55,9 +55,32 @@ describe('parseLabConfirm (DIG-67)', () => {
     [{ values: [line(), line()] }, /twice/],
     [{ values: [line({ id: null, rejected: true })] }, /added line/],
     [{ values: [line({ rejected: 'no' })] }, /true or false/],
-    [{ values: [line({ value: 'x'.repeat(61) })] }, /at most 60/],
+    [{ values: [line({ value: 'x'.repeat(201) })] }, /at most 200/],
+    [{ values: [line({ refRange: 'x'.repeat(301) })] }, /at most 300/],
   ])('refuses %j', (o, message) => {
     expect(() => parseLabConfirm(body(o), TODAY)).toThrow(message);
+  });
+
+  it('does not check the text of a rejected line (a long range there blocked confirming, 2 Dec)', () => {
+    const out = parseLabConfirm(
+      body({
+        values: [
+          line(),
+          line({
+            id: 'a1b2c3d4-0000-4000-8000-000000000002',
+            rejected: true,
+            refRange: 'x'.repeat(500),
+            code: '??',
+          }),
+        ],
+      }),
+      TODAY,
+    );
+    expect(out.values[1]).toMatchObject({ rejected: true, refRange: null, printedName: '' });
+    // A kept line still has to fit.
+    expect(() => parseLabConfirm(body({ values: [line({ refRange: 'x'.repeat(301) })] }), TODAY)).toThrow(
+      /300/,
+    );
   });
 
   it('allows a rejected line without its text, and OTHER for tests outside the list', () => {

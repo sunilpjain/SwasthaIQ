@@ -1,4 +1,7 @@
 import {
+  LAB_LINE_LIMITS,
+  LAB_TEXT_BLOCK_MAX,
+  type LabTextBlock,
   flagFromRange,
   isPositiveResult,
   parseLabNumber,
@@ -41,18 +44,29 @@ export interface RawLabRead {
   lab_name: string | null;
   report_date: string | null;
   rows: RawLabRow[];
+  /** Tables kept as text, as printed (e.g. antibiotic sensitivity). Older reads have none. */
+  text_blocks?: { title: string; text: string }[];
 }
 
 /** JSON schema for structured outputs. Mirrors RawLabRead. */
 export const RAW_LAB_SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['lab_name', 'report_date', 'rows'],
+  required: ['lab_name', 'report_date', 'rows', 'text_blocks'],
   properties: {
     lab_name: { type: ['string', 'null'] },
     report_date: {
       type: ['string', 'null'],
       description: 'YYYY-MM-DD; the reported date, else the collection date',
+    },
+    text_blocks: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['title', 'text'],
+        properties: { title: { type: 'string' }, text: { type: 'string' } },
+      },
     },
     rows: {
       type: 'array',
@@ -164,6 +178,11 @@ export function isGenericName(name: string): boolean {
   return GENERIC_NAMES.has(squashName(name));
 }
 
+/** Text longer than the line limit is cut with "…", so an unedited line always confirms. */
+function fit(s: string | null, max: number): string | null {
+  return s && s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
 // ------------------------------------------------------------------ one row
 
 const PENALTY = {
@@ -243,12 +262,12 @@ export function normaliseRow(row: RawLabRow): ExtractedLabValue {
 
   return {
     code,
-    printedName,
+    printedName: fit(printedName, LAB_LINE_LIMITS.printedName) ?? '',
     section,
-    value,
+    value: fit(value, LAB_LINE_LIMITS.value) ?? '',
     valueNum,
-    unit,
-    refRange,
+    unit: fit(unit, LAB_LINE_LIMITS.unit),
+    refRange: fit(refRange, LAB_LINE_LIMITS.refRange),
     flag,
     abnormal,
     confidence,
@@ -261,13 +280,51 @@ export function normaliseRow(row: RawLabRow): ExtractedLabValue {
 const PENDING =
   /^(in[\s-]?progress|pending|awaited|to follow|under process(ing)?|processing|report awaited)$/i;
 
-/** The whole report. Rows without a test name or value, and pending tests, are dropped. */
+/** An antibiotic sensitivity table: kept as text, never as lab values (2 Dec feedback). */
+const SENSITIVITY_SECTION = /sensitiv|susceptib|antibiogram|antibiotic|anti-?microbial/i;
+const SIR = /^(s|i|r|sdd|sensitive|susceptible|intermediate|resistant|moderately sensitive)\b/i;
+
+/** A row of an antibiotic table that came through as a row: "Amikacin — S (MIC ≤ 2)". */
+function asTableLine(r: RawLabRow): string {
+  const extra = [clean(r.unit), clean(r.ref_range) ? `(${clean(r.ref_range)})` : null]
+    .filter(Boolean)
+    .join(' ');
+  return `${clean(r.test)} — ${clean(r.value)}${extra ? ` ${extra}` : ''}`;
+}
+
+function tidyBlock(b: { title: string; text: string }): LabTextBlock | null {
+  const title = clean(b.title) ?? 'Table';
+  const text = (b.text ?? '')
+    .replace(/\r/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .trim();
+  if (!text) return null;
+  return {
+    title: title.slice(0, 120),
+    text: text.length > LAB_TEXT_BLOCK_MAX ? `${text.slice(0, LAB_TEXT_BLOCK_MAX - 1)}…` : text,
+  };
+}
+
+/**
+ * The whole report. Rows without a test name or value, and pending tests, are dropped. Rows of an
+ * antibiotic sensitivity table (S / I / R under a sensitivity heading) are moved into a text block
+ * as printed, in case the model returned them as rows.
+ */
 export function normaliseLabRead(raw: RawLabRead): ExtractedLabReport {
+  const kept = raw.rows.filter((r) => clean(r.test) && clean(r.value) && !PENDING.test(clean(r.value) ?? ''));
+  const tableRows = kept.filter(
+    (r) => SENSITIVITY_SECTION.test(r.section ?? '') && SIR.test(clean(r.value) ?? ''),
+  );
+  const blocks = (raw.text_blocks ?? []).map(tidyBlock).filter((b): b is LabTextBlock => b !== null);
+  if (tableRows.length) {
+    const title = clean(tableRows[0]?.section ?? null) ?? 'Antibiotic sensitivity';
+    const block = tidyBlock({ title, text: tableRows.map(asTableLine).join('\n') });
+    if (block) blocks.push(block);
+  }
   return {
     labName: clean(raw.lab_name),
     reportDate: isDate(raw.report_date) ? raw.report_date : null,
-    values: raw.rows
-      .filter((r) => clean(r.test) && clean(r.value) && !PENDING.test(clean(r.value) ?? ''))
-      .map(normaliseRow),
+    values: kept.filter((r) => !tableRows.includes(r)).map(normaliseRow),
+    textBlocks: blocks,
   };
 }

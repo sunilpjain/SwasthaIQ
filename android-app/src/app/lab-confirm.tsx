@@ -14,11 +14,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { LabFlag, LabHistory, PatientReport } from '@swasthyaiq/shared';
+import { LAB_LINE_LIMITS, type LabFlag, type LabHistory, type PatientReport } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
 import {
   CHECK_LABELS,
+  confirmErrorMessage,
   confirmLabel,
   editLine,
   lineTone,
@@ -32,6 +33,7 @@ import {
   type LineTone,
 } from '../reports/confirm-model';
 import { saveReportFile } from '../reports/report-files';
+import TextBlocks from '../reports/TextBlocks';
 import { notifyReportsChanged } from '../reports/reports';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
@@ -100,7 +102,7 @@ export default function LabConfirmScreen() {
         'Not confirmed',
         e instanceof ApiError && e.code === 'network'
           ? 'No connection. Try again when connected.'
-          : (e as Error).message,
+          : confirmErrorMessage((e as Error).message, lines),
       );
     } finally {
       setSaving(false);
@@ -193,6 +195,8 @@ export default function LabConfirmScreen() {
                 onReject={() => update(l.key, (x) => ({ ...x, rejected: !x.rejected }))}
               />
             ))}
+            {/* Tables kept as text, e.g. antibiotic sensitivity: shown as printed, nothing to confirm line by line. */}
+            <TextBlocks blocks={load.report.lab?.textBlocks ?? []} />
             <Pressable
               style={[styles.outline, { alignSelf: 'flex-start' }]}
               onPress={() => {
@@ -259,6 +263,7 @@ function Line({
             submitBehavior="blurAndSubmit"
             returnKeyType="done"
             placeholder="Test name as printed"
+            maxLength={LAB_LINE_LIMITS.printedName}
             placeholderTextColor={colors.onSurfaceVariant}
             accessibilityLabel="Test name"
           />
@@ -273,6 +278,7 @@ function Line({
           {/* The result gets the full width: results like "Positive, speckled pattern, 1:320" stay readable. */}
           <Field
             label="Result"
+            maxLength={LAB_LINE_LIMITS.value}
             value={l.value}
             onChange={(t) => onEdit({ value: t })}
             flex={1}
@@ -280,8 +286,20 @@ function Line({
             color={tone === 'abnormal' ? colors.error : undefined}
           />
           <View style={styles.inputs}>
-            <Field label="Unit" value={l.unit} onChange={(t) => onEdit({ unit: t })} flex={1} />
-            <Field label="Range" value={l.refRange} onChange={(t) => onEdit({ refRange: t })} flex={1.6} />
+            <Field
+              label="Unit"
+              value={l.unit}
+              onChange={(t) => onEdit({ unit: t })}
+              flex={1}
+              maxLength={LAB_LINE_LIMITS.unit}
+            />
+            <Field
+              label="Range"
+              value={l.refRange}
+              onChange={(t) => onEdit({ refRange: t })}
+              flex={1.6}
+              maxLength={LAB_LINE_LIMITS.refRange}
+            />
           </View>
           <View style={styles.flags}>
             {(['H', 'L', null] as const).map((f) => (
@@ -349,6 +367,7 @@ function Field({
   flex,
   strong,
   color,
+  maxLength,
 }: {
   label: string;
   value: string;
@@ -357,6 +376,7 @@ function Field({
   flex: number;
   strong?: boolean;
   color?: string;
+  maxLength?: number;
 }) {
   return (
     <View style={{ flex }}>
@@ -368,6 +388,7 @@ function Field({
         placeholder={placeholder}
         placeholderTextColor={colors.onSurfaceVariant}
         accessibilityLabel={label}
+        maxLength={maxLength}
         // Wraps long text and grows with it; Enter closes the keyboard instead of adding a line.
         multiline
         scrollEnabled={false}
