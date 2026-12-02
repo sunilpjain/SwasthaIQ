@@ -56,6 +56,8 @@ export const LAB_SYSTEM = [
   'Copy text; do not correct, convert or interpret it. Keep values like "Non-reactive", "Nil", "++" or "2-4" as words.',
   'flag is the high/low mark printed next to the result (H, L, High, Low, ↑, ↓, *), or null when none is printed.',
   'section is the panel heading the row sits under (e.g. "LIPID PROFILE"), or null.',
+  'When one test prints several parts on their own rows (e.g. Result, Pattern, Titre, Intensity, Interpretation,',
+  'Method), name each row after the test and the part, e.g. "ANA by IFA - Pattern", never the part alone.',
   'page is the 1-based page (or photo) number.',
   'Photos may be tilted: follow each row across carefully and never move a value to another row.',
   'Set unclear to true when any part of a row is hard to read; never guess a value you cannot read.',

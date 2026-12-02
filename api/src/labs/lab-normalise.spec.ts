@@ -169,6 +169,33 @@ describe('lab normalising rules', () => {
     expect(hbsag).toMatchObject({ code: 'HBSAG', abnormal: false, checks: [] });
   });
 
+  it('names rows that print only a part of a test after their section (2 Dec feedback)', () => {
+    const ana = (test: string, value: string) =>
+      normaliseRow(row({ test, value, unit: null, ref_range: null, section: 'ANA BY IFA' }));
+    expect(ana('Result', 'Positive')).toMatchObject({
+      printedName: 'ANA BY IFA – Result',
+      code: 'OTHER',
+      abnormal: true,
+    });
+    expect(ana('Pattern', 'Speckled').printedName).toBe('ANA BY IFA – Pattern');
+    expect(ana('Titre:', '1:320').printedName).toBe('ANA BY IFA – Titre:');
+    // A real test name is left alone, and with no section there is nothing to add.
+    expect(ana('ANA Titre', '1:320').printedName).toBe('ANA Titre');
+    expect(normaliseRow(row({ test: 'Result', section: null })).printedName).toBe('Result');
+    // "Result" under a section that is one known test is that test.
+    expect(
+      normaliseRow(
+        row({
+          test: 'Result',
+          value: '7.6',
+          unit: '%',
+          ref_range: '4.0-5.6',
+          section: 'Glycated Haemoglobin',
+        }),
+      ),
+    ).toMatchObject({ code: 'HBA1C', printedName: 'Glycated Haemoglobin – Result', flag: 'H' });
+  });
+
   it('keeps only valid dates, tidies text and drops empty rows', () => {
     const out = normaliseLabRead({
       lab_name: '  Sunrise   Diagnostics ',

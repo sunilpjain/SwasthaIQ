@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { LabFlag, LabHistory, PatientReport } from '@swasthyaiq/shared';
@@ -107,7 +108,7 @@ export default function LabConfirmScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -216,7 +217,7 @@ export default function LabConfirmScreen() {
           </View>
         </>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -252,6 +253,11 @@ function Line({
             value={l.printedName}
             onChangeText={(t) => onEdit({ printedName: t })}
             editable={!l.rejected}
+            // Long names wrap onto more lines instead of scrolling sideways; Enter still closes.
+            multiline
+            scrollEnabled={false}
+            submitBehavior="blurAndSubmit"
+            returnKeyType="done"
             placeholder="Test name as printed"
             placeholderTextColor={colors.onSurfaceVariant}
             accessibilityLabel="Test name"
@@ -264,17 +270,18 @@ function Line({
       </View>
       {!l.rejected ? (
         <>
+          {/* The result gets the full width: results like "Positive, speckled pattern, 1:320" stay readable. */}
+          <Field
+            label="Result"
+            value={l.value}
+            onChange={(t) => onEdit({ value: t })}
+            flex={1}
+            strong
+            color={tone === 'abnormal' ? colors.error : undefined}
+          />
           <View style={styles.inputs}>
-            <Field
-              label="Result"
-              value={l.value}
-              onChange={(t) => onEdit({ value: t })}
-              flex={1}
-              strong
-              color={tone === 'abnormal' ? colors.error : undefined}
-            />
             <Field label="Unit" value={l.unit} onChange={(t) => onEdit({ unit: t })} flex={1} />
-            <Field label="Range" value={l.refRange} onChange={(t) => onEdit({ refRange: t })} flex={1.2} />
+            <Field label="Range" value={l.refRange} onChange={(t) => onEdit({ refRange: t })} flex={1.6} />
           </View>
           <View style={styles.flags}>
             {(['H', 'L', null] as const).map((f) => (
@@ -361,6 +368,11 @@ function Field({
         placeholder={placeholder}
         placeholderTextColor={colors.onSurfaceVariant}
         accessibilityLabel={label}
+        // Wraps long text and grows with it; Enter closes the keyboard instead of adding a line.
+        multiline
+        scrollEnabled={false}
+        submitBehavior="blurAndSubmit"
+        returnKeyType="done"
       />
     </View>
   );
@@ -403,7 +415,7 @@ const styles = StyleSheet.create({
   rejected: { opacity: 0.7 },
   strike: { textDecorationLine: 'line-through' },
   lineTop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  name: { ...type.bodyStrong, color: colors.onSurface, minHeight: MIN_TAP, paddingVertical: 0 },
+  name: { ...type.bodyStrong, color: colors.onSurface, minHeight: MIN_TAP, paddingVertical: spacing.xs },
   code: { ...type.label, color: colors.onSurfaceVariant },
   inputs: { flexDirection: 'row', gap: spacing.sm },
   fieldLabel: { ...type.label, color: colors.onSurfaceVariant },
@@ -415,6 +427,8 @@ const styles = StyleSheet.create({
     borderColor: colors.outlineVariant,
     borderRadius: radius.sm,
     paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
+    textAlignVertical: 'center',
   },
   inputStrong: { ...type.bodyStrong },
   flags: { flexDirection: 'row', gap: spacing.sm },

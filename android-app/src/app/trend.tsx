@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { Trend, TrendOption } from '@swasthyaiq/shared';
 import { api } from '../auth/SessionProvider';
@@ -53,7 +54,7 @@ export default function TrendScreen() {
   const series = [...new Set(bars.map((b) => b.series))];
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -135,7 +136,7 @@ export default function TrendScreen() {
           </Card>
         ) : null}
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 }
 

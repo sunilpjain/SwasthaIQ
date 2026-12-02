@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { SummaryDocument } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
@@ -76,122 +77,124 @@ export default function PrintCopyScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior="height">
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => router.back()}
-          style={styles.back}
-          accessibilityRole="button"
-          accessibilityLabel="Back"
-        >
-          <Text style={styles.backText}>←</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title} accessibilityRole="header">
-            Edit print copy
-          </Text>
-          <Text style={styles.sub}>{doc ? `Version ${doc.version} · this printout only` : 'Loading…'}</Text>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="height">
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => router.back()}
+            style={styles.back}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+          >
+            <Text style={styles.backText}>←</Text>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.title} accessibilityRole="header">
+              Edit print copy
+            </Text>
+            <Text style={styles.sub}>{doc ? `Version ${doc.version} · this printout only` : 'Loading…'}</Text>
+          </View>
         </View>
-      </View>
-      {!edit || !doc ? (
-        <View style={styles.center}>
-          {failed ? (
-            <Pressable style={styles.outline} onPress={() => void start()} accessibilityRole="button">
-              <Text style={styles.outlineText}>Try again</Text>
-            </Pressable>
-          ) : (
-            <ActivityIndicator color={colors.primary} />
-          )}
-        </View>
-      ) : (
-        <>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <View style={styles.banner}>
-              <Text style={styles.bannerText}>
-                Reword or shorten anything so the patient can read it. The changes go on this printout only:
-                the consultation record is not changed. The PDF footer will say “print copy edited”.
-              </Text>
-            </View>
-            {doc.sections.map((s) =>
-              s.medicines ? (
-                <View key={s.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>{s.title}</Text>
-                  {s.medicines.map((m) => (
-                    <View key={m.id} style={styles.med}>
-                      <Text style={styles.medTitle}>{m.drug}</Text>
-                      <TextInput
-                        style={styles.input}
-                        multiline
-                        value={edit.medicines[m.id]?.instruction ?? ''}
-                        onChangeText={(v) =>
-                          setEdit({
-                            ...edit,
-                            medicines: {
-                              ...edit.medicines,
-                              [m.id]: { ...edit.medicines[m.id]!, instruction: v },
-                            },
-                          })
-                        }
-                        accessibilityLabel={`Instruction for ${m.drug}`}
-                      />
-                      {edit.medicines[m.id]?.local !== null ? (
+        {!edit || !doc ? (
+          <View style={styles.center}>
+            {failed ? (
+              <Pressable style={styles.outline} onPress={() => void start()} accessibilityRole="button">
+                <Text style={styles.outlineText}>Try again</Text>
+              </Pressable>
+            ) : (
+              <ActivityIndicator color={colors.primary} />
+            )}
+          </View>
+        ) : (
+          <>
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+              <View style={styles.banner}>
+                <Text style={styles.bannerText}>
+                  Reword or shorten anything so the patient can read it. The changes go on this printout only:
+                  the consultation record is not changed. The PDF footer will say “print copy edited”.
+                </Text>
+              </View>
+              {doc.sections.map((s) =>
+                s.medicines ? (
+                  <View key={s.id} style={styles.card}>
+                    <Text style={styles.cardTitle}>{s.title}</Text>
+                    {s.medicines.map((m) => (
+                      <View key={m.id} style={styles.med}>
+                        <Text style={styles.medTitle}>{m.drug}</Text>
                         <TextInput
                           style={styles.input}
                           multiline
-                          value={edit.medicines[m.id]?.local ?? ''}
+                          value={edit.medicines[m.id]?.instruction ?? ''}
                           onChangeText={(v) =>
                             setEdit({
                               ...edit,
                               medicines: {
                                 ...edit.medicines,
-                                [m.id]: { ...edit.medicines[m.id]!, local: v },
+                                [m.id]: { ...edit.medicines[m.id]!, instruction: v },
                               },
                             })
                           }
-                          accessibilityLabel={`Local-language line for ${m.drug}`}
+                          accessibilityLabel={`Instruction for ${m.drug}`}
                         />
-                      ) : null}
-                    </View>
-                  ))}
-                </View>
-              ) : (
-                <View key={s.id} style={styles.card}>
-                  <Text style={styles.cardTitle}>{s.title}</Text>
-                  <TextInput
-                    style={styles.input}
-                    multiline
-                    value={edit.sections[s.id] ?? ''}
-                    onChangeText={(v) => setEdit({ ...edit, sections: { ...edit.sections, [s.id]: v } })}
-                    accessibilityLabel={s.title}
-                  />
-                </View>
-              ),
-            )}
-          </ScrollView>
-          <View style={styles.actions}>
-            <Pressable
-              style={[styles.outline, { flex: 1 }]}
-              onPress={() => setEdit(toEditable(doc))}
-              accessibilityRole="button"
-            >
-              <Text style={styles.outlineText}>Undo changes</Text>
-            </Pressable>
-            <Pressable
-              style={[styles.primary, { flex: 1.3 }, making && { opacity: 0.6 }]}
-              onPress={() => void make()}
-              disabled={making}
-              accessibilityRole="button"
-            >
-              {making ? (
-                <ActivityIndicator color={colors.onPrimary} />
-              ) : (
-                <Text style={styles.primaryText}>Make print copy</Text>
+                        {edit.medicines[m.id]?.local !== null ? (
+                          <TextInput
+                            style={styles.input}
+                            multiline
+                            value={edit.medicines[m.id]?.local ?? ''}
+                            onChangeText={(v) =>
+                              setEdit({
+                                ...edit,
+                                medicines: {
+                                  ...edit.medicines,
+                                  [m.id]: { ...edit.medicines[m.id]!, local: v },
+                                },
+                              })
+                            }
+                            accessibilityLabel={`Local-language line for ${m.drug}`}
+                          />
+                        ) : null}
+                      </View>
+                    ))}
+                  </View>
+                ) : (
+                  <View key={s.id} style={styles.card}>
+                    <Text style={styles.cardTitle}>{s.title}</Text>
+                    <TextInput
+                      style={styles.input}
+                      multiline
+                      value={edit.sections[s.id] ?? ''}
+                      onChangeText={(v) => setEdit({ ...edit, sections: { ...edit.sections, [s.id]: v } })}
+                      accessibilityLabel={s.title}
+                    />
+                  </View>
+                ),
               )}
-            </Pressable>
-          </View>
-        </>
-      )}
-    </KeyboardAvoidingView>
+            </ScrollView>
+            <View style={styles.actions}>
+              <Pressable
+                style={[styles.outline, { flex: 1 }]}
+                onPress={() => setEdit(toEditable(doc))}
+                accessibilityRole="button"
+              >
+                <Text style={styles.outlineText}>Undo changes</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.primary, { flex: 1.3 }, making && { opacity: 0.6 }]}
+                onPress={() => void make()}
+                disabled={making}
+                accessibilityRole="button"
+              >
+                {making ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Text style={styles.primaryText}>Make print copy</Text>
+                )}
+              </Pressable>
+            </View>
+          </>
+        )}
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

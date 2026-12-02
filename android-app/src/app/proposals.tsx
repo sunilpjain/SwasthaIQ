@@ -11,6 +11,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
@@ -99,7 +100,7 @@ export default function ProposalsScreen() {
   const source = items[0]?.source;
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
       <View style={styles.header}>
         <Pressable
           onPress={() => router.back()}
@@ -277,7 +278,7 @@ export default function ProposalsScreen() {
           </ScrollView>
         </>
       )}
-    </View>
+    </SafeAreaView>
   );
 }
 

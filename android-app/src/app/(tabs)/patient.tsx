@@ -223,9 +223,9 @@ export default function PatientScreen() {
                       router.push({ pathname: '/summary', params: { visitId: d.lastVisit!.id } })
                     }
                     accessibilityRole="button"
-                    accessibilityLabel="Open the last visit's A4 summary"
+                    accessibilityLabel="Open the last visit's prescription"
                   >
-                    <Text style={styles.outlineText}>A4 summary</Text>
+                    <Text style={styles.outlineText}>Prescription</Text>
                   </Pressable>
                 ) : null}
                 {d.lastVisit && canEdit(d.lastVisit, myId) ? (
@@ -371,9 +371,9 @@ export default function PatientScreen() {
                       router.push({ pathname: '/summary', params: { visitId: v.id } });
                     }}
                     accessibilityRole="button"
-                    accessibilityLabel={`Open the A4 summary of ${shortDate(v.visitDate, true)}`}
+                    accessibilityLabel={`Open the prescription of ${shortDate(v.visitDate, true)}`}
                   >
-                    <Text style={styles.outlineText}>A4 summary</Text>
+                    <Text style={styles.outlineText}>Prescription</Text>
                   </Pressable>
                 ) : null}
                 {canEdit(v, myId) ? (
