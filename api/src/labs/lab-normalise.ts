@@ -1,6 +1,9 @@
 import {
+  flagFromRange,
   isPositiveResult,
   parseLabNumber,
+  parseValueRange,
+  splitValueUnit,
   parseRefRange,
   readPrintedFlag,
   labTestByCode,
@@ -89,7 +92,20 @@ export function codeFor(printedName: string, section: string | null): string {
       code = outer !== OTHER_LAB_CODE ? outer : matchLabTestName(m[2] ?? '');
     }
   }
-  if (section && /urine/i.test(section) && code === 'ALB') return 'U_PROTEIN';
+  // Urine reports reuse blood-test words; the heading path says which (2 Dec feedback: "Glucose",
+  // "Protein/Albumin" under "ROUTINE URINE ANALYSIS – CHEMICAL EXAMINATION").
+  if (section && /urine/i.test(section)) {
+    const n = printedName
+      .toLowerCase()
+      .replace(/[^a-z]+/g, ' ')
+      .trim();
+    if (code === 'ALB' || n === 'protein' || n === 'albumin' || n === 'protein albumin') return 'U_PROTEIN';
+    if (n === 'glucose' || n === 'sugar') return 'U_GLUCOSE';
+    if (n === 'wbc' || n === 'wbc pus cells' || n === 'pus cells') return 'U_PUS';
+    // Any other blood-test name here is a urine finding ("Red Blood Cells" is not the blood RBC
+    // count): kept as written, so it never joins a blood-test trend.
+    if (code !== OTHER_LAB_CODE && labTestByCode(code)?.panel !== 'Urine routine') return OTHER_LAB_CODE;
+  }
   return code;
 }
 
@@ -165,8 +181,11 @@ export function normaliseRow(row: RawLabRow): ExtractedLabValue {
   const section = clean(row.section);
   const asPrinted = clean(row.test) ?? '';
   const printedName = section && isGenericName(asPrinted) ? `${section} – ${asPrinted}` : asPrinted;
-  const value = clean(row.value) ?? '';
-  const unit = clean(row.unit);
+  // A unit printed inside the value ("1-2 /hpf", "30.0 ml") goes to the unit when none was read.
+  const read = clean(row.value) ?? '';
+  const split = clean(row.unit) ? { value: read, unit: null } : splitValueUnit(read);
+  const value = split.value;
+  const unit = clean(row.unit) ?? split.unit;
   const refRange = clean(row.ref_range);
   let code = codeFor(printedName, section);
   // "Result" under a section that is itself one known test (e.g. "GLYCATED HAEMOGLOBIN") is that test.
@@ -205,8 +224,13 @@ export function normaliseRow(row: RawLabRow): ExtractedLabValue {
     abnormal = flag !== null || printed === 'mark';
     if (test && !test.qualitative && test.unit && !refRange) checks.push('range_missing');
   } else {
-    // Words, "2-4", "++": no H/L; positive results and printed H/L/* still count as abnormal.
+    // Words, "2-4", "++": positive results and printed H/L/* count as abnormal; a count printed as
+    // a range ("8-10" pus cells against "0-5") is compared with the reference range.
     if (printed === 'H' || printed === 'L') flag = printed;
+    else if (parseValueRange(value)) {
+      flag = flagFromRange(value, refRange);
+      if (flag) checks.push('flag_from_range');
+    }
     abnormal = flag !== null || printed === 'mark' || isPositiveResult(value);
     const rangeLike = /^\d+(?:\.\d+)?\s*-\s*\d+(?:\.\d+)?$/.test(value);
     if (test && !test.qualitative && !rangeLike) checks.push('value_not_numeric');
@@ -233,11 +257,17 @@ export function normaliseRow(row: RawLabRow): ExtractedLabValue {
   };
 }
 
-/** The whole report. Rows without a test name or value are dropped. */
+/** A test still being processed ("Urine Culture: In-Progress"): a status, not a result. */
+const PENDING =
+  /^(in[\s-]?progress|pending|awaited|to follow|under process(ing)?|processing|report awaited)$/i;
+
+/** The whole report. Rows without a test name or value, and pending tests, are dropped. */
 export function normaliseLabRead(raw: RawLabRead): ExtractedLabReport {
   return {
     labName: clean(raw.lab_name),
     reportDate: isDate(raw.report_date) ? raw.report_date : null,
-    values: raw.rows.filter((r) => clean(r.test) && clean(r.value)).map(normaliseRow),
+    values: raw.rows
+      .filter((r) => clean(r.test) && clean(r.value) && !PENDING.test(clean(r.value) ?? ''))
+      .map(normaliseRow),
   };
 }
