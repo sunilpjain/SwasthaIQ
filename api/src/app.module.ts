@@ -12,6 +12,9 @@ import { ClinicController, MeController } from './clinic/clinic.controller';
 import { ClinicService } from './clinic/clinic.service';
 import { QueueResetScheduler } from './clinic/queue-reset.scheduler';
 import { DB, type Db } from './db/database';
+import { DictationService } from './dictation/dictation.service';
+import { DictationsController } from './dictation/dictations.controller';
+import { SPEECH_ENGINE, UnavailableSpeechEngine, type SpeechEngine } from './dictation/speech-engine';
 import { HealthController } from './health/health.controller';
 import { RealtimeGateway } from './realtime/realtime.gateway';
 import { APP_VERSION } from './tokens';
@@ -50,6 +53,8 @@ export interface AppDeps {
   jobs?: JobQueue;
   /** Lab report reader (DIG-66). Defaults to unavailable (local runs and tests). */
   labReader?: LabReader;
+  /** Speech-to-text for dictation (DIG-57). Defaults to unavailable (local runs and tests). */
+  speech?: SpeechEngine;
 }
 
 /**
@@ -76,6 +81,7 @@ export class AppModule {
         AdminController,
         ReportsController,
         ProposalsController,
+        DictationsController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -86,6 +92,8 @@ export class AppModule {
         { provide: JOBS, useValue: deps.jobs ?? new InlineJobQueue() },
         { provide: STATUS_TTL, useValue: deps.statusTtlMs ?? STATUS_TTL_MS },
         { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
+        { provide: SPEECH_ENGINE, useValue: deps.speech ?? new UnavailableSpeechEngine() },
+        DictationService,
         LabExtractionService,
         ReportsService,
         ProposalsService,

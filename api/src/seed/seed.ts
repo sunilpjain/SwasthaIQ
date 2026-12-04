@@ -311,6 +311,8 @@ export async function clearTestVisits(db: Db): Promise<number> {
     await trx.deleteFrom('attachments').where('kind', 'in', ['lab_report', 'narrative_report']).execute();
     // The seed writes no amendments, so any amendment (even on a seed visit) was made in testing.
     await trx.deleteFrom('visit_amendments').execute();
+    // DIG-57: the seed has no dictations, so any dictation (even on a seed visit) was made in testing.
+    await trx.deleteFrom('dictations').execute();
     const res = await trx.deleteFrom('visits').where('is_seed', '=', false).executeTakeFirst();
     return Number(res.numDeletedRows);
   });

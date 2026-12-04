@@ -44,9 +44,10 @@ const config: ExpoConfig = {
     ['expo-local-authentication', { faceIDPermission: false }],
     ['expo-build-properties', { android: { minSdkVersion: 29 } }], // Android 10+
     // DIG-65: photos come from Android's photo picker, which needs no permission; the camera is the
-    // ML Kit document scanner, which runs in Google Play services. So the picker adds neither the
-    // camera nor the microphone permission. Dictation (Sprint 4) must lift the microphone block.
-    ['expo-image-picker', { cameraPermission: false, microphonePermission: false }],
+    // ML Kit document scanner, which runs in Google Play services. So the picker adds no camera
+    // permission. DIG-56: the microphone is no longer blocked (microphonePermission: false would
+    // put RECORD_AUDIO in blockedPermissions and strip it); dictation records with it.
+    ['expo-image-picker', { cameraPermission: false }],
   ],
   experiments: { typedRoutes: true },
   /**

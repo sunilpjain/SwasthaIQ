@@ -9,6 +9,7 @@ import type {
   QueueResetResult,
   PatientDetail,
   PatientReport,
+  Dictation,
   FieldProposal,
   ProposalDecisionsInput,
   LabConfirmInput,
@@ -184,6 +185,10 @@ export class ApiClient {
     );
   }
 
+  /** DIG-56/57: the visit's dictations with their transcripts (the live stream is on /ws). */
+  dictations(visitId: string): Promise<Dictation[]> {
+    return this.request('GET', `/visits/${encodeURIComponent(visitId)}/dictations`);
+  }
   /** DIG-55: dictated or scanned values waiting for the doctor on this visit. */
   proposals(visitId: string): Promise<FieldProposal[]> {
     return this.request('GET', `/visits/${encodeURIComponent(visitId)}/proposals`);

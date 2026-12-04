@@ -16,3 +16,11 @@ export function tokenCostInr(model: string, inputTokens: number, outputTokens: n
   const usd = (p.input * inputTokens + p.output * outputTokens) / 1e6;
   return Math.round(usd * USD_TO_INR * 100) / 100;
 }
+
+/** Sarvam streaming speech-to-text, pay-as-you-go list price (excluding GST), DIG-25. */
+export const SARVAM_STT_INR_PER_MIN = 0.49;
+
+/** Rupees for seconds of streamed audio, rounded to paise. */
+export function sttCostInr(seconds: number): number {
+  return Math.round((seconds / 60) * SARVAM_STT_INR_PER_MIN * 100) / 100;
+}

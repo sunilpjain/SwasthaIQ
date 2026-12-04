@@ -1,0 +1,6 @@
+{
+  "name": "pcm-recorder",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DIG-56: 16 kHz mono PCM microphone capture in 100 ms chunks (local Expo module, Android only)"
+}

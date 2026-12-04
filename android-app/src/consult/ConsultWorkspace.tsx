@@ -46,6 +46,8 @@ import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
+import DictationPanel from '../dictation/DictationPanel';
+import { appendTranscript } from '@swasthyaiq/shared';
 import StartFrom from './StartFrom';
 import { markConsultStart, markRxStart, sinceConsultStart, sinceRxStart, track } from '../usage/usage';
 import { doctorLabel } from '../patient/summary-view';
@@ -157,6 +159,9 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   const [savedVersion, setSavedVersion] = useState(1);
   const [reason, setReason] = useState('');
   const [needReason, setNeedReason] = useState(false);
+  // DIG-56: the Dictate button bumps this; the panel says when a dictation is going.
+  const [dictateRequest, setDictateRequest] = useState(0);
+  const [dictating, setDictating] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
   const amendmentId = useRef<string | null>(null);
   // Re-run the Rx checks once the medicine catalogue has loaded (DIG-71).
@@ -591,13 +596,31 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
               ) : part === 'history' ? (
                 <>
                   <View style={styles.modes}>
-                    <ModeButton label="Dictate" disabled />
+                    <ModeButton
+                      label="Dictate"
+                      selected={dictating}
+                      // DIG-56: into a draft only (an edit of a signed visit is saved as an amendment).
+                      disabled={readOnly || !!editing}
+                      onPress={() => setDictateRequest((n) => n + 1)}
+                    />
                     <ModeButton label="Scan" disabled />
-                    <ModeButton label="Type" selected />
+                    <ModeButton label="Type" selected={!dictating} />
                   </View>
                   <Text style={styles.caption}>
-                    {saveStatusLine(state, istTime)} · Dictate and Scan arrive in Sprint 4
+                    {saveStatusLine(state, istTime)} · Scan arrives in Sprint 4
                   </Text>
+                  {!readOnly && !editing ? (
+                    <DictationPanel
+                      visitId={state.visitId}
+                      startRequest={dictateRequest}
+                      fieldLabel={eye ? 'Main complaints & history' : 'Complaint & history'}
+                      onAdd={(text) =>
+                        d.setField(FIELD.complaint, appendTranscript(d.value(FIELD.complaint), text))
+                      }
+                      beforeStart={() => d.flush()}
+                      onActiveChange={setDictating}
+                    />
+                  ) : null}
                   {!readOnly ? (
                     <StartFrom
                       d={d}
@@ -951,19 +974,23 @@ function ModeButton({
   label,
   selected,
   disabled,
+  onPress,
 }: {
   label: string;
   selected?: boolean;
   disabled?: boolean;
+  onPress?: () => void;
 }) {
   return (
-    <View
+    <Pressable
       style={[styles.mode, selected && styles.modeSelected, disabled && { opacity: 0.5 }]}
+      onPress={onPress}
+      disabled={disabled || !onPress}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
     >
       <Text style={[styles.modeText, selected && { color: colors.onPrimary }]}>{label}</Text>
-    </View>
+    </Pressable>
   );
 }
 
