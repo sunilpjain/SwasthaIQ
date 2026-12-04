@@ -188,6 +188,45 @@ describe('DraftStore', () => {
     expect(t.store.state).toMatchObject({ status: 'saved', unsaved: 0 });
   });
 
+  it('creates the visit on the server before dictation, even with nothing typed (DIG-56)', async () => {
+    const t = setup();
+    expect(await t.store.ensureSaved()).toBe(true);
+    expect(t.calls).toEqual([{ id: 'v1', input: { patientId: 'p1' } }]);
+    expect(t.store.state.status).toBe('saved');
+    // Already there: no second save.
+    expect(await t.store.ensureSaved()).toBe(true);
+    expect(t.calls).toHaveLength(1);
+  });
+
+  it('saves waiting edits once when making sure the visit exists (DIG-56)', async () => {
+    const t = setup();
+    t.store.setField('vitals.pulse', '82');
+    expect(await t.store.ensureSaved()).toBe(true);
+    expect(t.calls).toHaveLength(1);
+    expect(t.calls[0]!.input.fields?.[0]?.value).toBe('82');
+  });
+
+  it('reports a failed visit save, without a retry loop when nothing is typed (DIG-56)', async () => {
+    const t = setup();
+    t.api.saveDraft.mockRejectedValueOnce(new ApiError(0, 'network', 'offline'));
+    expect(await t.store.ensureSaved()).toBe(false);
+    expect(t.timers.pending).toBe(0);
+    expect(await t.store.ensureSaved()).toBe(true);
+    expect(t.api.saveDraft).toHaveBeenCalledTimes(2);
+  });
+
+  it('needs no save for a visit opened from the server (DIG-56)', async () => {
+    const t = setup({
+      fields: [],
+      investigations: [],
+      diagnoses: [],
+      rxLines: [],
+      followUp: null,
+    } as unknown as VisitDetail);
+    expect(await t.store.ensureSaved()).toBe(true);
+    expect(t.calls).toHaveLength(0);
+  });
+
   it('retries other errors too, and stops for good once the visit is signed', async () => {
     const t = setup();
     t.api.saveDraft.mockRejectedValueOnce(new ApiError(500, 'http_500', 'boom'));

@@ -37,7 +37,7 @@ const VISIT = '11111111-1111-4111-8111-111111111111';
 const DICT = '22222222-2222-4222-8222-222222222222';
 const flush = () => new Promise<void>((r) => setImmediate(() => r()));
 
-function setup(o: { token?: string | null; micFails?: boolean } = {}) {
+function setup(o: { token?: string | null; micFails?: boolean; ensureVisit?: () => Promise<boolean> } = {}) {
   const sockets: FakeSocket[] = [];
   const timers: (() => void)[] = [];
   const recorder = {
@@ -60,6 +60,7 @@ function setup(o: { token?: string | null; micFails?: boolean } = {}) {
       return ws;
     },
     recorder,
+    ...(o.ensureVisit ? { ensureVisit: o.ensureVisit } : {}),
     onActivity: activity,
     setTimeout: (fn) => {
       timers.push(fn);
@@ -254,5 +255,39 @@ describe('DictationSession (DIG-56)', () => {
     await started(t);
     for (let i = 0; i < 100; i++) t.s.onChunk('x', 0);
     expect(t.activity).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves the visit before connecting, and retries while that fails (DIG-56)', async () => {
+    const results = [false, true];
+    const ensureVisit = jest.fn(async () => results.shift() ?? true);
+    const t = setup({ ensureVisit });
+    await t.s.start();
+    await flush();
+    // The visit couldn't be saved (offline): no socket yet, recording goes on, a retry is waiting.
+    expect(t.sockets).toHaveLength(0);
+    expect(t.s.view).toMatchObject({ phase: 'recording', connection: 'offline' });
+    t.s.onChunk('AAAA', 0.2);
+    expect(t.timers).toHaveLength(1);
+
+    t.timers[0]!();
+    await flush();
+    expect(ensureVisit).toHaveBeenCalledTimes(2);
+    expect(t.sockets).toHaveLength(1);
+    t.last().ready();
+    expect(t.last().sent[0]).toEqual({ event: 'dictation.start', data: { visitId: VISIT } });
+    t.last().emit('dictation.started', { dictationId: DICT, segments: [], audioSeconds: 0 });
+    expect(t.last().events()).toEqual(['dictation.start', 'dictation.audio']);
+  });
+
+  it('opens one socket when connect is asked for twice while the visit saves (DIG-56)', async () => {
+    let release: (ok: boolean) => void = () => undefined;
+    const t = setup({ ensureVisit: () => new Promise<boolean>((r) => (release = r)) });
+    await t.s.start();
+    await t.s.pause();
+    await t.s.resume();
+    release(true);
+    await flush();
+    await flush();
+    expect(t.sockets).toHaveLength(1);
   });
 });

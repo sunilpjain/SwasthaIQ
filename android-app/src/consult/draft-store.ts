@@ -70,6 +70,8 @@ export class DraftStore {
   private timer: unknown = null;
   private saving: Promise<void> | null = null;
   private again = false;
+  /** The visit exists on the server: opened from there, or saved once from this phone. */
+  private onServer: boolean;
   /** DIG-97: editing a signed visit. Edits stay on the phone until saved as an amendment. */
   private readonly editing: boolean;
   private readonly original: Pick<
@@ -105,6 +107,7 @@ export class DraftStore {
       unsaved: 0,
     };
     this.editing = !!init.edit;
+    this.onServer = !!init.existing;
     const { fields: f, investigations, diagnoses, rxLines, followUp } = this.current;
     this.original = { fields: f, investigations, diagnoses, rxLines, followUp };
   }
@@ -228,6 +231,19 @@ export class DraftStore {
     return this.save();
   }
 
+  /**
+   * DIG-56: makes sure the visit exists on the server, saving an empty draft if nothing has been
+   * typed yet (dictation needs the visit before it can start). Resolves false when the save failed,
+   * e.g. offline; the caller retries.
+   */
+  async ensureSaved(): Promise<boolean> {
+    await this.flush();
+    if (this.onServer) return true;
+    if (this.saving) await this.saving;
+    if (this.onServer || this.current.status === 'signed') return true;
+    return this.send();
+  }
+
   dispose(): void {
     if (this.timer) this.timers.clear(this.timer);
     this.timer = null;
@@ -264,17 +280,20 @@ export class DraftStore {
     if (this.editing || this.pendingCount() === 0 || this.current.status === 'signed') {
       return Promise.resolve();
     }
-    this.saving = this.send().finally(() => {
-      this.saving = null;
-      if (this.again) {
-        this.again = false;
-        if (this.pendingCount() > 0) void this.save();
-      }
-    });
+    this.saving = this.send()
+      .then(() => undefined)
+      .finally(() => {
+        this.saving = null;
+        if (this.again) {
+          this.again = false;
+          if (this.pendingCount() > 0) void this.save();
+        }
+      });
     return this.saving;
   }
 
-  private async send(): Promise<void> {
+  /** True when the server took the save. */
+  private async send(): Promise<boolean> {
     // Snapshot what is being sent; edits made while the request is in flight stay dirty.
     const sent = [...this.dirtyFields].map((k) => [k, this.current.fields[k]!] as const);
     const investigationsAt = this.investigationsAt;
@@ -313,6 +332,7 @@ export class DraftStore {
     this.set({ status: 'saving', unsaved: this.pendingCount() });
     try {
       await this.api.saveDraft(this.current.visitId, input);
+      this.onServer = true;
       for (const [k, f] of sent) {
         if (this.current.fields[k]?.updatedAt === f.updatedAt) this.dirtyFields.delete(k);
       }
@@ -321,14 +341,17 @@ export class DraftStore {
       if (this.rxAt === rxAt) this.rxAt = null;
       if (followUpDirty && this.current.followUp === followUp) this.followUpDirty = false;
       this.set({ status: 'saved', lastSavedAt: this.now().toISOString(), unsaved: this.pendingCount() });
+      return true;
     } catch (e) {
       if (e instanceof ApiError && e.code === 'visit_signed') {
+        this.onServer = true;
         this.set({ status: 'signed', unsaved: this.pendingCount() });
-        return;
+        return true;
       }
       const offline = e instanceof ApiError && e.code === 'network';
       this.set({ status: offline ? 'offline' : 'error', unsaved: this.pendingCount() });
-      this.schedule(RETRY_MS);
+      if (this.pendingCount() > 0) this.schedule(RETRY_MS);
+      return false;
     }
   }
 
