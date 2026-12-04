@@ -617,7 +617,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       onAdd={(text) =>
                         d.setField(FIELD.complaint, appendTranscript(d.value(FIELD.complaint), text))
                       }
-                      beforeStart={() => d.flush()}
+                      ensureVisit={() => d.ensureSaved()}
                       onActiveChange={setDictating}
                     />
                   ) : null}

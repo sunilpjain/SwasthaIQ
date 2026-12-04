@@ -39,7 +39,7 @@ export default function DictationPanel({
   startRequest,
   fieldLabel,
   onAdd,
-  beforeStart,
+  ensureVisit,
   onActiveChange,
 }: {
   visitId: string;
@@ -48,8 +48,8 @@ export default function DictationPanel({
   /** e.g. "Complaint & history". */
   fieldLabel: string;
   onAdd: (text: string) => void;
-  /** Saves the draft, so the visit exists on the server. */
-  beforeStart: () => Promise<void>;
+  /** Saves the draft (an empty one if nothing is typed yet), so the visit exists on the server. */
+  ensureVisit: () => Promise<boolean>;
   onActiveChange?: (active: boolean) => void;
 }) {
   const [view, setView] = useState<DictationView | null>(null);
@@ -85,7 +85,6 @@ export default function DictationPanel({
       );
       return;
     }
-    await beforeStart().catch(() => undefined);
     sessionRef.current?.dispose();
     let s: DictationSession | null = null;
     const recorder = nativeRecorder({
@@ -97,6 +96,7 @@ export default function DictationPanel({
       getToken: () => appSession.getAccessToken(),
       openSocket,
       recorder,
+      ensureVisit,
       onActivity: () => appSession.touch(),
     });
     const unsubscribe = s.subscribe((v) => {
@@ -113,7 +113,7 @@ export default function DictationPanel({
     };
     setView(s.view);
     await s.start();
-  }, [active, beforeStart, load, visitId]);
+  }, [active, ensureVisit, load, visitId]);
 
   useEffect(() => {
     if (startRequest > handled.current) {

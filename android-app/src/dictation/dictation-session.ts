@@ -56,6 +56,11 @@ export interface DictationDeps {
   getToken: () => Promise<string | null>;
   openSocket: (url: string, token: string) => SocketLike;
   recorder: Recorder;
+  /**
+   * Makes sure the visit exists on the server before each connection (a consult with nothing typed
+   * yet has not been saved). False (e.g. offline) means try again later, like a dropped connection.
+   */
+  ensureVisit?: () => Promise<boolean>;
   /** Keeps the idle lock away while the doctor talks. */
   onActivity?: () => void;
   setTimeout?: (fn: () => void, ms: number) => unknown;
@@ -95,6 +100,8 @@ export class DictationSession {
   };
   private listeners = new Set<(v: DictationView) => void>();
   private socket: SocketLike | null = null;
+  /** Between connect() and the socket being created (saving the visit, fetching the token). */
+  private connecting = false;
   /** The server has answered "started" on this socket. */
   private ready = false;
   private buffer: string[] = [];
@@ -219,21 +226,49 @@ export class DictationSession {
   }
 
   private connect(): void {
-    if (this.disposed || this.socket) return;
+    if (this.disposed || this.socket || this.connecting) return;
+    this.connecting = true;
     this.set({ connection: 'connecting' });
-    void this.deps.getToken().then((token) => {
-      if (this.disposed || this.socket) return;
-      if (!token) {
-        this.fail('signed_out', 'You were signed out. Sign in again; the transcript so far is saved.');
-        return;
-      }
-      const ws = this.deps.openSocket(this.deps.wsUrl, token);
-      this.socket = ws;
-      this.ready = false;
-      ws.onmessage = (e) => this.onMessage(ws, e.data);
-      ws.onclose = (e) => this.onClose(ws, e.code);
-      ws.onerror = () => undefined; // onclose follows
+    void this.open().finally(() => {
+      this.connecting = false;
     });
+  }
+
+  private async open(): Promise<void> {
+    const visitSaved = this.deps.ensureVisit ? await this.deps.ensureVisit().catch(() => false) : true;
+    if (this.disposed || this.socket || this.ended()) return;
+    if (!visitSaved) {
+      this.retryLater();
+      return;
+    }
+    const token = await this.deps.getToken().catch(() => null);
+    if (this.disposed || this.socket || this.ended()) return;
+    if (!token) {
+      this.fail('signed_out', 'You were signed out. Sign in again; the transcript so far is saved.');
+      return;
+    }
+    const ws = this.deps.openSocket(this.deps.wsUrl, token);
+    this.socket = ws;
+    this.ready = false;
+    ws.onmessage = (e) => this.onMessage(ws, e.data);
+    ws.onclose = (e) => this.onClose(ws, e.code);
+    ws.onerror = () => undefined; // onclose follows
+  }
+
+  private ended(): boolean {
+    return this.v.phase === 'stopped' || this.v.phase === 'failed' || this.v.phase === 'idle';
+  }
+
+  /** Not connected: wait and try again (a paused dictation waits for Resume or Stop instead). */
+  private retryLater(): void {
+    this.set({ connection: 'offline' });
+    if (this.v.phase === 'paused' && !this.buffer.length) return;
+    const delay = BACKOFF_MS[Math.min(this.attempt, BACKOFF_MS.length - 1)] ?? 8000;
+    this.attempt += 1;
+    this.reconnectTimer = this.setT(() => {
+      this.reconnectTimer = null;
+      this.connect();
+    }, delay);
   }
 
   private onMessage(ws: SocketLike, raw: unknown): void {
@@ -311,7 +346,7 @@ export class DictationSession {
     if (ws !== this.socket) return;
     this.socket = null;
     this.ready = false;
-    if (this.disposed || this.v.phase === 'stopped' || this.v.phase === 'failed' || this.v.phase === 'idle') {
+    if (this.disposed || this.ended()) {
       this.set({ connection: 'offline' });
       return;
     }
@@ -323,15 +358,7 @@ export class DictationSession {
       this.fail('signed_out', 'You were signed out. Sign in again; the transcript so far is saved.');
       return;
     }
-    this.set({ connection: 'offline' });
-    // A paused dictation reconnects when the doctor resumes or stops.
-    if (this.v.phase === 'paused' && !this.buffer.length) return;
-    const delay = BACKOFF_MS[Math.min(this.attempt, BACKOFF_MS.length - 1)] ?? 8000;
-    this.attempt += 1;
-    this.reconnectTimer = this.setT(() => {
-      this.reconnectTimer = null;
-      this.connect();
-    }, delay);
+    this.retryLater();
   }
 
   private sendStart(): void {
