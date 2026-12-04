@@ -318,7 +318,7 @@ export class DictationRelay {
         throw new DictationError('invalid_input', 'audio must be base64 PCM');
       const pcm = Buffer.from(audio, 'base64');
       if (pcm.length > DICTATION_MAX_CHUNK_BYTES || pcm.length % 2 !== 0)
-        throw new DictationError('invalid_input', 'audio chunk must be whole samples, at most 1 s');
+        throw new DictationError('invalid_input', 'audio chunk must be whole samples, at most 0.5 s');
       if (a.savedSeconds + (a.runBytes + pcm.length) / BYTES_PER_SECOND > DICTATION_MAX_SECONDS) {
         const seconds = await this.svc.endRun(this.user, a, true);
         this.active = null;

@@ -91,6 +91,27 @@ describe('SarvamSpeechEngine (DIG-57)', () => {
     s.wss.close();
   });
 
+  it('keeps the session open on a non-fatal error (one chunk refused)', async () => {
+    const s = fakeSarvam((ws, _m, n) => {
+      if (n === 1) ws.send(JSON.stringify({ event: 'error', code: 'chunk_too_large', is_fatal: false }));
+      else ws.send(JSON.stringify({ event: 'transcript.final', text: 'still here.', language: 'en-IN' }));
+    });
+    const failed: string[] = [];
+    const finals: string[] = [];
+    const session = await new SarvamSpeechEngine('k', s.url()).open({
+      partial: () => undefined,
+      final: (t) => finals.push(t),
+      failed: (c) => failed.push(c),
+    });
+    session.send(Buffer.alloc(2));
+    session.send(Buffer.alloc(2));
+    await new Promise((r) => setTimeout(r, 100));
+    await session.finish();
+    s.wss.close();
+    expect(failed).toEqual([]);
+    expect(finals[0]).toBe('still here.');
+  });
+
   it('reports an unexpected close', async () => {
     const s = fakeSarvam((ws) => ws.close(1011));
     const failed: string[] = [];

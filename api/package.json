@@ -2,7 +2,7 @@
   "name": "api",
   "version": "0.1.0",
   "private": true,
-  "description": "SwasthyaIQ API \u2014 NestJS modular monolith (Arihant prototype)",
+  "description": "SwasthyaIQ API — NestJS modular monolith (Arihant prototype)",
   "main": "dist/main.js",
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -15,7 +15,8 @@
     "test": "jest",
     "test:ci": "jest --coverage --runInBand",
     "lab-reports": "tsx scripts/lab-reports/generate.ts",
-    "lab-benchmark": "tsx scripts/lab-reports/benchmark.ts"
+    "lab-benchmark": "tsx scripts/lab-reports/benchmark.ts",
+    "dictation-live": "ts-node --transpile-only scripts/dictation-live/run.ts"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "^1.1.2",
