@@ -1,0 +1,46 @@
+# DIG-56: compiles the app's own native module (android-app/modules) without an EAS build, so a
+# Kotlin mistake shows up on the pull request instead of using up an EAS build. Generates the
+# Android project with `expo prebuild` and compiles only the local module's Kotlin.
+name: android-native
+
+on:
+  pull_request:
+    paths:
+      - 'android-app/modules/**'
+      - 'android-app/app.config.ts'
+      - 'android-app/package.json'
+      - '.github/workflows/android-native.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: android-native-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compile-modules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: pnpm install --frozen-lockfile
+      - name: Generate the Android project
+        working-directory: android-app
+        env:
+          EXPO_PUBLIC_APP_ENV: dev
+        run: npx expo prebuild --platform android --no-install --clean
+      - name: List the local modules Gradle sees
+        working-directory: android-app/android
+        run: ./gradlew projects --no-daemon -q | grep -i -E "pcm|Project" || true
+      - name: Compile the PCM recorder module (Kotlin)
+        working-directory: android-app/android
+        run: ./gradlew :pcm-recorder:compileReleaseKotlin --no-daemon --stacktrace

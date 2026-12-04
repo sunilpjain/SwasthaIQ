@@ -31,6 +31,8 @@ interface SarvamMessage {
   text?: unknown;
   language?: unknown;
   code?: unknown;
+  /** Errors: false for ones the session survives (chunk_too_large, invalid_config). */
+  is_fatal?: unknown;
 }
 
 const lang = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
@@ -65,9 +67,11 @@ export class SarvamSpeechEngine implements SpeechEngine {
       }
       if (m.event === 'transcript.partial') cb.partial(String(m.text ?? '').trim(), lang(m.language));
       else if (m.event === 'transcript.final') cb.final(String(m.text ?? '').trim(), lang(m.language));
-      else if (m.event === 'error')
-        close(`engine_${typeof m.code === 'string' ? m.code : 'error'}`.slice(0, 40));
-      else if (m.event === 'session.end') close(null);
+      else if (m.event === 'error') {
+        // A non-fatal error (e.g. one chunk refused) leaves the session open.
+        if (m.is_fatal !== false)
+          close(`engine_${typeof m.code === 'string' ? m.code : 'error'}`.slice(0, 40));
+      } else if (m.event === 'session.end') close(null);
     });
 
     return new Promise<SpeechSession>((resolve, reject) => {

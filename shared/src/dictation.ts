@@ -9,8 +9,11 @@
 export const DICTATION_SAMPLE_RATE = 16000;
 /** The phone sends one chunk every 100 ms (3,200 bytes of PCM). */
 export const DICTATION_CHUNK_MS = 100;
-/** Largest chunk the server accepts: 1 s of audio (catching up after a reconnect sends 100 ms chunks too). */
-export const DICTATION_MAX_CHUNK_BYTES = DICTATION_SAMPLE_RATE * 2;
+/**
+ * Largest chunk the server accepts: 0.5 s of audio. Sarvam's fast stream refuses bigger frames
+ * (chunk_too_large) and drops them. Catching up after a reconnect sends 100 ms chunks too.
+ */
+export const DICTATION_MAX_CHUNK_BYTES = DICTATION_SAMPLE_RATE;
 /** Longest dictation, all pauses and reconnects together. */
 export const DICTATION_MAX_SECONDS = 20 * 60;
 

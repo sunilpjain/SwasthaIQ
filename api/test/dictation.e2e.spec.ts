@@ -251,7 +251,7 @@ describe('Dictation relay (DIG-56/57)', () => {
     await c.next('dictation.started');
     c.send('dictation.audio', { audio: '***' });
     expect((await c.next('dictation.error')).data).toMatchObject({ code: 'invalid_input' });
-    c.audio(1, 32002); // over 1 s
+    c.audio(1, 16002); // over 0.5 s
     expect((await c.next('dictation.error')).data).toMatchObject({ code: 'invalid_input' });
     c.send('dictation.stop');
     await c.next('dictation.stopped');
