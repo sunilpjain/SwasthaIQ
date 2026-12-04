@@ -71,7 +71,8 @@ export async function loadConfig(
   }
   if (env.APP_SECRET_ARN) {
     const s = JSON.parse(await fetchSecret(env.APP_SECRET_ARN, region)) as AppSecret;
-    sarvamApiKey = s.sarvamApiKey ?? sarvamApiKey;
+    // The secret is created with a placeholder (infra data stack); treat it as not set.
+    if (s.sarvamApiKey && s.sarvamApiKey !== 'SET-ME') sarvamApiKey = s.sarvamApiKey;
   }
   if (!databaseUrl) throw new Error('missing DATABASE_URL or DB_SECRET_ARN');
 

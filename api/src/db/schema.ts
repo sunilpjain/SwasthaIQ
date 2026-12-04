@@ -283,6 +283,25 @@ export interface FieldProposalsTable {
   created_at: Timestamp;
 }
 
+export interface DictationsTable {
+  id: Generated<string>;
+  visit_id: string;
+  doctor_id: string;
+  engine: string;
+  status: ColumnType<'open' | 'stopped', 'open' | 'stopped' | undefined, 'open' | 'stopped'>;
+  audio_seconds: ColumnType<string, number | string | undefined, number | string>;
+  created_at: Timestamp;
+  stopped_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+}
+
+export interface DictationSegmentsTable {
+  dictation_id: string;
+  seq: number;
+  text: string;
+  language: string | null;
+  created_at: Timestamp;
+}
+
 export interface AuditLogTable {
   id: Generated<string>;
   user_id: string | null;
@@ -327,6 +346,8 @@ export interface Database {
   attachments: AttachmentsTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
+  dictations: DictationsTable;
+  dictation_segments: DictationSegmentsTable;
   lab_values: LabValuesTable;
   audit_log: AuditLogTable;
   usage_events: UsageEventsTable;

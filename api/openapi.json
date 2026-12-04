@@ -787,6 +787,25 @@
           "visits"
         ]
       }
+    },
+    "/visits/{id}/dictations": {
+      "get": {
+        "operationId": "DictationsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
     }
   },
   "info": {

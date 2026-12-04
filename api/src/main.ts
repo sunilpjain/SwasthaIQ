@@ -7,6 +7,8 @@ import { createDb } from './db/database';
 import { migrate } from './db/migrate';
 import { MemoryFileStore, S3FileStore } from './files/file-store';
 import { InlineJobQueue, SqsJobQueue } from './jobs/job-queue';
+import { SarvamSpeechEngine } from './dictation/sarvam-engine';
+import { UnavailableSpeechEngine } from './dictation/speech-engine';
 import { BedrockLabReader, UnavailableLabReader } from './labs/lab-reader';
 import { logger } from './logging/logger';
 
@@ -33,6 +35,8 @@ async function main(): Promise<void> {
     jobs: config.jobsQueueUrl ? new SqsJobQueue(config.jobsQueueUrl, config.awsRegion) : new InlineJobQueue(),
     // On AWS (a files bucket is set) lab reports are read by Bedrock; locally, reading is off.
     labReader: config.filesBucket ? new BedrockLabReader(config.awsRegion) : new UnavailableLabReader(),
+    // DIG-57: dictation relays to Sarvam when its key is set (Secrets Manager); otherwise it is off.
+    speech: config.sarvamApiKey ? new SarvamSpeechEngine(config.sarvamApiKey) : new UnavailableSpeechEngine(),
   });
   await app.listen(config.port, '0.0.0.0');
   logger.info({ port: config.port, env: config.env, version: config.version }, 'api listening');

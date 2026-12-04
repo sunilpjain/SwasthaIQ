@@ -1,4 +1,5 @@
 import type { LabReader } from '../src/labs/lab-reader';
+import type { SpeechEngine } from '../src/dictation/speech-engine';
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type KeyLike } from 'jose';
@@ -96,7 +97,10 @@ export interface TestApp {
   tokenFor: (username: string, extra?: Partial<TokenOpts>) => Promise<string>;
 }
 
-export async function startApp(statusTtlMs = 0, o: { labReader?: LabReader } = {}): Promise<TestApp> {
+export async function startApp(
+  statusTtlMs = 0,
+  o: { labReader?: LabReader; speech?: SpeechEngine } = {},
+): Promise<TestApp> {
   const db = await freshDb();
   const keys = await makeKeys();
   const cognito = new FakeCognitoAdmin();
@@ -111,6 +115,7 @@ export async function startApp(statusTtlMs = 0, o: { labReader?: LabReader } = {
     files,
     jobs,
     labReader: o.labReader,
+    speech: o.speech,
   });
   await app.init();
   return {
