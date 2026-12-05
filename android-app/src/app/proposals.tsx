@@ -79,8 +79,14 @@ export default function ProposalsScreen() {
     setBusy(true);
     try {
       const res = await api.decideProposals(visitId, { decisions });
-      const decided = items.filter((p) => decisions.some((d) => d.id === p.id)).map(proposalKey);
-      if (patientId) getDraft(patientId)?.absorb(res.visit, decided);
+      const decided = items.filter((p) => decisions.some((d) => d.id === p.id));
+      const draft = patientId ? getDraft(patientId) : undefined;
+      draft?.absorb(res.visit, decided.filter((p) => p.kind === 'field').map(proposalKey));
+      // DIG-59: accepted medicines, tests, diagnoses and follow-up were added on the server.
+      const lists = new Set(
+        decided.flatMap((p) => (p.kind !== 'field' && accepted(decisions, p.id) ? [p.kind] : [])),
+      );
+      if (lists.size) draft?.absorbLists(res.visit, lists);
       setItems(res.proposals);
       setEditing(null);
       if (!res.proposals.length) router.back();
@@ -194,6 +200,7 @@ export default function ProposalsScreen() {
               const low = isLowConfidence(p);
               const replaces = replacesCurrent(p);
               const isEditing = editing?.id === p.id;
+              const isField = p.kind === 'field';
               return (
                 <View key={p.id} style={[styles.card, low && styles.cardLow]}>
                   <View style={styles.cardTop}>
@@ -223,6 +230,7 @@ export default function ProposalsScreen() {
                   ) : (
                     <Text style={styles.value}>{p.value}</Text>
                   )}
+                  {p.kind !== 'field' ? <Text style={styles.altLabel}>{LIST_HINT[p.kind]}</Text> : null}
                   {low && p.alternatives.length && !isEditing ? (
                     <View style={styles.alts}>
                       <Text style={styles.altLabel}>Or:</Text>
@@ -258,11 +266,13 @@ export default function ProposalsScreen() {
                           onPress={() => void send([{ id: p.id, action: 'reject' }])}
                           disabled={busy}
                         />
-                        <Action
-                          label="Edit"
-                          onPress={() => setEditing({ id: p.id, text: p.value })}
-                          disabled={busy}
-                        />
+                        {isField ? (
+                          <Action
+                            label="Edit"
+                            onPress={() => setEditing({ id: p.id, text: p.value })}
+                            disabled={busy}
+                          />
+                        ) : null}
                         <Action
                           label="Accept"
                           primary
@@ -280,6 +290,18 @@ export default function ProposalsScreen() {
       )}
     </SafeAreaView>
   );
+}
+
+/** DIG-59: list proposals are accepted as proposed; the doctor changes them on the note. */
+const LIST_HINT: Record<Exclude<FieldProposal['kind'], 'field'>, string> = {
+  rx_line: 'Accept adds it to Orders & Rx, where you can change the dose, timing or eye.',
+  investigation: 'Accept adds it to the tests ordered.',
+  diagnosis: 'Accept adds it to the diagnoses, where you can change the code or tags.',
+  follow_up: 'Accept sets the follow-up date.',
+};
+
+function accepted(decisions: ProposalDecision[], id: string): boolean {
+  return decisions.some((d) => d.id === id && d.action === 'accept');
 }
 
 function Action({

@@ -47,6 +47,9 @@ export interface DraftState {
   unsaved: number;
 }
 
+/** The list parts a dictated proposal can add to (DIG-59). */
+export type ListKind = 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
+
 type DraftApi = { saveDraft(visitId: string, input: VisitDraftInput): Promise<VisitDetail> };
 
 interface Timers {
@@ -215,6 +218,32 @@ export class DraftStore {
       this.dirtyFields.delete(k);
     }
     this.set({ fields, unsaved: this.pendingCount() });
+  }
+
+  /**
+   * DIG-59: accepted dictated medicines, tests, diagnoses or a follow-up were added on the server.
+   * Take those lists as the server now has them; a local change to the same list waiting to save
+   * is dropped, since the decision came after it.
+   */
+  absorbLists(visit: VisitDetail, kinds: ReadonlySet<ListKind>): void {
+    const patch: Partial<DraftState> = {};
+    if (kinds.has('diagnosis')) {
+      patch.diagnoses = visit.diagnoses;
+      this.diagnosesAt = null;
+    }
+    if (kinds.has('investigation')) {
+      patch.investigations = visit.investigations;
+      this.investigationsAt = null;
+    }
+    if (kinds.has('rx_line')) {
+      patch.rxLines = visit.rxLines.map(({ medicineBrand: _brand, ...l }) => l);
+      this.rxAt = null;
+    }
+    if (kinds.has('follow_up')) {
+      patch.followUp = visit.followUp;
+      this.followUpDirty = false;
+    }
+    this.set({ ...patch, unsaved: this.pendingCount() });
   }
 
   /** After a successful sign: read-only from now on, nothing more is saved. */

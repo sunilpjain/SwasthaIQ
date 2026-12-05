@@ -1,4 +1,5 @@
 import type { LabReader } from '../src/labs/lab-reader';
+import type { NoteStructurer } from '../src/dictation/note-structurer';
 import type { SpeechEngine } from '../src/dictation/speech-engine';
 import 'reflect-metadata';
 import type { INestApplication } from '@nestjs/common';
@@ -99,7 +100,7 @@ export interface TestApp {
 
 export async function startApp(
   statusTtlMs = 0,
-  o: { labReader?: LabReader; speech?: SpeechEngine } = {},
+  o: { labReader?: LabReader; speech?: SpeechEngine; structurer?: NoteStructurer } = {},
 ): Promise<TestApp> {
   const db = await freshDb();
   const keys = await makeKeys();
@@ -116,6 +117,7 @@ export async function startApp(
     jobs,
     labReader: o.labReader,
     speech: o.speech,
+    structurer: o.structurer,
   });
   await app.init();
   return {

@@ -13,6 +13,8 @@ import { ClinicService } from './clinic/clinic.service';
 import { QueueResetScheduler } from './clinic/queue-reset.scheduler';
 import { DB, type Db } from './db/database';
 import { DictationService } from './dictation/dictation.service';
+import { NOTE_STRUCTURER, UnavailableNoteStructurer, type NoteStructurer } from './dictation/note-structurer';
+import { DictationStructuringService } from './dictation/structuring.service';
 import { DictationsController } from './dictation/dictations.controller';
 import { SPEECH_ENGINE, UnavailableSpeechEngine, type SpeechEngine } from './dictation/speech-engine';
 import { HealthController } from './health/health.controller';
@@ -55,6 +57,8 @@ export interface AppDeps {
   labReader?: LabReader;
   /** Speech-to-text for dictation (DIG-57). Defaults to unavailable (local runs and tests). */
   speech?: SpeechEngine;
+  /** DIG-59: dictation transcript to note proposals (Bedrock on AWS). */
+  structurer?: NoteStructurer;
 }
 
 /**
@@ -93,7 +97,9 @@ export class AppModule {
         { provide: STATUS_TTL, useValue: deps.statusTtlMs ?? STATUS_TTL_MS },
         { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
         { provide: SPEECH_ENGINE, useValue: deps.speech ?? new UnavailableSpeechEngine() },
+        { provide: NOTE_STRUCTURER, useValue: deps.structurer ?? new UnavailableNoteStructurer() },
         DictationService,
+        DictationStructuringService,
         LabExtractionService,
         ReportsService,
         ProposalsService,

@@ -11,10 +11,13 @@ import {
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
+import type { JobQueue } from '../jobs/job-queue';
+import { JOBS } from '../jobs/tokens';
 import { logger } from '../logging/logger';
 import { assertUuid, isUuid } from '../patients/patient-row';
 import { sttCostInr } from '../usage/ai-cost';
 import { UsageService } from '../usage/usage.service';
+import { NOTE_STRUCTURER, type NoteStructurer } from './note-structurer';
 import { SPEECH_ENGINE, type SpeechEngine, type SpeechSession } from './speech-engine';
 
 /**
@@ -66,6 +69,8 @@ export class DictationService {
     @Inject(SPEECH_ENGINE) private readonly engine: SpeechEngine,
     private readonly usage: UsageService,
     private readonly audit: AuditService,
+    @Inject(JOBS) private readonly jobs: JobQueue,
+    @Inject(NOTE_STRUCTURER) private readonly structurer: NoteStructurer,
   ) {}
 
   relay(user: AuthUser, emit: Emit): DictationRelay {
@@ -200,14 +205,27 @@ export class DictationService {
     a.runBytes = 0;
     a.firstWordMs = null;
     a.finals = 0;
+    // DIG-59: a stopped dictation with words in it is split into proposals in the background.
+    const structure = stop && this.structurer.available && a.nextSeq > 1;
     await this.db
       .updateTable('dictations')
       .set({
         audio_seconds: a.savedSeconds,
         ...(stop ? { status: 'stopped' as const, stopped_at: new Date() } : {}),
+        ...(structure ? { structure_status: 'pending' as const } : {}),
       })
       .where('id', '=', a.id)
       .execute();
+    if (structure) {
+      await this.jobs.send({ type: 'structure-dictation', dictationId: a.id }).catch(async (err: unknown) => {
+        logger.error({ dictationId: a.id, err: (err as Error).message }, 'structuring not queued');
+        await this.db
+          .updateTable('dictations')
+          .set({ structure_status: 'failed' })
+          .where('id', '=', a.id)
+          .execute();
+      });
+    }
     if (stop)
       await this.audit.record({
         userId: user.id,
@@ -269,6 +287,7 @@ export class DictationService {
       audioSeconds: Number(r.audio_seconds),
       createdAt: r.created_at.toISOString(),
       stoppedAt: r.stopped_at ? r.stopped_at.toISOString() : null,
+      structureStatus: r.structure_status,
       segments: segs
         .filter((s) => s.dictation_id === r.id)
         .map((s) => ({ seq: s.seq, text: s.text, language: s.language })),

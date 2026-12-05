@@ -1,0 +1,292 @@
+import {
+  ALARM_FEATURES,
+  COVER_TEST_OPTIONS,
+  DILATATION,
+  EXAM_ROWS,
+  EYE_FIELD,
+  FIELD,
+  GASTRO_FIELD,
+  INVESTIGATION_CHIPS,
+  IOP_METHODS,
+  LAB_TESTS,
+  NO_ALARM_FEATURES,
+  PLAN_TYPES,
+  PURPOSES,
+  VISION_ROWS,
+  eyeKey,
+  type Specialty,
+} from '@swasthyaiq/shared';
+
+/**
+ * DIG-59: what the LLM is asked to fill from a dictation, per specialty. Keys are the consult
+ * field keys ("section.key") the app already uses, so an accepted proposal lands in the right box.
+ * The model never sees patient identity: only the transcript and this list.
+ */
+
+export interface FieldSpec {
+  key: string;
+  /** What belongs in the field, for the prompt. */
+  hint: string;
+  /** Allowed values for single-choice fields. */
+  options?: readonly string[];
+}
+
+const COMMON_HISTORY: FieldSpec[] = [
+  {
+    key: FIELD.complaint,
+    hint: 'Presenting complaints with duration and the history of the present illness, as clinical note text',
+  },
+  { key: FIELD.pastMedical, hint: 'Past medical history: known conditions such as diabetes, hypertension' },
+  { key: FIELD.procedures, hint: 'Past surgeries and procedures, with year when said' },
+  { key: FIELD.allergies, hint: 'Drug or other allergies; "No known drug allergies" only if said' },
+  { key: FIELD.familySocial, hint: 'Family history, smoking, alcohol, occupation' },
+];
+
+const VITALS: FieldSpec[] = [
+  { key: FIELD.bp, hint: 'Blood pressure as systolic/diastolic digits only, e.g. 130/80' },
+  { key: FIELD.pulse, hint: 'Pulse per minute, digits only' },
+  { key: FIELD.temperature, hint: 'Temperature in °F, digits only (convert from °C if said in °C)' },
+  { key: FIELD.weight, hint: 'Weight in kg, digits only' },
+  { key: FIELD.spo2, hint: 'SpO2 percent, digits only' },
+  { key: FIELD.rbs, hint: 'Random blood sugar in mg/dL, digits only' },
+];
+
+const COMMON_PLAN: FieldSpec[] = [
+  {
+    key: FIELD.assessment,
+    hint: 'The doctor’s clinical impression in words (the coded diagnoses go in diagnoses)',
+  },
+  {
+    key: FIELD.plan,
+    hint: 'Management plan: surgery planned (procedure, approach, timing), procedures, referrals, admission',
+  },
+  { key: FIELD.advice, hint: 'Advice to the patient: diet, activity, precautions, when to return early' },
+];
+
+const GASTRO: FieldSpec[] = [
+  ...COMMON_HISTORY,
+  ...VITALS,
+  {
+    key: FIELD.generalExam,
+    hint: 'General examination: pallor, icterus, oedema, lymph nodes; "NAD" if said normal',
+  },
+  {
+    key: GASTRO_FIELD.perAbdomen,
+    hint: 'Per abdomen findings: tenderness and site, guarding, mass, organomegaly',
+  },
+  { key: GASTRO_FIELD.otherSystems, hint: 'CVS, RS, CNS findings' },
+  {
+    key: GASTRO_FIELD.alarmFeatures,
+    hint: `Comma-separated, only from: ${ALARM_FEATURES.join(', ')}; or "${NO_ALARM_FEATURES}" when the doctor says there are none`,
+  },
+  { key: GASTRO_FIELD.planType, hint: 'Kind of plan', options: PLAN_TYPES },
+  ...COMMON_PLAN,
+];
+
+const perEye = (key: string, label: string, extra = ''): FieldSpec[] => [
+  { key: eyeKey('OD', key), hint: `${label}, right eye (OD)${extra}` },
+  { key: eyeKey('OS', key), hint: `${label}, left eye (OS)${extra}` },
+];
+
+const EYE: FieldSpec[] = [
+  { key: EYE_FIELD.purpose, hint: 'Purpose of the visit', options: PURPOSES },
+  ...COMMON_HISTORY,
+  ...VITALS,
+  ...VISION_ROWS.flatMap((r) =>
+    perEye(
+      r.key,
+      r.label === 'Unaided' ? 'Visual acuity unaided' : r.label,
+      r.placeholder ? `, e.g. ${r.placeholder}` : '',
+    ),
+  ),
+  ...perEye('iop', 'Intraocular pressure in mmHg', ', digits only'),
+  { key: EYE_FIELD.iopMethod, hint: 'How IOP was measured', options: IOP_METHODS },
+  ...EXAM_ROWS.flatMap((r) =>
+    perEye(r.key, r.label, r.options ? `, usual terms: ${r.options.join(', ')}` : ''),
+  ),
+  { key: EYE_FIELD.coverTest, hint: `Cover test, usual terms: ${COVER_TEST_OPTIONS.join(', ')}` },
+  { key: EYE_FIELD.examNotes, hint: 'Other examination findings that fit no row above' },
+  { key: EYE_FIELD.dilatation, hint: 'Which eyes to dilate', options: DILATATION },
+  { key: EYE_FIELD.surgeryEye, hint: 'Eye to operate on', options: ['OD', 'OS', 'OU'] },
+  { key: EYE_FIELD.surgeryIol, hint: 'IOL planned for surgery (type and power when said)' },
+  ...COMMON_PLAN,
+];
+
+export function fieldSpecs(specialty: Specialty): FieldSpec[] {
+  return specialty === 'eye' ? EYE : GASTRO;
+}
+
+/** The clinic's test names: the specialty's chips, then the lab test list. */
+function clinicTests(specialty: Specialty): string {
+  const names = [
+    ...INVESTIGATION_CHIPS[specialty],
+    ...INVESTIGATION_CHIPS[specialty === 'eye' ? 'gastro' : 'eye'],
+  ].map((t) => t.testName);
+  return [...new Set([...names, ...LAB_TESTS.map((t) => t.name)])].join(', ');
+}
+
+export function structureSystem(specialty: Specialty): string {
+  const fields = fieldSpecs(specialty)
+    .map((f) => `- ${f.key}: ${f.hint}${f.options ? ` (one of: ${f.options.join(' | ')})` : ''}`)
+    .join('\n');
+  return [
+    `You write the consult note for an Indian ${specialty === 'eye' ? 'ophthalmology' : 'surgical gastroenterology'} clinic`,
+    'from the doctor’s dictation. The transcript is from speech recognition and may mix English with Hindi,',
+    'Marathi or Gujarati, in any script. Medical words may be misheard.',
+    '',
+    'Rules:',
+    '- Write every value in English, as concise clinical note text, not word for word: rewrite spoken sentences',
+    '  into clinical phrasing, drop restarts, fillers and repeated words, but never add or drop a fact.',
+    '  Example: "loss of weight, significant loss of weight around 8 kgs in the last 2-3 months" becomes',
+    '  "Significant weight loss of 8 kg in the last 2–3 months".',
+    '- Keep negations ("no vomiting", "no jaundice"). Keep every number with its unit.',
+    '- Eye findings: put each finding under the eye the doctor named. "Both eyes" means OD and OS. Never move a',
+    '  finding to the other eye. If the eye is not clear, put it in eye.exam_notes and lower the confidence.',
+    '- Only fill what the doctor said. Leave out fields with nothing said; do not write "not mentioned".',
+    '- Use each field key at most once; put everything for that field in one value.',
+    '- Choice fields (those with "one of") and alarm features only when the doctor says them or plainly states',
+    '  the matching fact; never infer a visit purpose, plan type or "None" from silence.',
+    '- medicines: every drug the doctor prescribes now (not past or stopped drugs, which belong in history).',
+    '  heard is the drug name as it appears in the transcript. generic is the generic name in lowercase',
+    '  English (brands become their generic). strength is the drug strength ("40 mg", "0.5%"); dose is how many',
+    '  tablets, capsules or drops per time ("1", "2 drops"), never the strength. Give strength, form, dose,',
+    '  frequency, timing and duration only as said, else null. frequency uses the 1-0-0-1 morning-noon-evening-night form when said as OD/BD/TDS/QID,',
+    '  "twice a day", "at night" etc.; "SOS" for as needed. eye is OD, OS or OU for eye drops when said.',
+    '- investigations: tests the doctor orders now. heard is as in the transcript. name is the clinic’s own name',
+    `  when the test is one of: ${clinicTests(specialty)}; otherwise the standard short test name. Referrals (e.g.`,
+    '  endoscopy at another centre) and surgery are not investigations: they go in plan.plan.',
+    '- diagnoses: the doctor’s diagnoses, with an ICD-10 code when you are sure of it, else null. certainty is',
+    '  provisional when the doctor says suspected, probable, likely or rule out.',
+    '- follow_up_days: days until the next visit when said ("review after 2 weeks" = 14), else null.',
+    '- confidence (0 to 1) for every item: below 0.85 when a word was unclear, a drug or test name had to be',
+    '  guessed from a mishearing, a number is doubtful, or the eye is uncertain.',
+    '',
+    'Fields:',
+    fields,
+  ].join('\n');
+}
+
+export interface StructuredField {
+  key: string;
+  value: string;
+  confidence: number;
+}
+
+export interface StructuredMedicine {
+  heard: string;
+  generic: string;
+  strength: string | null;
+  form: string | null;
+  dose: string | null;
+  frequency: string | null;
+  timing: string | null;
+  duration: string | null;
+  eye: 'OD' | 'OS' | 'OU' | null;
+  confidence: number;
+}
+
+export interface StructuredInvestigation {
+  heard: string;
+  name: string;
+  confidence: number;
+}
+
+export interface StructuredDiagnosis {
+  label: string;
+  icd10_code: string | null;
+  certainty: 'provisional' | 'final';
+  eye: 'OD' | 'OS' | 'OU' | null;
+  confidence: number;
+}
+
+/** What the model returns (validated by the JSON schema below). */
+export interface StructuredNote {
+  fields: StructuredField[];
+  medicines: StructuredMedicine[];
+  investigations: StructuredInvestigation[];
+  diagnoses: StructuredDiagnosis[];
+  follow_up_days: number | null;
+}
+
+const nullable = (type: string) => ({ type: [type, 'null'] });
+const confidence = { type: 'number' };
+const eyeSide = { anyOf: [{ type: 'string', enum: ['OD', 'OS', 'OU'] }, { type: 'null' }] };
+
+export function structureSchema(specialty: Specialty): Record<string, unknown> {
+  return {
+    type: 'object',
+    additionalProperties: false,
+    required: ['fields', 'medicines', 'investigations', 'diagnoses', 'follow_up_days'],
+    properties: {
+      fields: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['key', 'value', 'confidence'],
+          properties: {
+            key: { type: 'string', enum: fieldSpecs(specialty).map((f) => f.key) },
+            value: { type: 'string' },
+            confidence,
+          },
+        },
+      },
+      medicines: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: [
+            'heard',
+            'generic',
+            'strength',
+            'form',
+            'dose',
+            'frequency',
+            'timing',
+            'duration',
+            'eye',
+            'confidence',
+          ],
+          properties: {
+            heard: { type: 'string' },
+            generic: { type: 'string' },
+            strength: nullable('string'),
+            form: nullable('string'),
+            dose: nullable('string'),
+            frequency: nullable('string'),
+            timing: nullable('string'),
+            duration: nullable('string'),
+            eye: eyeSide,
+            confidence,
+          },
+        },
+      },
+      investigations: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['heard', 'name', 'confidence'],
+          properties: { heard: { type: 'string' }, name: { type: 'string' }, confidence },
+        },
+      },
+      diagnoses: {
+        type: 'array',
+        items: {
+          type: 'object',
+          additionalProperties: false,
+          required: ['label', 'icd10_code', 'certainty', 'eye', 'confidence'],
+          properties: {
+            label: { type: 'string' },
+            icd10_code: nullable('string'),
+            certainty: { type: 'string', enum: ['provisional', 'final'] },
+            eye: eyeSide,
+            confidence,
+          },
+        },
+      },
+      follow_up_days: nullable('integer'),
+    },
+  };
+}

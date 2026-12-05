@@ -1,0 +1,759 @@
+{
+  "gastro-en-gerd": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting, no blood in stool. Significant weight loss of 8 kg in the last 2–3 months.",
+        "confidence": 0.95
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Known diabetic on metformin for 5 years",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.bp",
+        "value": "130/80",
+        "confidence": 0.97
+      },
+      {
+        "key": "vitals.pulse",
+        "value": "82",
+        "confidence": 0.97
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Soft, epigastric tenderness present, no mass",
+        "confidence": 0.95
+      },
+      {
+        "key": "gastro.alarm_features",
+        "value": "Weight loss",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Refer OGD",
+        "confidence": 0.9
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "GERD; rule out peptic ulcer",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.plan",
+        "value": "Refer for upper GI endoscopy",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid spicy food and late dinners",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "pantoprazole 40",
+        "generic": "pantoprazole",
+        "strength": "40 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": "before breakfast",
+        "duration": "4 weeks",
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "LFT",
+        "name": "LFT",
+        "confidence": 0.97
+      },
+      {
+        "heard": "USG abdomen",
+        "name": "USG abdomen",
+        "confidence": 0.97
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Gastro-oesophageal reflux disease",
+        "icd10_code": "K21.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      },
+      {
+        "label": "Peptic ulcer",
+        "icd10_code": "K27.9",
+        "certainty": "provisional",
+        "eye": null,
+        "confidence": 0.88
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "gastro-hi-gallstones": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Right upper quadrant pain for 2 weeks, aggravated after meals. No vomiting, no fever, no jaundice.",
+        "confidence": 0.95
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "RUQ tenderness, Murphy's sign positive",
+        "confidence": 0.95
+      },
+      {
+        "key": "gastro.alarm_features",
+        "value": "None",
+        "confidence": 0.6
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Surgery",
+        "confidence": 0.92
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Cholelithiasis; USG abdomen shows multiple gallstones with normal gallbladder wall",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.plan",
+        "value": "Laparoscopic cholecystectomy; admission next week. Pre-operative workup.",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid fried food",
+        "confidence": 0.94
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Tab paracetamol 650",
+        "generic": "paracetamol",
+        "strength": "650 mg",
+        "form": "Tablet",
+        "dose": "1",
+        "frequency": "SOS",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "CBC",
+        "name": "CBC",
+        "confidence": 0.96
+      },
+      {
+        "heard": "LFT",
+        "name": "LFT",
+        "confidence": 0.96
+      },
+      {
+        "heard": "serum amylase",
+        "name": "Serum amylase",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Cholelithiasis",
+        "icd10_code": "K80.20",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "follow_up_days": null
+  },
+  "gastro-mr-pancreatitis": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Epigastric pain radiating to the back for 4 days. Two episodes of vomiting.",
+        "confidence": 0.94
+      },
+      {
+        "key": "history.family_social",
+        "value": "History of daily alcohol intake.",
+        "confidence": 0.92
+      },
+      {
+        "key": "vitals.bp",
+        "value": "110/70",
+        "confidence": 0.96
+      },
+      {
+        "key": "vitals.pulse",
+        "value": "104",
+        "confidence": 0.96
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Tenderness in epigastrium; no guarding.",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Acute pancreatitis; serum lipase elevated.",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.8
+      },
+      {
+        "key": "plan.plan",
+        "value": "Admit; IV fluids; CECT abdomen after 72 hours.",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Complete abstinence from alcohol.",
+        "confidence": 0.94
+      }
+    ],
+    "medicines": [],
+    "investigations": [
+      {
+        "heard": "CECT abdomen",
+        "name": "CECT abdomen",
+        "confidence": 0.94
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Acute pancreatitis",
+        "icd10_code": "K85.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": 7
+  },
+  "gastro-gu-hernia": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Right groin swelling for 6 months; increases on standing and reduces on lying down. Mild pain. No vomiting.",
+        "confidence": 0.94
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Right inguinal swelling, reducible, cough impulse positive",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Surgery",
+        "confidence": 0.9
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Right inguinal hernia",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.plan",
+        "value": "Laparoscopic TEP mesh repair",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid heavy weight lifting",
+        "confidence": 0.92
+      }
+    ],
+    "medicines": [],
+    "investigations": [
+      {
+        "heard": "CBC",
+        "name": "CBC",
+        "confidence": 0.95
+      },
+      {
+        "heard": "HbA1c",
+        "name": "HbA1c",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Right inguinal hernia",
+        "icd10_code": "K40.90",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.92
+      }
+    ],
+    "follow_up_days": 30
+  },
+  "gastro-hi-brand": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Acidity for 1 month with sour eructations",
+        "confidence": 0.94
+      },
+      {
+        "key": "history.family_social",
+        "value": "Smoker, 10 cigarettes per day",
+        "confidence": 0.95
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.85
+      },
+      {
+        "key": "plan.advice",
+        "value": "Advised smoking cessation",
+        "confidence": 0.94
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Pan D",
+        "generic": "pantoprazole + domperidone",
+        "strength": null,
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": "empty stomach in the morning",
+        "duration": "1 month",
+        "eye": null,
+        "confidence": 0.9
+      },
+      {
+        "heard": "Itopride 50",
+        "generic": "itopride",
+        "strength": "50 mg",
+        "form": null,
+        "dose": "1",
+        "frequency": "1-1-1-0",
+        "timing": "before meals",
+        "duration": "2 weeks",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [],
+    "follow_up_days": 14
+  },
+  "eye-en-cataract": {
+    "fields": [
+      {
+        "key": "eye.purpose",
+        "value": "Pre-op",
+        "confidence": 0.95
+      },
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Gradual painless diminution of vision in right eye for 1 year",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/36",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/9",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_iop",
+        "value": "16",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.le_iop",
+        "value": "15",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.iop_method",
+        "value": "Applanation",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_lens",
+        "value": "NS3",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_lens",
+        "value": "NS1",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.re_cornea",
+        "value": "Clear",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Clear",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_fundus",
+        "value": "Normal, CDR 0.3",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_fundus",
+        "value": "Normal, CDR 0.3",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.surgery_eye",
+        "value": "OD",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.surgery_iol",
+        "value": "Foldable IOL, power 21.5 D",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.plan",
+        "value": "Phacoemulsification with foldable IOL implantation, right eye",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "moxifloxacin eye drops",
+        "generic": "moxifloxacin",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "QID",
+        "timing": null,
+        "duration": "from 2 days before surgery",
+        "eye": "OD",
+        "confidence": 0.92
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Age-related nuclear cataract, right eye",
+        "icd10_code": "H25.11",
+        "certainty": "final",
+        "eye": "OD",
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": null
+  },
+  "eye-hi-allergy": {
+    "fields": [
+      {
+        "key": "eye.purpose",
+        "value": "Consultation",
+        "confidence": 0.6
+      },
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Itching and redness in both eyes for 1 week, with watering",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/6",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/6",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.re_conjunctiva",
+        "value": "Congested with papillae",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_conjunctiva",
+        "value": "Congested with papillae",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.re_cornea",
+        "value": "Clear",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Clear",
+        "confidence": 0.9
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Allergic conjunctivitis, both eyes",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid rubbing the eyes",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Ola Patadine eye drops",
+        "generic": "olopatadine",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": "OU",
+        "confidence": 0.85
+      },
+      {
+        "heard": "Carboxymethylcellulose drops",
+        "generic": "carboxymethylcellulose",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "four times a day",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "confidence": 0.88
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Allergic conjunctivitis",
+        "icd10_code": "H10.45",
+        "certainty": "final",
+        "eye": "OU",
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "eye-mr-glaucoma": {
+    "fields": [
+      {
+        "key": "eye.purpose",
+        "value": "Review",
+        "confidence": 0.9
+      },
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Follow-up for glaucoma",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.re_iop",
+        "value": "17",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.le_iop",
+        "value": "28",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.iop_method",
+        "value": "NCT",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_fundus",
+        "value": "CDR 0.4",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_fundus",
+        "value": "CDR 0.8",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.plan",
+        "value": "Continue topical timolol 0.5% OS BD; visual field and OCT; review after 3 months",
+        "confidence": 0.88
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Timolol 0.5",
+        "generic": "timolol",
+        "strength": "0.5%",
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": null,
+        "eye": "OS",
+        "confidence": 0.9
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "Visual field",
+        "name": "Visual field",
+        "confidence": 0.95
+      },
+      {
+        "heard": "OCT",
+        "name": "OCT",
+        "confidence": 0.75
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Glaucoma",
+        "icd10_code": "H40.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": 90
+  },
+  "eye-gu-diabetic": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Blurring of vision in both eyes for 3 months",
+        "confidence": 0.95
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Diabetes mellitus for 10 years, on insulin",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/18",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/12",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.re_fundus",
+        "value": "Dot-blot haemorrhages, hard exudates, macular oedema",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_fundus",
+        "value": "Dot-blot haemorrhages, hard exudates",
+        "confidence": 0.93
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Moderate NPDR both eyes with macular oedema in right eye",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.advice",
+        "value": "Strict blood sugar control required",
+        "confidence": 0.92
+      }
+    ],
+    "medicines": [],
+    "investigations": [
+      {
+        "heard": "OCT macula",
+        "name": "OCT macula",
+        "confidence": 0.95
+      },
+      {
+        "heard": "HbA1c",
+        "name": "HbA1c",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Moderate non-proliferative diabetic retinopathy",
+        "icd10_code": "E11.339",
+        "certainty": "final",
+        "eye": "OU",
+        "confidence": 0.88
+      },
+      {
+        "label": "Diabetic macular oedema",
+        "icd10_code": "E11.311",
+        "certainty": "final",
+        "eye": "OD",
+        "confidence": 0.88
+      }
+    ],
+    "follow_up_days": 30
+  },
+  "eye-en-one-eye": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Left eye redness and pain since yesterday, following entry of a dust particle. No other history of trauma.",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/9",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Small epithelial defect, fluorescein staining positive, no infiltrate",
+        "confidence": 0.94
+      },
+      {
+        "key": "eye.le_conjunctiva",
+        "value": "Congested",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "moxifloxacin eye drops",
+        "generic": "moxifloxacin",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-1-1-1",
+        "timing": null,
+        "duration": "5 days",
+        "eye": "OS",
+        "confidence": 0.94
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Corneal abrasion, left eye",
+        "icd10_code": "S05.02XA",
+        "certainty": "final",
+        "eye": "OS",
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": 3
+  }
+}

@@ -1,0 +1,294 @@
+import { MEDICINES } from '../medicines/catalogue';
+import { matchInvestigation, matchMedicine, proposalsFromStructure } from './structure-map';
+import { fieldSpecs, structureSchema, type StructuredNote } from './structure-prompt';
+
+const NOW = new Date('2026-12-05T05:00:00.000Z'); // Sat 5 Dec, IST
+const empty: StructuredNote = {
+  fields: [],
+  medicines: [],
+  investigations: [],
+  diagnoses: [],
+  follow_up_days: null,
+};
+const note = (n: Partial<StructuredNote>): StructuredNote => ({ ...empty, ...n });
+const med = (m: Partial<StructuredNote['medicines'][number]>): StructuredNote['medicines'][number] => ({
+  heard: '',
+  generic: '',
+  strength: null,
+  form: null,
+  dose: null,
+  frequency: null,
+  timing: null,
+  duration: null,
+  eye: null,
+  confidence: 0.95,
+  ...m,
+});
+
+describe('dictation structuring map (DIG-59)', () => {
+  it('asks only for the specialty’s own fields', () => {
+    const gastro = fieldSpecs('gastro').map((f) => f.key);
+    const eye = fieldSpecs('eye').map((f) => f.key);
+    expect(gastro).toEqual(expect.arrayContaining(['gastro.per_abdomen', 'plan.plan', 'exam.general']));
+    expect(gastro).not.toContain('eye.re_iop');
+    expect(eye).toEqual(
+      expect.arrayContaining(['eye.re_iop', 'eye.le_lens', 'eye.re_va_unaided', 'plan.plan']),
+    );
+    expect(eye).not.toContain('gastro.per_abdomen');
+    const schema = structureSchema('eye') as {
+      properties: { fields: { items: { properties: { key: { enum: string[] } } } } };
+    };
+    expect(schema.properties.fields.items.properties.key.enum).toEqual(eye);
+  });
+
+  it('keeps known fields in note order, merges repeats and drops unknown keys and blank values', () => {
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'plan.advice', value: 'Small frequent meals', confidence: 0.9 },
+          { key: 'complaint.chief_complaint', value: '  Epigastric pain for 3 months ', confidence: 0.95 },
+          { key: 'complaint.chief_complaint', value: 'No vomiting', confidence: 0.88 },
+          { key: 'eye.re_iop', value: '18', confidence: 0.9 }, // not a gastro field
+          { key: 'exam.general', value: '   ', confidence: 0.9 },
+        ],
+      }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(items).toEqual([
+      {
+        section: 'complaint',
+        key: 'chief_complaint',
+        value: 'Epigastric pain for 3 months; No vomiting',
+        confidence: 0.88,
+      },
+      { section: 'plan', key: 'advice', value: 'Small frequent meals', confidence: 0.9 },
+    ]);
+  });
+
+  it('takes only the chip values of choice fields', () => {
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'plan.plan_type', value: 'surgery', confidence: 0.9 },
+          { key: 'gastro.alarm_features', value: 'weight loss, fever, Jaundice', confidence: 0.9 },
+          { key: 'eye.purpose', value: 'Pre-op', confidence: 0.9 }, // eye only
+        ],
+      }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [i.key, i.value])).toEqual([
+      ['alarm_features', 'Weight loss, Jaundice'],
+      ['plan_type', 'Surgery'],
+    ]);
+    const none = proposalsFromStructure(
+      note({ fields: [{ key: 'gastro.alarm_features', value: 'None', confidence: 0.9 }] }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(none[0]?.value).toBe('None');
+  });
+
+  it('leaves out a chip the model is unsure of (a guess, not something said)', () => {
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'eye.purpose', value: 'Consultation', confidence: 0.6 },
+          { key: 'eye.iop_method', value: 'NCT', confidence: 0.9 },
+        ],
+      }),
+      'eye',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => i.key)).toEqual(['iop_method']);
+  });
+
+  it('strips units from vitals and marks a doubtful number amber', () => {
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'vitals.pulse', value: '820 /min', confidence: 0.95 },
+          { key: 'vitals.bp', value: '130/80 mmHg', confidence: 0.95 },
+        ],
+      }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(items).toEqual([
+      { section: 'vitals', key: 'bp', value: '130/80', confidence: 0.95 },
+      { section: 'vitals', key: 'pulse', value: '820', confidence: 0.6 },
+    ]);
+  });
+
+  it('keeps a high IOP confident (a finding, not a typo) but not an impossible one', () => {
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'eye.re_iop', value: '28 mmHg', confidence: 0.95 },
+          { key: 'eye.le_iop', value: '180', confidence: 0.95 },
+        ],
+      }),
+      'eye',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [i.key, i.value, i.confidence])).toEqual([
+      ['re_iop', '28', 0.95],
+      ['le_iop', '180', 0.6],
+    ]);
+  });
+
+  it('matches medicines to the catalogue, own specialty and spoken strength first', () => {
+    expect(matchMedicine(MEDICINES, 'gastro', 'Pantoprazole', '40 mg')?.id).toBe('pantoprazole-40-tab');
+    expect(matchMedicine(MEDICINES, 'gastro', 'pantoprazole', null)?.id).toBe('pantoprazole-40-tab');
+    expect(matchMedicine(MEDICINES, 'gastro', 'pantoprazole', '400 mg')).toBeNull();
+    expect(matchMedicine(MEDICINES, 'gastro', 'unknownzole', null)).toBeNull();
+  });
+
+  it('proposes Rx lines with the spoken sig over the catalogue defaults, and flags corrected names', () => {
+    const items = proposalsFromStructure(
+      note({
+        medicines: [
+          med({ heard: 'pantoprazole 40', generic: 'pantoprazole', strength: '40 mg', duration: '8 weeks' }),
+          med({ heard: 'Pan D', generic: 'pantoprazole', strength: '40 mg' }),
+          med({ heard: 'xyzomab', generic: 'xyzomab', form: 'Injection' }),
+        ],
+      }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(items).toHaveLength(3);
+    const [a, b, c] = items;
+    expect(a).toMatchObject({ section: 'rx', key: 'medicine', confidence: 0.95 });
+    expect(a?.payload).toMatchObject({
+      kind: 'rx_line',
+      line: {
+        medicineId: 'pantoprazole-40-tab',
+        medicineGeneric: 'pantoprazole 40 mg',
+        frequency: '1-0-0-0',
+        timing: '30 min before breakfast',
+        duration: '8 weeks',
+      },
+    });
+    expect(a?.value).toBe(
+      'Pantoprazole 40 mg · Tablet · 1 · 1-0-0-0 · oral · 30 min before breakfast · 8 weeks · Qty 56',
+    );
+    expect(b?.confidence).toBe(0.8);
+    expect(b?.value).toMatch(/\(heard “Pan D”\)$/);
+    expect(c?.confidence).toBe(0.7);
+    expect(c?.payload).toMatchObject({ kind: 'rx_line', line: { medicineId: null, form: 'Injection' } });
+    expect(c?.value).toMatch(/not on the clinic list/);
+  });
+
+  it('ties eye drops to the eye said, stored as RE / LE / BE', () => {
+    const [item] = proposalsFromStructure(
+      note({
+        medicines: [
+          med({
+            heard: 'Ola Patadine',
+            generic: 'olopatadine',
+            frequency: '1-0-0-1',
+            eye: 'OU',
+            confidence: 0.9,
+          }),
+        ],
+      }),
+      'eye',
+      MEDICINES,
+      NOW,
+    );
+    expect(item?.payload).toMatchObject({
+      kind: 'rx_line',
+      line: { route: 'eye', eye: 'BE', frequency: '1-0-0-1' },
+    });
+    expect(item?.confidence).toBe(0.8); // "Ola Patadine" → olopatadine is a correction: the doctor checks it
+  });
+
+  it('matches tests to the clinic’s chips and lab list, flagging unknown or corrected names', () => {
+    expect(matchInvestigation('usg abdomen', 'gastro')).toEqual({ testName: 'USG abdomen', testCode: null });
+    expect(matchInvestigation('Hemoglobin', 'gastro')).toEqual({ testName: 'Haemoglobin', testCode: 'HB' });
+    expect(matchInvestigation('OCT macula', 'gastro')).toEqual({ testName: 'OCT macula', testCode: null });
+    const items = proposalsFromStructure(
+      note({
+        investigations: [
+          { heard: 'USG abdomen', name: 'USG abdomen', confidence: 0.95 },
+          { heard: 'sonography of abdomen', name: 'USG abdomen', confidence: 0.95 }, // same test twice
+          { heard: 'mammography', name: 'Meibography', confidence: 0.9 },
+        ],
+      }),
+      'eye',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [i.value, i.confidence])).toEqual([
+      ['USG abdomen', 0.95],
+      ['Meibography (not on the clinic list; heard “mammography”)', 0.7],
+    ]);
+  });
+
+  it('codes diagnoses only with a valid ICD-10 code, eye tags only for eye', () => {
+    const items = proposalsFromStructure(
+      note({
+        diagnoses: [
+          {
+            label: 'gastro-oesophageal reflux disease',
+            icd10_code: 'k21.9',
+            certainty: 'final',
+            eye: null,
+            confidence: 0.9,
+          },
+          {
+            label: 'Gallstones',
+            icd10_code: 'gallbladder',
+            certainty: 'provisional',
+            eye: 'OD',
+            confidence: 0.9,
+          },
+        ],
+      }),
+      'gastro',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [i.value, i.payload])).toEqual([
+      [
+        'K21.9 Gastro-oesophageal reflux disease',
+        {
+          kind: 'diagnosis',
+          diagnosis: {
+            kind: 'icd10',
+            icd10Code: 'K21.9',
+            label: 'Gastro-oesophageal reflux disease',
+            certainty: 'final',
+          },
+        },
+      ],
+      [
+        'Gallstones (Provisional)',
+        {
+          kind: 'diagnosis',
+          diagnosis: { kind: 'misc', icd10Code: null, label: 'Gallstones', certainty: 'provisional' },
+        },
+      ],
+    ]);
+  });
+
+  it('turns follow-up days into an IST date, and ignores nonsense', () => {
+    const [f] = proposalsFromStructure(note({ follow_up_days: 14 }), 'gastro', MEDICINES, NOW);
+    expect(f).toMatchObject({
+      section: 'plan',
+      key: 'follow_up',
+      value: 'In 2 weeks · Sat 19 Dec',
+      payload: { kind: 'follow_up', date: '2026-12-19' },
+    });
+    expect(proposalsFromStructure(note({ follow_up_days: 0 }), 'gastro', MEDICINES, NOW)).toEqual([]);
+    expect(proposalsFromStructure(note({ follow_up_days: 4000 }), 'gastro', MEDICINES, NOW)).toEqual([]);
+  });
+});
