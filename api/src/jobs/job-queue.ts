@@ -10,7 +10,9 @@ import { logger } from '../logging/logger';
 export type Job =
   | { type: 'render-summary'; visitId: string; version: number }
   /** DIG-65: read an uploaded report (lab values or a narrative summary). */
-  | { type: 'read-report'; attachmentId: string };
+  | { type: 'read-report'; attachmentId: string }
+  /** DIG-59: split a stopped dictation into proposals for the note. */
+  | { type: 'structure-dictation'; dictationId: string };
 
 export type JobHandler = (job: Job) => Promise<void>;
 
@@ -25,14 +27,15 @@ function isJob(v: unknown): v is Job {
   const j = (v ?? {}) as Record<string, unknown>;
   if (j.type === 'render-summary') return typeof j.visitId === 'string' && typeof j.version === 'number';
   if (j.type === 'read-report') return typeof j.attachmentId === 'string';
+  if (j.type === 'structure-dictation') return typeof j.dictationId === 'string';
   return false;
 }
 
 /** The job's id for logs: ids only, never content. */
 export function jobRef(job: Job): Record<string, string> {
-  return job.type === 'render-summary'
-    ? { type: job.type, visitId: job.visitId }
-    : { type: job.type, attachmentId: job.attachmentId };
+  if (job.type === 'render-summary') return { type: job.type, visitId: job.visitId };
+  if (job.type === 'structure-dictation') return { type: job.type, dictationId: job.dictationId };
+  return { type: job.type, attachmentId: job.attachmentId };
 }
 
 /** SQS with long polling. A failed job is not deleted, so SQS retries it, then dead-letters it. */

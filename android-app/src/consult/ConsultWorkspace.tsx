@@ -212,6 +212,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   // DIG-55: dictated or scanned values waiting for the doctor (drafts only; edits of a signed
   // visit take no proposals). Checked whenever the consult comes back into view.
   const [waiting, setWaiting] = useState(0);
+  /** Bumped when a dictation has been turned into proposals (DIG-59), to check again. */
+  const [proposalsTick, setProposalsTick] = useState(0);
   const draftVisit = load.status === 'ready' && !load.editing ? state?.visitId : undefined;
   useFocusEffect(
     useCallback(() => {
@@ -224,7 +226,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       return () => {
         live = false;
       };
-    }, [draftVisit]),
+    }, [draftVisit, proposalsTick]),
   );
 
   // Save straight away when the doctor leaves the screen or the app goes to the background.
@@ -618,6 +620,13 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                         d.setField(FIELD.complaint, appendTranscript(d.value(FIELD.complaint), text))
                       }
                       ensureVisit={() => d.ensureSaved()}
+                      onStructured={() => setProposalsTick((n) => n + 1)}
+                      onReview={() =>
+                        router.push({
+                          pathname: '/proposals',
+                          params: { visitId: state.visitId, patientId: p.id },
+                        })
+                      }
                       onActiveChange={setDictating}
                     />
                   ) : null}

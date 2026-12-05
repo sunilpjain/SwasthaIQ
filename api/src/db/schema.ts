@@ -281,7 +281,14 @@ export interface FieldProposalsTable {
   decided_by: string | null;
   decided_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   created_at: Timestamp;
+  /** DIG-59: 'field' fills a consult field; the others add to a list on the visit. */
+  kind: ColumnType<ProposalKindColumn, ProposalKindColumn | undefined, ProposalKindColumn>;
+  /** Structured value for list kinds (JSON); null for fields. */
+  payload: ColumnType<unknown, string | null | undefined, string | null>;
 }
+
+type ProposalKindColumn = 'field' | 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
+type StructureStatusColumn = 'pending' | 'done' | 'empty' | 'failed';
 
 export interface DictationsTable {
   id: Generated<string>;
@@ -292,6 +299,12 @@ export interface DictationsTable {
   audio_seconds: ColumnType<string, number | string | undefined, number | string>;
   created_at: Timestamp;
   stopped_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  /** DIG-59: structuring into proposals after Stop. */
+  structure_status: ColumnType<
+    StructureStatusColumn | null,
+    StructureStatusColumn | null | undefined,
+    StructureStatusColumn | null
+  >;
 }
 
 export interface DictationSegmentsTable {

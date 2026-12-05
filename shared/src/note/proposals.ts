@@ -1,3 +1,4 @@
+import type { Diagnosis, InvestigationOrder, RxLineInput } from '../index';
 import { FIELD } from './consult-fields';
 
 /**
@@ -12,6 +13,31 @@ export const PROPOSAL_CONFIDENCE_REVIEW = 0.85;
 
 export type ProposalSource = 'dictated' | 'scanned';
 
+/**
+ * DIG-59: 'field' fills one consult field. The others add to a list on the visit when accepted
+ * (a prescription line, an ordered test, a diagnosis) or set the follow-up date; their structured
+ * value is in `payload`, and `value` is the readable text the doctor reviews.
+ */
+export const PROPOSAL_KINDS = ['field', 'rx_line', 'investigation', 'diagnosis', 'follow_up'] as const;
+export type ProposalKind = (typeof PROPOSAL_KINDS)[number];
+
+/** The Rx line a proposal adds; the line id is picked when it is accepted. */
+export type ProposedRxLine = Omit<RxLineInput, 'id'>;
+
+export type ProposalPayload =
+  | { kind: 'rx_line'; line: ProposedRxLine }
+  | { kind: 'investigation'; order: InvestigationOrder }
+  | { kind: 'diagnosis'; diagnosis: Diagnosis }
+  | { kind: 'follow_up'; date: string };
+
+/** Where list proposals sit in field terms (section.key), for ordering and labels. */
+export const LIST_PROPOSAL_FIELD: Record<Exclude<ProposalKind, 'field'>, { section: string; key: string }> = {
+  rx_line: { section: 'rx', key: 'medicine' },
+  investigation: { section: 'plan', key: 'investigation' },
+  diagnosis: { section: 'assessment', key: 'diagnosis' },
+  follow_up: { section: 'plan', key: 'follow_up' },
+};
+
 export interface FieldProposal {
   id: string;
   visitId: string;
@@ -20,6 +46,9 @@ export interface FieldProposal {
   source: ProposalSource;
   /** Scans: the photo the lines were read from. */
   attachmentId: string | null;
+  kind: ProposalKind;
+  /** List kinds: what accepting adds. Null for fields. */
+  payload: ProposalPayload | null;
   section: string;
   key: string;
   value: string;
@@ -50,7 +79,15 @@ export interface ProposalDecisionsInput {
 export interface ProposalBatchInput {
   source: ProposalSource;
   attachmentId?: string | null;
-  items: { section: string; key: string; value: string; confidence: number; alternatives?: string[] }[];
+  items: {
+    section: string;
+    key: string;
+    value: string;
+    confidence: number;
+    alternatives?: string[];
+    /** Default 'field'. List kinds carry a payload and no alternatives. */
+    payload?: ProposalPayload;
+  }[];
 }
 
 export function proposalKey(p: Pick<FieldProposal, 'section' | 'key'>): string {
@@ -88,6 +125,14 @@ const LABELS: Record<string, string> = {
   [FIELD.assessment]: 'Assessment',
   [FIELD.plan]: 'Plan',
   [FIELD.advice]: 'Advice',
+  'rx.medicine': 'Medicine',
+  'plan.investigation': 'Test',
+  'assessment.diagnosis': 'Diagnosis',
+  'plan.follow_up': 'Follow-up',
+  'gastro.per_abdomen': 'Per abdomen',
+  'gastro.other_systems': 'Other systems',
+  'gastro.alarm_features': 'Alarm features',
+  'plan.plan_type': 'Plan type',
 };
 
 const words = (s: string) => {

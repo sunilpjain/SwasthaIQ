@@ -86,7 +86,7 @@ export const currentDiagnosisCode = sql<
 /** When the latest amendment was saved; null for an unedited visit. */
 export const editedAt = sql<Date | null>`(SELECT max(a.created_at) FROM visit_amendments a WHERE a.visit_id = visits.id)`;
 
-type Trx = Transaction<Database>;
+export type Trx = Transaction<Database>;
 
 /** Postgres raised by the signed-visit triggers (another request signed in between). */
 function isSignedGuard(err: unknown): boolean {
@@ -203,83 +203,7 @@ export class VisitsService {
             .execute();
         }
 
-        if (input.diagnoses && input.diagnosesClientUpdatedAt) {
-          const at = clampToNow(input.diagnosesClientUpdatedAt, now);
-          const stored = v.diagnoses_client_updated_at;
-          if (!stored || stored.getTime() <= at.getTime()) {
-            await trx.deleteFrom('visit_diagnoses').where('visit_id', '=', visitId).execute();
-            if (input.diagnoses.length) {
-              await trx
-                .insertInto('visit_diagnoses')
-                .values(
-                  input.diagnoses.map((d, i) => ({
-                    visit_id: visitId,
-                    position: i + 1,
-                    kind: d.kind,
-                    icd10_code: d.icd10Code,
-                    label: d.label,
-                    role: d.role ?? (i === 0 ? 'primary' : 'comorbidity'),
-                    certainty: d.certainty ?? 'final',
-                    eye: d.eye ?? null,
-                    diagnosed_on: d.diagnosedOn ?? v.visit_date,
-                  })),
-                )
-                .execute();
-            }
-            await trx
-              .updateTable('visits')
-              .set({ diagnoses_client_updated_at: at })
-              .where('id', '=', visitId)
-              .execute();
-          }
-        }
-
-        if (input.investigations && input.investigationsClientUpdatedAt) {
-          const at = clampToNow(input.investigationsClientUpdatedAt, now);
-          const stored = v.investigations_client_updated_at;
-          if (!stored || stored.getTime() <= at.getTime()) {
-            await trx.deleteFrom('investigation_orders').where('visit_id', '=', visitId).execute();
-            if (input.investigations.length) {
-              await trx
-                .insertInto('investigation_orders')
-                .values(
-                  input.investigations.map((o, i) => ({
-                    visit_id: visitId,
-                    position: i + 1,
-                    test_name: o.testName,
-                    test_code: o.testCode,
-                  })),
-                )
-                .execute();
-            }
-            await trx
-              .updateTable('visits')
-              .set({ investigations_client_updated_at: at })
-              .where('id', '=', visitId)
-              .execute();
-          }
-        }
-
-        if (input.rxLines && input.rxClientUpdatedAt) {
-          const at = clampToNow(input.rxClientUpdatedAt, now);
-          const stored = v.rx_client_updated_at;
-          if (!stored || stored.getTime() <= at.getTime()) {
-            await this.writeRx(trx, visitId, input.rxLines);
-            await trx
-              .updateTable('visits')
-              .set({ rx_client_updated_at: at })
-              .where('id', '=', visitId)
-              .execute();
-          }
-        }
-
-        if (input.followUp !== undefined) {
-          await trx
-            .updateTable('visits')
-            .set({ follow_up: input.followUp })
-            .where('id', '=', visitId)
-            .execute();
-        }
+        await this.writeLists(trx, visitId, input, now, v);
       });
     } catch (err) {
       if (isSignedGuard(err)) throw signedConflict();
@@ -746,6 +670,90 @@ export class VisitsService {
       labReports,
       amendments: amendmentList,
     };
+  }
+
+  /**
+   * The list parts of a draft (diagnoses, tests, Rx, follow-up), each newest-edit-wins by its own
+   * client time. Also used when the doctor accepts a dictated proposal (DIG-59), inside that
+   * decision's transaction.
+   */
+  async writeLists(
+    trx: Trx,
+    visitId: string,
+    input: VisitDraftInput,
+    now: Date,
+    locked?: Awaited<ReturnType<VisitsService['lockVisit']>>,
+  ): Promise<void> {
+    const v = locked ?? (await this.lockVisit(trx, visitId));
+    if (input.diagnoses && input.diagnosesClientUpdatedAt) {
+      const at = clampToNow(input.diagnosesClientUpdatedAt, now);
+      const stored = v.diagnoses_client_updated_at;
+      if (!stored || stored.getTime() <= at.getTime()) {
+        await trx.deleteFrom('visit_diagnoses').where('visit_id', '=', visitId).execute();
+        if (input.diagnoses.length) {
+          await trx
+            .insertInto('visit_diagnoses')
+            .values(
+              input.diagnoses.map((d, i) => ({
+                visit_id: visitId,
+                position: i + 1,
+                kind: d.kind,
+                icd10_code: d.icd10Code,
+                label: d.label,
+                role: d.role ?? (i === 0 ? 'primary' : 'comorbidity'),
+                certainty: d.certainty ?? 'final',
+                eye: d.eye ?? null,
+                diagnosed_on: d.diagnosedOn ?? v.visit_date,
+              })),
+            )
+            .execute();
+        }
+        await trx
+          .updateTable('visits')
+          .set({ diagnoses_client_updated_at: at })
+          .where('id', '=', visitId)
+          .execute();
+      }
+    }
+
+    if (input.investigations && input.investigationsClientUpdatedAt) {
+      const at = clampToNow(input.investigationsClientUpdatedAt, now);
+      const stored = v.investigations_client_updated_at;
+      if (!stored || stored.getTime() <= at.getTime()) {
+        await trx.deleteFrom('investigation_orders').where('visit_id', '=', visitId).execute();
+        if (input.investigations.length) {
+          await trx
+            .insertInto('investigation_orders')
+            .values(
+              input.investigations.map((o, i) => ({
+                visit_id: visitId,
+                position: i + 1,
+                test_name: o.testName,
+                test_code: o.testCode,
+              })),
+            )
+            .execute();
+        }
+        await trx
+          .updateTable('visits')
+          .set({ investigations_client_updated_at: at })
+          .where('id', '=', visitId)
+          .execute();
+      }
+    }
+
+    if (input.rxLines && input.rxClientUpdatedAt) {
+      const at = clampToNow(input.rxClientUpdatedAt, now);
+      const stored = v.rx_client_updated_at;
+      if (!stored || stored.getTime() <= at.getTime()) {
+        await this.writeRx(trx, visitId, input.rxLines);
+        await trx.updateTable('visits').set({ rx_client_updated_at: at }).where('id', '=', visitId).execute();
+      }
+    }
+
+    if (input.followUp !== undefined) {
+      await trx.updateTable('visits').set({ follow_up: input.followUp }).where('id', '=', visitId).execute();
+    }
   }
 
   private async lockVisit(trx: Trx, visitId: string) {

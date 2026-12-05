@@ -1,0 +1,277 @@
+import type { Specialty } from '@swasthyaiq/shared';
+
+/**
+ * DIG-59: ten scripted dictations (synthetic, no real patients), gastro and eye, in the four
+ * languages, written the way Sarvam returns code-mixed speech: English medical words in Latin
+ * script inside Indic sentences. Each lists what the structured note must contain.
+ *
+ * `pnpm --filter api structure-benchmark` runs them against Bedrock and saves the answers in
+ * structure-answers.json; structure-fixtures.spec.ts checks those answers through the mapping on
+ * every test run.
+ */
+
+export interface StructureFixture {
+  id: string;
+  specialty: Specialty;
+  language: 'en' | 'hi' | 'mr' | 'gu';
+  transcript: string;
+  expect: {
+    /** Field key → patterns its value must match (case-insensitive). */
+    fields: Record<string, RegExp[]>;
+    /** Keys that must stay empty (e.g. the other eye). */
+    absent?: string[];
+    /** Generic names that must be proposed as Rx lines. */
+    medicines?: string[];
+    /** Rx lines that must be flagged (amber) for the doctor. */
+    flaggedMedicines?: string[];
+    /** Test names that must be proposed. */
+    investigations?: string[];
+    /** Pattern each proposed diagnosis label must include, in any order. */
+    diagnoses?: RegExp[];
+    followUpDays?: number;
+    /** Patterns no value may contain (dropped restarts, facts not said). */
+    nowhere?: RegExp[];
+  };
+}
+
+export const STRUCTURE_FIXTURES: StructureFixture[] = [
+  {
+    id: 'gastro-en-gerd',
+    specialty: 'gastro',
+    language: 'en',
+    transcript:
+      'Patient complains of burning pain in the upper abdomen, epigastric pain, for about three months. ' +
+      'It is worse after meals and at night. No vomiting, no blood in stool. Loss of weight, significant loss ' +
+      'of weight around 8 kgs in the last 2-3 months. Known diabetic on metformin for five years. ' +
+      'On examination BP 130 by 80, pulse 82. Per abdomen soft, epigastric tenderness present, no mass. ' +
+      'Impression GERD, rule out peptic ulcer. Plan: upper GI endoscopy referral. Start pantoprazole 40 ' +
+      'once a day before breakfast for 4 weeks. Do LFT and USG abdomen. Avoid spicy food and late dinners. ' +
+      'Review after two weeks.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [
+          /epigastric|upper abdom/,
+          /3 months|three months/,
+          /no vomiting/,
+          /8 kg/,
+        ],
+        'history.past_medical': [/diabet/],
+        'vitals.bp': [/^130\/80$/],
+        'vitals.pulse': [/^82$/],
+        'gastro.per_abdomen': [/tender/],
+        'plan.advice': [/spicy/],
+      },
+      medicines: ['pantoprazole'],
+      investigations: ['LFT', 'USG abdomen'],
+      diagnoses: [/reflux|GERD/i],
+      followUpDays: 14,
+      nowhere: [/significant loss of weight, significant/i],
+    },
+  },
+  {
+    id: 'gastro-hi-gallstones',
+    specialty: 'gastro',
+    language: 'hi',
+    transcript:
+      'पेशेंट को right upper quadrant में दर्द है, पिछले दो हफ्ते से, खाना खाने के बाद ज़्यादा होता है। उल्टी नहीं है, ' +
+      'बुखार नहीं है। Jaundice नहीं है। USG में multiple gallstones दिखे हैं, gallbladder wall normal है। ' +
+      'Examination में RUQ tenderness है, Murphy sign positive. Diagnosis cholelithiasis. ' +
+      'Plan laparoscopic cholecystectomy, अगले हफ्ते admission. Pre-op के लिए CBC, LFT और serum amylase करवाइए। ' +
+      'Tab paracetamol 650 SOS दर्द के लिए। तला हुआ खाना बंद।',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/right upper|RUQ/, /2 weeks|two weeks/, /no vomiting/, /no fever/],
+        'gastro.per_abdomen': [/RUQ|right upper/, /murphy/],
+        'plan.plan': [/laparoscopic cholecystectomy/],
+        'plan.plan_type': [/^Surgery$/],
+        'plan.advice': [/fried|oily/],
+      },
+      medicines: ['paracetamol'],
+      investigations: ['CBC', 'LFT', 'Serum amylase'],
+      diagnoses: [/cholelithiasis|gallstone/i],
+    },
+  },
+  {
+    id: 'gastro-mr-pancreatitis',
+    specialty: 'gastro',
+    language: 'mr',
+    transcript:
+      'रुग्णाला epigastric pain आहे, पाठीकडे जातो, गेले चार दिवस. Alcohol चं history आहे, दररोज. उलट्या झाल्या ' +
+      'दोन वेळा. Pulse 104, BP 110/70. पोट tender आहे epigastrium मध्ये, guarding नाही. Serum lipase high आहे. ' +
+      'Impression acute pancreatitis. Plan admit करायचा, IV fluids, CECT abdomen 72 तासांनंतर. ' +
+      'Alcohol पूर्ण बंद. Review after one week.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/epigastric/, /back/, /4 days|four days/, /vomit/],
+        'history.family_social': [/alcohol/],
+        'vitals.pulse': [/^104$/],
+        'vitals.bp': [/^110\/70$/],
+        'gastro.per_abdomen': [/tender/, /no guarding/],
+        'plan.plan': [/admi/],
+        'plan.advice': [/alcohol/],
+      },
+      investigations: ['CECT abdomen'],
+      diagnoses: [/pancreatitis/i],
+      followUpDays: 7,
+    },
+  },
+  {
+    id: 'gastro-gu-hernia',
+    specialty: 'gastro',
+    language: 'gu',
+    transcript:
+      'દર્દીને જમણી બાજુ groin માં સોજો છે, છ મહિનાથી, ઊભા રહે ત્યારે વધે છે, સૂઈ જાય ત્યારે જતો રહે છે. ' +
+      'દુખાવો હળવો છે. ઉલ્ટી નથી. Examination માં right inguinal swelling, reducible, cough impulse positive. ' +
+      'Diagnosis right inguinal hernia. Plan laparoscopic TEP mesh repair. CBC અને HbA1c કરાવો. ' +
+      'વજન ઉપાડવાનું ટાળો. Follow up one month.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/groin|inguinal/, /6 months|six months/, /no vomiting/],
+        'gastro.per_abdomen': [/reducible/, /cough impulse/],
+        'plan.plan': [/TEP|mesh/],
+        'plan.advice': [/lift/],
+      },
+      investigations: ['CBC', 'HbA1c'],
+      diagnoses: [/inguinal hernia/i],
+      followUpDays: 30,
+    },
+  },
+  {
+    id: 'gastro-hi-brand',
+    specialty: 'gastro',
+    language: 'hi',
+    transcript:
+      'Acidity की complaint है, एक महीने से। खट्टी डकारें आती हैं। Smoking करते हैं, दिन में दस cigarette. ' +
+      'Pan D एक गोली सुबह खाली पेट, एक महीने के लिए। और Itopride 50 दिन में तीन बार खाने से पहले, दो हफ्ते। ' +
+      'Smoking बंद करने की सलाह। दो हफ्ते बाद दिखाइए।',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/acidity|reflux|heartburn/, /1 month|one month/],
+        'history.family_social': [/smok/],
+        'plan.advice': [/smok/],
+      },
+      medicines: ['pantoprazole', 'itopride'],
+      flaggedMedicines: ['pantoprazole'],
+      followUpDays: 14,
+    },
+  },
+  {
+    id: 'eye-en-cataract',
+    specialty: 'eye',
+    language: 'en',
+    transcript:
+      'Sixty-eight year old for pre-op evaluation. Gradual painless diminution of vision in the right eye for one year. ' +
+      'Vision right eye unaided 6 by 36, left eye 6 by 9. IOP 16 in the right eye, 15 in the left, by applanation. ' +
+      'Right eye lens nuclear sclerosis grade 3, left eye NS1. Cornea clear both eyes. Fundus normal both eyes, ' +
+      'cup disc ratio 0.3. Plan phaco with foldable IOL right eye, IOL power 21.5. Start moxifloxacin eye drops ' +
+      'four times a day in the right eye from two days before surgery.',
+    expect: {
+      fields: {
+        'eye.purpose': [/^Pre-op$/],
+        'complaint.chief_complaint': [/OD|right eye/, /1 year|one year/, /painless/],
+        'eye.re_va_unaided': [/6\/36/],
+        'eye.le_va_unaided': [/6\/9/],
+        'eye.re_iop': [/^16$/],
+        'eye.le_iop': [/^15$/],
+        'eye.iop_method': [/^Applanation$/],
+        'eye.re_lens': [/NS ?3|nuclear sclerosis grade 3/i],
+        'eye.le_lens': [/NS ?1/i],
+        'eye.re_cornea': [/clear/],
+        'eye.le_cornea': [/clear/],
+        'eye.surgery_eye': [/^OD$/],
+        'eye.surgery_iol': [/21\.5/],
+        'plan.plan': [/phaco/],
+      },
+      medicines: ['moxifloxacin'],
+      diagnoses: [/cataract/i],
+    },
+  },
+  {
+    id: 'eye-hi-allergy',
+    specialty: 'eye',
+    language: 'hi',
+    transcript:
+      'दोनों आँखों में खुजली और लाली है, एक हफ्ते से। पानी आता है। Vision दोनों आँखों में 6/6. ' +
+      'Conjunctiva दोनों आँखों में congested, papillae हैं। Cornea clear. Diagnosis allergic conjunctivitis. ' +
+      'Ola Patadine eye drops दिन में दो बार दोनों आँखों में, दो हफ्ते। Carboxymethylcellulose drops चार बार। ' +
+      'आँखें रगड़ना नहीं। दो हफ्ते बाद review.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/itch/, /red/, /1 week|one week/],
+        'eye.re_conjunctiva': [/congest/],
+        'eye.le_conjunctiva': [/congest/],
+        'plan.advice': [/rub/],
+      },
+      medicines: ['olopatadine', 'carboxymethylcellulose'],
+      flaggedMedicines: ['olopatadine'],
+      diagnoses: [/allergic conjunctivitis/i],
+      followUpDays: 14,
+    },
+  },
+  {
+    id: 'eye-mr-glaucoma',
+    specialty: 'eye',
+    language: 'mr',
+    transcript:
+      'Glaucoma चा follow up. डाव्या डोळ्याचा IOP 28, उजव्या डोळ्याचा 17, NCT ने. डाव्या डोळ्यात cup disc ratio 0.8, ' +
+      'उजव्या डोळ्यात 0.4. Timolol 0.5 डाव्या डोळ्यात दिवसातून दोनदा सुरू ठेवा. Visual field आणि OCT करायचं. ' +
+      'तीन महिन्यांनी परत या.',
+    expect: {
+      fields: {
+        'eye.le_iop': [/^28$/],
+        'eye.re_iop': [/^17$/],
+        'eye.iop_method': [/^NCT$/],
+        'eye.le_fundus': [/0\.8/],
+        'eye.re_fundus': [/0\.4/],
+      },
+      medicines: ['timolol'],
+      investigations: ['Visual field'],
+      diagnoses: [/glaucoma/i],
+      followUpDays: 91,
+    },
+  },
+  {
+    id: 'eye-gu-diabetic',
+    specialty: 'eye',
+    language: 'gu',
+    transcript:
+      'Diabetes દસ વર્ષથી છે, insulin પર. બંને આંખોમાં ઝાંખું દેખાય છે, ત્રણ મહિનાથી. Vision જમણી આંખ 6/18, ' +
+      'ડાબી આંખ 6/12. Fundus માં બંને આંખોમાં dot blot haemorrhages અને hard exudates, જમણી આંખમાં macular oedema. ' +
+      'Diagnosis moderate NPDR with macular oedema right eye. OCT macula અને HbA1c કરાવો. Sugar control જરૂરી. ' +
+      'એક મહિના પછી બતાવો.',
+    expect: {
+      fields: {
+        'history.past_medical': [/diabet/, /insulin/],
+        'complaint.chief_complaint': [/blur|diminution|vision/, /3 months|three months/],
+        'eye.re_va_unaided': [/6\/18/],
+        'eye.le_va_unaided': [/6\/12/],
+        'eye.re_fundus': [/haemorrhage|hemorrhage/, /oedema|edema/],
+        'eye.le_fundus': [/haemorrhage|hemorrhage/],
+      },
+      investigations: ['OCT macula', 'HbA1c'],
+      diagnoses: [/retinopathy|NPDR/i],
+      followUpDays: 30,
+      nowhere: [/left eye macular oedema/i],
+    },
+  },
+  {
+    id: 'eye-en-one-eye',
+    specialty: 'eye',
+    language: 'en',
+    transcript:
+      'Left eye redness and pain since yesterday, after a dust particle went in. No history of trauma otherwise. ' +
+      'Left eye vision 6/9. Left eye cornea, small epithelial defect, fluorescein staining positive, no infiltrate. ' +
+      'Conjunctiva congested left eye. Start moxifloxacin eye drops in the left eye four times a day for five days. ' +
+      'Review after three days.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/OS|left eye/, /red/],
+        'eye.le_cornea': [/epithelial defect/],
+        'eye.le_conjunctiva': [/congest/],
+      },
+      absent: ['eye.re_cornea', 'eye.re_conjunctiva', 'eye.re_va_unaided'],
+      medicines: ['moxifloxacin'],
+      followUpDays: 3,
+    },
+  },
+];

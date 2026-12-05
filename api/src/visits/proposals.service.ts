@@ -8,9 +8,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  addLines,
+  PROPOSAL_KINDS,
   proposalKey,
   replacesCurrent,
+  type Diagnosis,
   type FieldProposal,
+  type InvestigationOrder,
+  type ProposalKind,
+  type ProposalPayload,
+  type RxLineInput,
+  type VisitDraftInput,
   type ProposalBatchInput,
   type ProposalDecision,
   type ProposalDecisionsInput,
@@ -78,8 +86,11 @@ export class ProposalsService {
     private readonly usage: UsageService,
   ) {}
 
-  /** For producers: stores one batch of proposed values for a draft visit. Returns the batch id. */
-  async add(visitId: string, batch: ProposalBatchInput): Promise<string> {
+  /**
+   * For producers: stores one batch of proposed values for a draft visit. Returns the batch id.
+   * A producer that passes its own batch id (DIG-59: the dictation id) gets each batch stored once.
+   */
+  async add(visitId: string, batch: ProposalBatchInput, batchId: string = randomUUID()): Promise<string> {
     assertUuid(visitId, 'Visit');
     if (!batch.items.length || batch.items.length > MAX_ITEMS) throw bad(`1 to ${MAX_ITEMS} proposals`);
     for (const it of batch.items) {
@@ -89,6 +100,8 @@ export class ProposalsService {
       if (!(it.confidence >= 0 && it.confidence <= 1)) throw bad('confidence must be 0 to 1');
       if ((it.alternatives ?? []).length > MAX_ALTERNATIVES)
         throw bad(`at most ${MAX_ALTERNATIVES} alternatives`);
+      if (it.payload && !PROPOSAL_KINDS.includes(it.payload.kind)) throw bad('unknown proposal kind');
+      if (it.payload && it.alternatives?.length) throw bad('list proposals take no alternatives');
     }
     const v = await this.db
       .selectFrom('visits')
@@ -97,7 +110,13 @@ export class ProposalsService {
       .executeTakeFirst();
     if (!v) throw new NotFoundException({ code: 'not_found', message: 'Visit not found' });
     if (v.status === 'signed') throw visitSigned();
-    const batchId = randomUUID();
+    const stored = await this.db
+      .selectFrom('field_proposals')
+      .select('id')
+      .where('visit_id', '=', visitId)
+      .where('batch_id', '=', batchId)
+      .executeTakeFirst();
+    if (stored) return batchId;
     await this.db
       .insertInto('field_proposals')
       .values(
@@ -112,6 +131,8 @@ export class ProposalsService {
           value: it.value.trim(),
           confidence: Math.round(it.confidence * 1000) / 1000,
           alternatives: (it.alternatives ?? []).map((a) => a.trim()).filter(Boolean),
+          kind: it.payload?.kind ?? 'field',
+          payload: it.payload ? JSON.stringify(it.payload) : null,
         })),
       )
       .execute();
@@ -170,9 +191,41 @@ export class ProposalsService {
       if (unknown.length) throw new NotFoundException({ code: 'not_found', message: 'Proposal not found' });
 
       const now = new Date();
+      const added: ProposalPayload[] = [];
       for (const d of input.decisions) {
         const p = byId.get(d.id);
         if (!p || p.status !== 'pending') continue;
+        if (p.kind !== 'field') {
+          // DIG-59: a list proposal is accepted as proposed (change it on the note afterwards) or rejected.
+          if (
+            d.action === 'edit' ||
+            (d.action === 'accept' && d.value !== undefined && d.value !== p.value)
+          ) {
+            throw new BadRequestException({
+              code: 'invalid_value',
+              message: 'Medicines, tests, diagnoses and follow-up are accepted as proposed or rejected',
+            });
+          }
+          if (d.action === 'accept') added.push(p.payload as ProposalPayload);
+          await trx
+            .updateTable('field_proposals')
+            .set({
+              status: d.action === 'accept' ? 'accepted' : 'rejected',
+              decided_by: user.id,
+              decided_at: now,
+            })
+            .where('id', '=', p.id)
+            .execute();
+          decided.push({
+            d,
+            field: proposalKey(p),
+            source: p.source,
+            confidence: Number(p.confidence),
+            alternative: false,
+            replaced: false,
+          });
+          continue;
+        }
         let value: string | null = null;
         if (d.action === 'accept') {
           value = d.value ?? p.value;
@@ -237,6 +290,9 @@ export class ProposalsService {
           replaced: replacesCurrent({ current: current?.value ?? null, value: p.value }),
         });
       }
+      if (added.length) {
+        await this.visits.writeLists(trx, visitId, await this.withAdded(visitId, added, now), now);
+      }
     });
 
     // Validation metrics: one event per decision; keys and numbers only, never the text.
@@ -269,6 +325,58 @@ export class ProposalsService {
     return Number(r.n);
   }
 
+  /**
+   * The visit's lists with the accepted proposals added, as a draft save stamped now (so they win
+   * over older edits). Duplicates are skipped: a test or diagnosis already there, or a medicine
+   * already on the Rx (same name and form).
+   */
+  private async withAdded(visitId: string, added: ProposalPayload[], now: Date): Promise<VisitDraftInput> {
+    const cur = await this.visits.detail(visitId);
+    const at = now.toISOString();
+    const input: VisitDraftInput = { patientId: cur.patientId };
+    const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+    const dx = added.flatMap((a) => (a.kind === 'diagnosis' ? [a.diagnosis] : []));
+    if (dx.length) {
+      const list: Diagnosis[] = cur.diagnoses.map((d) => ({
+        kind: d.kind,
+        icd10Code: d.icd10Code,
+        label: d.label,
+        role: d.role,
+        certainty: d.certainty,
+        eye: d.eye,
+        diagnosedOn: d.diagnosedOn,
+      }));
+      for (const d of dx) {
+        const dup = list.some((x) => (d.icd10Code && x.icd10Code === d.icd10Code) || same(x.label, d.label));
+        if (!dup) list.push({ ...d, role: list.length ? 'comorbidity' : 'primary' });
+      }
+      input.diagnoses = list;
+      input.diagnosesClientUpdatedAt = at;
+    }
+
+    const tests = added.flatMap((a) => (a.kind === 'investigation' ? [a.order] : []));
+    if (tests.length) {
+      const list: InvestigationOrder[] = [...cur.investigations];
+      for (const t of tests) if (!list.some((x) => same(x.testName, t.testName))) list.push(t);
+      input.investigations = list;
+      input.investigationsClientUpdatedAt = at;
+    }
+
+    const rx = added.flatMap((a): RxLineInput[] =>
+      a.kind === 'rx_line' ? [{ ...a.line, id: randomUUID() }] : [],
+    );
+    if (rx.length) {
+      const current: RxLineInput[] = cur.rxLines.map(({ medicineBrand: _brand, ...l }) => l);
+      input.rxLines = addLines(current, rx);
+      input.rxClientUpdatedAt = at;
+    }
+
+    const follow = added.findLast((a) => a.kind === 'follow_up');
+    if (follow?.kind === 'follow_up') input.followUp = follow.date;
+    return input;
+  }
+
   private async list(visitId: string): Promise<FieldProposal[]> {
     const [rows, fields] = await Promise.all([
       this.db
@@ -293,6 +401,8 @@ export class ProposalsService {
       batchId: r.batch_id,
       source: r.source,
       attachmentId: r.attachment_id,
+      kind: r.kind as ProposalKind,
+      payload: (r.payload ?? null) as ProposalPayload | null,
       section: r.section,
       key: r.key,
       value: r.value,

@@ -107,7 +107,15 @@ export interface Dictation {
   createdAt: string;
   stoppedAt: string | null;
   segments: DictationSegment[];
+  /**
+   * DIG-59: after Stop the transcript is split into proposals for the note. pending: still
+   * working; done: proposals are waiting for review; empty: nothing to propose; failed: use the
+   * transcript itself. Null while the dictation is open.
+   */
+  structureStatus: StructureStatus | null;
 }
+
+export type StructureStatus = 'pending' | 'done' | 'empty' | 'failed';
 
 /** The transcript as one text, segments in order. */
 export function dictationText(segments: readonly Pick<DictationSegment, 'text'>[]): string {

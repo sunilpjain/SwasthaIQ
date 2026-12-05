@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   dictationLanguages,
   dictationText,
@@ -17,10 +17,16 @@ import { askMicPermission, nativeRecorder, recorderAvailable } from './pcm-recor
 /**
  * DIG-56: live dictation on the consult screen. "Dictate" starts recording and streaming; the
  * words appear as the doctor speaks. Pause / Resume / Stop. The screen locking, a call or leaving
- * the app pauses it. Finished dictations are listed with their transcript and "Add to …", which
- * appends the text to the complaint & history field (a typed edit). DIG-59 later turns the
- * transcript into proposed note fields instead.
+ * the app pauses it.
+ *
+ * DIG-59: after Stop the server splits the transcript into proposals (note fields, diagnoses,
+ * tests, Rx lines, follow-up). The card says "Filling the note…" until they are ready, then offers
+ * the review. If that fails, "Add to …" appends the transcript to the complaint field instead.
  */
+
+/** How often, and for how long, to check whether a stopped dictation has been structured. */
+const STRUCTURE_POLL_MS = 2500;
+const STRUCTURE_WAIT_MS = 90_000;
 
 /** React Native's WebSocket takes headers as a third argument (Android). */
 type RNWebSocketCtor = new (
@@ -41,6 +47,8 @@ export default function DictationPanel({
   onAdd,
   ensureVisit,
   onActiveChange,
+  onStructured,
+  onReview,
 }: {
   visitId: string;
   /** Bumped by the Dictate button: starts a new dictation when none is going. */
@@ -51,6 +59,10 @@ export default function DictationPanel({
   /** Saves the draft (an empty one if nothing is typed yet), so the visit exists on the server. */
   ensureVisit: () => Promise<boolean>;
   onActiveChange?: (active: boolean) => void;
+  /** DIG-59: proposals from a dictation are ready (refresh the "to review" banner). */
+  onStructured?: () => void;
+  /** Opens the review of waiting proposals. */
+  onReview?: () => void;
 }) {
   const [view, setView] = useState<DictationView | null>(null);
   const [saved, setSaved] = useState<Dictation[] | null>(null);
@@ -65,6 +77,36 @@ export default function DictationPanel({
       .catch(() => setSaved((prev) => prev ?? [])); // a visit not saved yet has none
   }, [visitId]);
   useEffect(load, [load]);
+
+  // DIG-59: while a stopped dictation is being structured, check again every few seconds.
+  const pending = (saved ?? []).filter((d) => d.structureStatus === 'pending').map((d) => d.id);
+  const pendingKey = pending.join(',');
+  const waitStarted = useRef<number | null>(null);
+  const structured = useRef(new Set<string>());
+  useEffect(() => {
+    for (const d of saved ?? []) {
+      if (d.structureStatus === 'done' && !structured.current.has(d.id)) {
+        structured.current.add(d.id);
+        onStructured?.();
+      }
+    }
+  }, [saved, onStructured]);
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!pendingKey) {
+      waitStarted.current = null;
+      setGaveUp(false);
+      return;
+    }
+    waitStarted.current ??= Date.now();
+    const left = STRUCTURE_WAIT_MS - (Date.now() - waitStarted.current);
+    if (left <= 0) {
+      setGaveUp(true);
+      return;
+    }
+    const t = setTimeout(load, Math.min(STRUCTURE_POLL_MS, left));
+    return () => clearTimeout(t);
+  }, [pendingKey, saved, load]);
 
   const active = !!view && view.phase !== 'stopped' && view.phase !== 'failed' && view.phase !== 'idle';
   useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
@@ -160,6 +202,8 @@ export default function DictationPanel({
               n={i + 1}
               d={d}
               fieldLabel={fieldLabel}
+              gaveUp={gaveUp}
+              onReview={onReview}
               added={added.has(d.id)}
               onAdd={() => {
                 onAdd(dictationText(d.segments));
@@ -167,9 +211,7 @@ export default function DictationPanel({
               }}
             />
           ))}
-          <Text style={cardStyles.empty}>
-            Check the words before adding them. Filling the note fields from dictation comes next.
-          </Text>
+          <Text style={cardStyles.empty}>Dictated values go into the note only after you review them.</Text>
         </Card>
       ) : null}
     </View>
@@ -267,15 +309,22 @@ function SavedDictation({
   n,
   d,
   fieldLabel,
+  gaveUp,
+  onReview,
   added,
   onAdd,
 }: {
   n: number;
   d: Dictation;
   fieldLabel: string;
+  /** Structuring is taking too long: offer "Add to …" meanwhile. */
+  gaveUp: boolean;
+  onReview?: () => void;
   added: boolean;
   onAdd: () => void;
 }) {
+  const filling = d.structureStatus === 'pending' && !gaveUp;
+  const filled = d.structureStatus === 'done';
   const text = dictationText(d.segments);
   const langs = dictationLanguages(d.segments);
   const meta = [
@@ -292,7 +341,26 @@ function SavedDictation({
       <Text style={styles.transcript} selectable>
         {text || 'Nothing was transcribed.'}
       </Text>
-      {text ? (
+      {filling ? (
+        <View style={styles.filling} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="small" color={colors.primary} />
+          <Text style={styles.note}>Filling the note from this dictation…</Text>
+        </View>
+      ) : null}
+      {filled && onReview ? (
+        <Pressable
+          style={[styles.btn, styles.btnFilled]}
+          onPress={onReview}
+          accessibilityRole="button"
+          accessibilityHint="Opens the dictated values to accept, edit or reject"
+        >
+          <Text style={styles.btnFilledText}>Review dictated values</Text>
+        </Pressable>
+      ) : null}
+      {d.structureStatus === 'failed' ? (
+        <Text style={styles.note}>The note could not be filled automatically. Add the words yourself.</Text>
+      ) : null}
+      {text && !filling && !filled ? (
         <Pressable
           style={[styles.btn, styles.btnOutline, added && { opacity: 0.6 }]}
           onPress={onAdd}
@@ -346,4 +414,5 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.outlineVariant,
   },
   savedMeta: { ...type.label, color: colors.onSurfaceVariant },
+  filling: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 });

@@ -188,6 +188,47 @@ describe('DraftStore', () => {
     expect(t.store.state).toMatchObject({ status: 'saved', unsaved: 0 });
   });
 
+  it('takes in lists that accepted dictated values added on the server, dropping a waiting local change (DIG-59)', async () => {
+    const t = setup();
+    t.store.setDiagnoses([{ kind: 'misc', icd10Code: null, label: 'Local edit' }]);
+    t.store.setInvestigations([{ testName: 'CBC', testCode: 'HB' }]);
+    const visit = {
+      diagnoses: [
+        {
+          kind: 'icd10',
+          icd10Code: 'K21.9',
+          label: 'GERD',
+          role: 'primary',
+          certainty: 'final',
+          eye: null,
+          diagnosedOn: '2026-12-05',
+        },
+      ],
+      investigations: [{ testName: 'USG abdomen', testCode: null }],
+      rxLines: [
+        {
+          id: 'r1',
+          medicineId: 'pantoprazole-40-tab',
+          medicineBrand: null,
+          medicineGeneric: 'pantoprazole 40 mg',
+        },
+      ],
+      followUp: '2026-12-19',
+    } as unknown as VisitDetail;
+    t.store.absorbLists(visit, new Set(['diagnosis', 'rx_line', 'follow_up'] as const));
+    expect(t.store.state.diagnoses).toEqual(visit.diagnoses);
+    expect(t.store.state.rxLines).toEqual([
+      { id: 'r1', medicineId: 'pantoprazole-40-tab', medicineGeneric: 'pantoprazole 40 mg' },
+    ]);
+    expect(t.store.state.followUp).toBe('2026-12-19');
+    // Tests were not part of the decision: the local change still waits to save.
+    expect(t.store.state.investigations).toEqual([{ testName: 'CBC', testCode: 'HB' }]);
+    expect(t.store.state.unsaved).toBe(1);
+    await t.timers.advance(SAVE_DEBOUNCE_MS);
+    expect(t.calls.at(-1)?.input.diagnoses).toBeUndefined();
+    expect(t.calls.at(-1)?.input.investigations).toEqual([{ testName: 'CBC', testCode: 'HB' }]);
+  });
+
   it('creates the visit on the server before dictation, even with nothing typed (DIG-56)', async () => {
     const t = setup();
     expect(await t.store.ensureSaved()).toBe(true);
