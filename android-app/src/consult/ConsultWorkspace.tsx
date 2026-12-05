@@ -46,6 +46,7 @@ import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
+import ScansCard, { scanIntoVisit } from '../reports/ScansCard';
 import DictationPanel from '../dictation/DictationPanel';
 import { appendTranscript } from '@swasthyaiq/shared';
 import StartFrom from './StartFrom';
@@ -605,12 +606,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       disabled={readOnly || !!editing}
                       onPress={() => setDictateRequest((n) => n + 1)}
                     />
-                    <ModeButton label="Scan" disabled />
+                    <ModeButton
+                      label="Scan"
+                      // DIG-62: pages go with the draft; their text is read in a later update (DIG-63).
+                      disabled={readOnly || !!editing}
+                      onPress={() => void scanIntoVisit(p.id, state.visitId, () => d.ensureSaved())}
+                    />
                     <ModeButton label="Type" selected={!dictating} />
                   </View>
-                  <Text style={styles.caption}>
-                    {saveStatusLine(state, istTime)} · Scan arrives in Sprint 4
-                  </Text>
+                  <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
                   {!readOnly && !editing ? (
                     <DictationPanel
                       visitId={state.visitId}
@@ -630,6 +634,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       onActiveChange={setDictating}
                     />
                   ) : null}
+                  <ScansCard patientId={p.id} visitId={state.visitId} hideWhenEmpty />
                   {!readOnly ? (
                     <StartFrom
                       d={d}

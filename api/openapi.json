@@ -674,6 +674,42 @@
         ]
       }
     },
+    "/visits/{id}/scans": {
+      "post": {
+        "operationId": "ReportsController_uploadScan",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      },
+      "get": {
+        "operationId": "ReportsController_scans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
     "/reports/{id}": {
       "get": {
         "operationId": "ReportsController_one",

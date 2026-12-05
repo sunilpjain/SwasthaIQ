@@ -32,11 +32,16 @@ export default function ReportsCard({
   const [reports, setReports] = useState<PatientReport[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [sheet, setSheet] = useState(false);
-  const [queued, setQueued] = useState(() => reportUploads.pending(patientId));
+  // Scanned pages (DIG-62) have their own card in the consult.
+  const queuedReports = useCallback(
+    () => reportUploads.pending(patientId).filter((u) => u.kind !== 'scan'),
+    [patientId],
+  );
+  const [queued, setQueued] = useState(queuedReports);
   useEffect(() => {
-    setQueued(reportUploads.pending(patientId));
-    return reportUploads.subscribe(() => setQueued(reportUploads.pending(patientId)));
-  }, [patientId]);
+    setQueued(queuedReports());
+    return reportUploads.subscribe(() => setQueued(queuedReports()));
+  }, [queuedReports]);
 
   const refresh = useCallback(async () => {
     try {
@@ -134,14 +139,15 @@ export default function ReportsCard({
   );
 }
 
-const TONE: Record<Tone, string> = {
+export const TONE: Record<Tone, string> = {
   normal: colors.onSurfaceVariant,
   busy: colors.primary,
   attention: colors.warning,
   error: colors.error,
 };
 
-function Row({
+/** One report line; DIG-62's scans card uses it too. */
+export function Row({
   s,
   by,
   onPress,

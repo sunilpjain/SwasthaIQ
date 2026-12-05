@@ -8,6 +8,23 @@ import type { ExtractedLabValue, LabFlag, LabTextBlock } from './extraction';
 export const REPORT_KINDS = ['lab_report', 'narrative_report'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
 
+/**
+ * DIG-62: pages scanned in a consult (a handwritten note, an old record). Kept with the visit
+ * whether or not their text is used; reading them comes with DIG-63.
+ */
+export interface VisitScan {
+  id: string;
+  patientId: string;
+  visitId: string;
+  pages: number | null;
+  bytes: number;
+  createdAt: string;
+  createdByName: string;
+}
+
+/** What the phone's upload queue can send: a report, or a visit's scanned pages. */
+export type UploadKind = ReportKind | 'scan';
+
 /** processing: being read in the background; failed: kept, but the doctor types what's needed. */
 export type ReportStatus = 'processing' | 'ready' | 'failed';
 

@@ -13,6 +13,7 @@ import { amendmentLine, versionLine, visitTag } from '../patient/visit-record';
 import { istTime } from '../queue/queue-view';
 import TextBlocks from '../reports/TextBlocks';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
+import ScansCard from '../reports/ScansCard';
 
 type Load =
   { status: 'loading' } | { status: 'error'; offline: boolean } | { status: 'ready'; v: VisitDetail };
@@ -170,9 +171,8 @@ export default function VisitRecordScreen() {
           ))}
         </Card>
 
-        <Card title="Photos and attachments">
-          <Text style={cardStyles.empty}>Photos and scanned reports arrive in Sprint 4.</Text>
-        </Card>
+        {/* DIG-62: pages scanned during the consult. */}
+        <ScansCard patientId={v.patientId} visitId={v.id} />
 
         <Card title="Edits after signing">
           {v.amendments.length === 0 ? (
