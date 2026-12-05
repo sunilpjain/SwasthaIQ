@@ -5,7 +5,7 @@ import type { VisitScan } from '@swasthyaiq/shared';
 import { api } from '../auth/SessionProvider';
 import Card, { cardStyles } from '../patient/Card';
 import { colors } from '../theme/tokens';
-import { scanPages } from './pick';
+import { scannerProblem, scanPages } from './pick';
 import { queuedLine, scanLine } from './report-status';
 import { onReportUploaded, reportUploads } from './reports';
 import { Row } from './ReportsCard';
@@ -26,8 +26,8 @@ export async function scanIntoVisit(
   let files: Awaited<ReturnType<typeof scanPages>> = null;
   try {
     files = await scanPages();
-  } catch {
-    Alert.alert('Could not open the scanner', 'Try again. If it keeps failing, add photos under Reports.');
+  } catch (e) {
+    Alert.alert('Could not open the scanner', scannerProblem(e));
     return;
   }
   if (!files) return;

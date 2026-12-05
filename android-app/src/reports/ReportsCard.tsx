@@ -5,7 +5,7 @@ import type { PatientReport, ReportKind } from '@swasthyaiq/shared';
 import { api } from '../auth/SessionProvider';
 import Card, { cardStyles } from '../patient/Card';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
-import { pickPdf, pickPhotos, scanPages } from './pick';
+import { pickPdf, pickPhotos, scannerProblem, scanPages } from './pick';
 import { anyReading, KIND_LABEL, queuedLine, reportLine, type StatusLine, type Tone } from './report-status';
 import { onReportUploaded, reportUploads } from './reports';
 import type { PickedFile } from './upload-queue';
@@ -73,11 +73,8 @@ export default function ReportsCard({
     try {
       files =
         source === 'scan' ? await scanPages() : source === 'photos' ? await pickPhotos() : await pickPdf();
-    } catch {
-      Alert.alert(
-        'Could not open',
-        source === 'scan' ? 'The scanner did not start. Try photos instead.' : 'Try again.',
-      );
+    } catch (e) {
+      Alert.alert('Could not open', source === 'scan' ? scannerProblem(e) : 'Try again.');
       return;
     }
     if (!files) return;

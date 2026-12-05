@@ -26,6 +26,22 @@ function sizeOf(uri: string, known?: number | null): number {
 const imageType = (uri: string, mime?: string | null): PickedFile['type'] =>
   mime === 'image/png' || /\.png$/i.test(uri) ? 'image/png' : 'image/jpeg';
 
+/**
+ * Why the scanner did not open, for the doctor. The ML Kit scanner lives in Google Play services:
+ * on first use the phone downloads it, and until then it refuses to start ("Waiting for the
+ * document scanner module to be downloaded"). The message holds no patient data.
+ */
+export function scannerProblem(err: unknown): string {
+  const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
+  if (/download|waiting|unavailable|not available|module/i.test(msg)) {
+    return 'Google Play services is still installing the document scanner. Keep the phone online, wait a minute and try again.';
+  }
+  if (/play services|google play/i.test(msg)) {
+    return 'The document scanner needs Google Play services to be updated. Update it from the Play Store and try again.';
+  }
+  return `The scanner did not start${msg ? ` (${msg.slice(0, 160)})` : ''}. Try again, or add photos under Reports.`;
+}
+
 /** Camera with edge detection and crop; several pages in one go. */
 export async function scanPages(): Promise<PickedFile[] | null> {
   const res = await DocumentScanner.scanDocument({
