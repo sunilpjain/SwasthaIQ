@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  AppState,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type NativeScrollEvent,
+  type ScrollViewInstance,
+  type NativeSyntheticEvent,
+} from 'react-native';
 import {
   dictationLanguages,
   dictationText,
@@ -12,6 +24,7 @@ import { env } from '../config/env';
 import Card, { cardStyles } from '../patient/Card';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 import { DictationSession, type DictationView, type SocketLike } from './dictation-session';
+import { nearBottom } from './follow-scroll';
 import { askMicPermission, nativeRecorder, recorderAvailable } from './pcm-recorder';
 
 /**
@@ -250,16 +263,8 @@ function RecordingCard({
         {recording ? <View style={styles.dot} /> : null}
         <Text style={styles.recTitle}>{statusLine(v)}</Text>
       </View>
-      {recording ? <Waveform levels={v.levels} /> : null}
-      {offline && v.phase !== 'stopping' ? (
-        <Text style={styles.note}>
-          {v.connection === 'connecting' ? 'Connecting…' : 'No connection'} · what you say is kept on this
-          phone and sent when it reconnects
-        </Text>
-      ) : null}
-      {v.notice ? <Text style={styles.note}>{v.notice}</Text> : null}
-      <Transcript segments={v.segments} partial={v.partial} />
       {v.phase === 'recording' || v.phase === 'paused' ? (
+        // Above the transcript, so a long dictation never pushes them off the screen.
         <View style={styles.buttons}>
           <Pressable
             style={[styles.btn, styles.btnOutline]}
@@ -273,7 +278,46 @@ function RecordingCard({
           </Pressable>
         </View>
       ) : null}
+      {recording ? <Waveform levels={v.levels} /> : null}
+      {offline && v.phase !== 'stopping' ? (
+        <Text style={styles.note}>
+          {v.connection === 'connecting' ? 'Connecting…' : 'No connection'} · what you say is kept on this
+          phone and sent when it reconnects
+        </Text>
+      ) : null}
+      {v.notice ? <Text style={styles.note}>{v.notice}</Text> : null}
+      <LiveTranscript segments={v.segments} partial={v.partial} />
     </View>
+  );
+}
+
+/**
+ * The words so far in a fixed-height box that follows the newest words, like a chat. Scrolling up
+ * to reread stops the following; scrolling back to the bottom starts it again.
+ */
+function LiveTranscript({ segments, partial }: { segments: DictationSegment[]; partial: string }) {
+  const ref = useRef<ScrollViewInstance>(null);
+  const follow = useRef(true);
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const { contentOffset, layoutMeasurement, contentSize } = e.nativeEvent;
+    follow.current = nearBottom(contentOffset.y, layoutMeasurement.height, contentSize.height);
+  };
+  return (
+    <ScrollView
+      ref={ref}
+      style={styles.liveBox}
+      contentContainerStyle={styles.liveContent}
+      nestedScrollEnabled
+      onContentSizeChange={() => {
+        if (follow.current) ref.current?.scrollToEnd({ animated: true });
+      }}
+      // Only the doctor's own scrolling decides whether to follow, not the automatic scrolls.
+      onScrollEndDrag={settle}
+      onMomentumScrollEnd={settle}
+      accessibilityLabel="Transcript so far"
+    >
+      <Transcript segments={segments} partial={partial} />
+    </ScrollView>
   );
 }
 
@@ -415,4 +459,6 @@ const styles = StyleSheet.create({
   },
   savedMeta: { ...type.label, color: colors.onSurfaceVariant },
   filling: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  liveBox: { maxHeight: 200, borderRadius: radius.md, backgroundColor: colors.surface },
+  liveContent: { padding: spacing.sm },
 });
