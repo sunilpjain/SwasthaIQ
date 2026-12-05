@@ -1,16 +1,13 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
-import DocumentScanner, {
-  ResponseType,
-  ScanDocumentResponseStatus,
-} from 'react-native-document-scanner-plugin';
+import { requireOptionalNativeModule } from 'expo';
 import { REPORT_MAX_PAGES } from '@swasthyaiq/shared';
 import type { PickedFile } from './upload-queue';
 
 /**
  * DIG-65: the three ways to add a report. None needs a storage permission: the ML Kit document
- * scanner runs in Google Play services (no camera permission for the app), photos come from
+ * scanner (modules/doc-scanner) runs in Google Play services (no camera permission for the app), photos come from
  * Android's photo picker, and PDFs from the system file picker. null = the doctor cancelled.
  */
 
@@ -27,13 +24,26 @@ const imageType = (uri: string, mime?: string | null): PickedFile['type'] =>
   mime === 'image/png' || /\.png$/i.test(uri) ? 'image/png' : 'image/jpeg';
 
 /**
- * Why the scanner did not open, for the doctor. The ML Kit scanner lives in Google Play services:
- * on first use the phone downloads it, and until then it refuses to start ("Waiting for the
- * document scanner module to be downloaded"). The message holds no patient data.
+ * The local native module (modules/doc-scanner, DIG-62): Google's ML Kit document scanner.
+ * Optional, so an older APK without it says "update the app" instead of crashing.
+ */
+interface DocScannerNative {
+  /** JPEG file URIs of the pages, or null when the doctor cancelled. */
+  scan(pageLimit: number): Promise<string[] | null>;
+}
+const scanner = requireOptionalNativeModule<DocScannerNative>('DocScanner');
+
+/**
+ * Why the scanner did not open, for the doctor. The scanner lives in Google Play services: on
+ * first use the phone downloads it, and until then it refuses to start. No patient data here.
  */
 export function scannerProblem(err: unknown): string {
+  const code = (err as { code?: unknown } | null)?.code;
   const msg = err instanceof Error ? err.message : typeof err === 'string' ? err : '';
-  if (/download|waiting|unavailable|not available|module/i.test(msg)) {
+  if (code === 'ERR_NO_MODULE') {
+    return 'This version of the app has no scanner. Install the latest app build, or add photos under Reports.';
+  }
+  if (code === 'ERR_DOWNLOADING' || /download|waiting for/i.test(msg)) {
     return 'Google Play services is still installing the document scanner. Keep the phone online, wait a minute and try again.';
   }
   if (/play services|google play/i.test(msg)) {
@@ -42,16 +52,13 @@ export function scannerProblem(err: unknown): string {
   return `The scanner did not start${msg ? ` (${msg.slice(0, 160)})` : ''}. Try again, or add photos under Reports.`;
 }
 
-/** Camera with edge detection and crop; several pages in one go. */
+/** Camera with edge detection and crop; several pages in one go. null = cancelled. */
 export async function scanPages(): Promise<PickedFile[] | null> {
-  const res = await DocumentScanner.scanDocument({
-    maxNumDocuments: REPORT_MAX_PAGES,
-    croppedImageQuality: 70,
-    responseType: ResponseType.ImageFilePath,
-  });
-  if (res.status !== ScanDocumentResponseStatus.Success || !res.scannedImages?.length) return null;
-  return res.scannedImages.map((path, i) => {
-    const uri = path.startsWith('file://') ? path : `file://${path}`;
+  if (!scanner) throw Object.assign(new Error('No scanner in this app build'), { code: 'ERR_NO_MODULE' });
+  const pages = await scanner.scan(REPORT_MAX_PAGES);
+  if (!pages?.length) return null;
+  return pages.map((path, i) => {
+    const uri = path.startsWith('file://') || path.startsWith('content://') ? path : `file://${path}`;
     return { uri, name: `scan-${i + 1}.jpg`, type: 'image/jpeg', size: sizeOf(uri) };
   });
 }
