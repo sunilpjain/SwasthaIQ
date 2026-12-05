@@ -138,6 +138,30 @@ describe('report upload queue (DIG-65)', () => {
     expect(q.pending()).toEqual([]);
   });
 
+  it('keeps scanned pages with their visit: waits for it however long, never sends them without it', async () => {
+    const store = memoryStore();
+    let arrived = false;
+    const visitIds: (string | null)[] = [];
+    const send = jest.fn(async (u: QueuedUpload) => {
+      visitIds.push(u.visitId);
+      if (!arrived) throw new ApiError(404, 'not_found', 'Visit not found');
+      return report;
+    });
+    const q = new ReportUploadQueue(store, send, ids);
+    await expect(q.add({ patientId: 'p1', visitId: null, kind: 'scan', files: [jpg()] })).rejects.toThrow(
+      /belong to a visit/,
+    );
+    await q.add({ patientId: 'p1', visitId: 'v-new', kind: 'scan', files: [jpg(1000, 1), jpg(1000, 2)] });
+    for (let i = 0; i < 8; i++) await q.flush();
+    expect(q.pending()).toEqual([
+      expect.objectContaining({ kind: 'scan', visitId: 'v-new', state: 'waiting' }),
+    ]);
+    arrived = true;
+    await q.flush();
+    expect(visitIds.every((v) => v === 'v-new')).toBe(true);
+    expect(q.pending()).toEqual([]);
+  });
+
   it('retries on server errors without failing the report, and on request', async () => {
     const store = memoryStore();
     const send = jest

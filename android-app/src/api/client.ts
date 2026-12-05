@@ -1,34 +1,35 @@
 import type {
   AllergyList,
+  AppEventBatch,
   DiagnosisFavourite,
+  Dictation,
+  FieldProposal,
   HealthResponse,
+  LabConfirmInput,
+  LabHistory,
+  MedicineCatalogue,
+  MedicineFavourite,
   Patient,
   PatientCondition,
   PatientConditionInput,
   PatientConditionUpdate,
-  QueueResetResult,
   PatientDetail,
   PatientReport,
-  Dictation,
-  FieldProposal,
-  ProposalDecisionsInput,
-  LabConfirmInput,
-  LabHistory,
-  ReportKind,
-  QueueEntry,
-  UserSummary,
-  VisitDetail,
-  MedicineCatalogue,
-  MedicineFavourite,
-  AppEventBatch,
   PrintCopyInput,
   PrintSections,
+  ProposalDecisionsInput,
+  QueueEntry,
+  QueueResetResult,
+  ReportKind,
   SignInput,
   SummaryDocument,
   Trend,
   TrendOption,
+  UserSummary,
   VisitAmendmentInput,
+  VisitDetail,
   VisitDraftInput,
+  VisitScan,
 } from '@swasthyaiq/shared';
 
 /** Error codes the API returns in `{ code }`; the app maps them to messages and actions. */
@@ -207,7 +208,21 @@ export class ApiClient {
   report(id: string): Promise<PatientReport> {
     return this.request('GET', `/reports/${encodeURIComponent(id)}`);
   }
-  /** The stored report: a PDF, or a JPG/PNG photo. */
+  /** DIG-62: pages scanned in this visit, oldest first. */
+  visitScans(visitId: string): Promise<VisitScan[]> {
+    return this.request('GET', `/visits/${encodeURIComponent(visitId)}/scans`);
+  }
+  /** DIG-62: uploads scanned pages to the visit; a retry with the same clientUploadId is stored once. */
+  async uploadScan(
+    visitId: string,
+    input: { clientUploadId: string; files: { name: string; data: Blob }[] },
+  ): Promise<VisitScan> {
+    const form = new FormData();
+    form.append('clientUploadId', input.clientUploadId);
+    for (const f of input.files) form.append('files', f.data, f.name);
+    return this.request('POST', `/visits/${encodeURIComponent(visitId)}/scans`, true, form, 120_000);
+  }
+  /** The stored report (or scan): a PDF, or a JPG/PNG photo. */
   reportFile(id: string): Promise<Uint8Array> {
     return this.binary('GET', `/reports/${encodeURIComponent(id)}/file`, undefined, '*/*');
   }

@@ -18,11 +18,12 @@ import {
   REPORT_MAX_PAGES,
   type LabHistory,
   type PatientReport,
+  type VisitScan,
 } from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { parseLabConfirm } from './lab-confirm';
-import { parseUploadInput, ReportsService } from './reports.service';
+import { parseScanInput, parseUploadInput, ReportsService } from './reports.service';
 
 /** DIG-65: lab and narrative reports, added from the phone and read in the background. Doctors only. */
 @ApiTags('reports')
@@ -57,6 +58,39 @@ export class ReportsController {
       input,
       (files ?? []).map((f) => ({ buffer: f.buffer, size: f.size })),
     );
+  }
+
+  /**
+   * DIG-62: pages scanned in a consult (handwritten notes, old records), kept with the visit.
+   * Multipart form: optional `clientUploadId`, and `files` (1–10 JPG/PNG pages, or one PDF).
+   */
+  @Post('visits/:id/scans')
+  @Audit('scan.upload')
+  @ApiConsumes('multipart/form-data')
+  @UseInterceptors(
+    FilesInterceptor('files', REPORT_MAX_PAGES, {
+      limits: { fileSize: REPORT_MAX_BYTES, files: REPORT_MAX_PAGES, fields: 2, fieldSize: 200 },
+    }),
+  )
+  uploadScan(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) visitId: string,
+    @UploadedFiles() files: { buffer: Buffer; size: number }[] | undefined,
+    @Body() body: Record<string, unknown>,
+  ): Promise<VisitScan> {
+    const { clientUploadId } = parseScanInput(body ?? {});
+    return this.reports.uploadScan(
+      user,
+      visitId,
+      clientUploadId,
+      (files ?? []).map((f) => ({ buffer: f.buffer, size: f.size })),
+    );
+  }
+
+  /** DIG-62: the visit's scanned pages; view one with GET /reports/:id/file. */
+  @Get('visits/:id/scans')
+  scans(@Param('id', new ParseUUIDPipe()) visitId: string): Promise<VisitScan[]> {
+    return this.reports.scans(visitId);
   }
 
   @Get('patients/:id/reports')

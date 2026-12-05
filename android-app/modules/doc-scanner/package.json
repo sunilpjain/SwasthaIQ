@@ -1,0 +1,6 @@
+{
+  "name": "doc-scanner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DIG-62: Google ML Kit document scanner (edges, crop, clean-up, several pages) as a local Expo module, Android only"
+}
