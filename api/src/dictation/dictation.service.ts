@@ -64,6 +64,13 @@ export type Emit = (msg: DictationServerEvent) => void;
 
 @Injectable()
 export class DictationService {
+  /**
+   * Runs being ended, by dictation id. A phone that reconnects straight after its socket dropped
+   * must wait for the old run's seconds to be saved, or it would resume from the old total and
+   * save over them.
+   */
+  private readonly ending = new Map<string, Promise<unknown>>();
+
   constructor(
     @Inject(DB) private readonly db: Db,
     @Inject(SPEECH_ENGINE) private readonly engine: SpeechEngine,
@@ -111,6 +118,7 @@ export class DictationService {
     let savedSeconds = 0;
     let segments: DictationSegment[] = [];
     if (dictationId) {
+      await this.ending.get(dictationId);
       const d = await this.db
         .selectFrom('dictations')
         .select(['id', 'status', 'audio_seconds'])
@@ -174,6 +182,23 @@ export class DictationService {
 
   /** Ends the engine run: waits for the last final, saves the seconds, records usage. */
   async endRun(user: AuthUser, a: Active, stop: boolean): Promise<number> {
+    const p = this.finishRun(user, a, stop);
+    await this.whileEnding(a.id, p);
+    return p;
+  }
+
+  /** Resuming this dictation waits for `p` (its run being ended) to settle. */
+  whileEnding(dictationId: string, p: Promise<unknown>): Promise<unknown> {
+    const done = p
+      .catch(() => undefined)
+      .finally(() => {
+        if (this.ending.get(dictationId) === done) this.ending.delete(dictationId);
+      });
+    this.ending.set(dictationId, done);
+    return done;
+  }
+
+  private async finishRun(user: AuthUser, a: Active, stop: boolean): Promise<number> {
     if (a.opening) await a.opening.catch(() => undefined);
     if (a.session) {
       const s = a.session;
@@ -393,11 +418,15 @@ export class DictationRelay {
   /** The phone's socket closed: end the run, keep the dictation open to continue. */
   close(): Promise<void> {
     this.closed = true;
-    return this.run(async () => {
+    const id = this.active?.id;
+    const p = this.run(async () => {
       const a = this.active;
       this.active = null;
       if (a) await this.svc.endRun(this.user, a, false);
     });
+    // Registered now, not when the queue reaches it, so a fast reconnect waits for the save.
+    if (id) void this.svc.whileEnding(id, p);
+    return p;
   }
 
   onPartial(a: Active, text: string, language: string | null): void {
