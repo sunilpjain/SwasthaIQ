@@ -60,20 +60,26 @@ export const fileUploadStore: UploadStore = {
   },
 };
 
-/** Reports uploaded this run, so a card can show them before its next refresh. */
-type Uploaded = (patientId: string) => void;
-const uploadedListeners = new Set<Uploaded>();
+/** Reports (and scans) uploaded this run, so a card can show them before its next refresh. */
+type UploadedListener = (patientId: string) => void;
+const uploadedListeners = new Set<UploadedListener>();
 
 export const reportUploads = new ReportUploadQueue(
   fileUploadStore,
-  (u) =>
-    api.uploadReport(u.patientId, {
+  (u) => {
+    // expo-file-system Files are Blob-like: Expo's fetch reads their bytes into the upload.
+    const files = u.files.map((f) => ({ name: f.name, data: new File(f.uri) as unknown as Blob }));
+    if (u.kind === 'scan') {
+      // DIG-62: add() refuses a scan without its visit.
+      return api.uploadScan(u.visitId ?? '', { clientUploadId: u.clientUploadId, files });
+    }
+    return api.uploadReport(u.patientId, {
       kind: u.kind,
       visitId: u.visitId,
       clientUploadId: u.clientUploadId,
-      // expo-file-system Files are Blob-like: Expo's fetch reads their bytes into the upload.
-      files: u.files.map((f) => ({ name: f.name, data: new File(f.uri) as unknown as Blob })),
-    }),
+      files,
+    });
+  },
   () => Crypto.randomUUID(),
   (r) => {
     for (const fn of uploadedListeners) fn(r.patientId);
@@ -85,7 +91,7 @@ export function notifyReportsChanged(patientId: string): void {
   for (const fn of uploadedListeners) fn(patientId);
 }
 
-export function onReportUploaded(fn: Uploaded): () => void {
+export function onReportUploaded(fn: UploadedListener): () => void {
   uploadedListeners.add(fn);
   return () => uploadedListeners.delete(fn);
 }

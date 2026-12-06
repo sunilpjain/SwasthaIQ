@@ -14,15 +14,17 @@ import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 type Load =
   | { status: 'loading' }
   | { status: 'error'; offline: boolean }
-  | { status: 'ready'; report: PatientReport; uri: string; isPdf: boolean };
+  /** report is null for scanned pages (DIG-62): only the file is shown. */
+  | { status: 'ready'; report: PatientReport | null; uri: string; isPdf: boolean };
 
 /**
  * DIG-65: one uploaded report: the file as stored, with what was read from it. Lab values are
  * shown as read and are not part of the record until the doctor confirms them (DIG-67); `own`
- * (the patient's own doctor) shows the button to confirm or correct them.
+ * (the patient's own doctor) shows the button to confirm or correct them. `scan` opens a visit's
+ * scanned pages (DIG-62), which have the file only.
  */
 export default function ReportScreen() {
-  const { id, own } = useLocalSearchParams<{ id: string; own?: string }>();
+  const { id, own, scan } = useLocalSearchParams<{ id: string; own?: string; scan?: string }>();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [showValues, setShowValues] = useState(false);
@@ -31,21 +33,25 @@ export default function ReportScreen() {
     if (!id) return;
     setLoad({ status: 'loading' });
     try {
-      const [report, bytes] = await Promise.all([api.report(id), api.reportFile(id)]);
+      const [report, bytes] = await Promise.all([
+        scan === '1' ? Promise.resolve(null) : api.report(id),
+        api.reportFile(id),
+      ]);
       const file = await saveReportFile(bytes, id);
       setLoad({ status: 'ready', report, ...file });
     } catch (e) {
       setLoad({ status: 'error', offline: e instanceof ApiError && e.code === 'network' });
     }
-  }, [id]);
+  }, [id, scan]);
 
   useEffect(() => {
     void start();
   }, [start]);
 
-  const s = load.status === 'ready' ? reportLine(load.report) : null;
-  const values = load.status === 'ready' ? (load.report.lab?.values ?? []) : [];
-  const blocks = load.status === 'ready' ? (load.report.lab?.textBlocks ?? []) : [];
+  const report = load.status === 'ready' ? load.report : null;
+  const s = report ? reportLine(report) : null;
+  const values = report?.lab?.values ?? [];
+  const blocks = report?.lab?.textBlocks ?? [];
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
@@ -60,7 +66,7 @@ export default function ReportScreen() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <Text style={styles.title} accessibilityRole="header">
-            {s?.title ?? 'Report'}
+            {s?.title ?? (scan === '1' ? 'Scanned pages' : 'Report')}
           </Text>
           {s ? <Text style={styles.sub}>{s.line}</Text> : null}
         </View>
@@ -81,14 +87,14 @@ export default function ReportScreen() {
         </View>
       ) : (
         <>
-          {own === '1' && load.report.kind === 'lab_report' && load.report.lab ? (
+          {own === '1' && report?.kind === 'lab_report' && report.lab ? (
             <Pressable
               style={styles.confirm}
-              onPress={() => router.replace({ pathname: '/lab-confirm', params: { id: load.report.id } })}
+              onPress={() => router.replace({ pathname: '/lab-confirm', params: { id: report.id } })}
               accessibilityRole="button"
             >
               <Text style={styles.confirmText}>
-                {load.report.lab.confirmed ? 'Correct the values' : 'Confirm the values'}
+                {report.lab.confirmed ? 'Correct the values' : 'Confirm the values'}
               </Text>
             </Pressable>
           ) : null}
@@ -107,7 +113,7 @@ export default function ReportScreen() {
               </Pressable>
               {showValues ? (
                 <ScrollView style={styles.values}>
-                  {!load.report.lab?.confirmed ? (
+                  {!report?.lab?.confirmed ? (
                     <Text style={styles.note}>
                       As read from the report; not in the record until confirmed.
                     </Text>

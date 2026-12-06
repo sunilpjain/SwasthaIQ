@@ -2,8 +2,9 @@ import {
   REPORT_MAX_BYTES,
   REPORT_MAX_PAGES,
   type PatientReport,
-  type ReportKind,
   type ReportMimeType,
+  type UploadKind,
+  type VisitScan,
 } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 
@@ -28,7 +29,8 @@ export interface QueuedUpload {
   clientUploadId: string;
   patientId: string;
   visitId: string | null;
-  kind: ReportKind;
+  /** DIG-62: 'scan' = pages scanned in a consult, always with their visit. */
+  kind: UploadKind;
   files: PickedFile[];
   createdAt: string;
   state: UploadState;
@@ -47,7 +49,10 @@ export interface UploadStore {
   wipe(): Promise<void>;
 }
 
-export type SendUpload = (u: QueuedUpload) => Promise<PatientReport>;
+/** What the server keeps: a report, or a visit's scanned pages. */
+export type Uploaded = PatientReport | VisitScan;
+
+export type SendUpload = (u: QueuedUpload) => Promise<Uploaded>;
 
 /** A visit is created on its first draft save; until then the server doesn't know it (404). */
 const VISIT_WAIT_TRIES = 5;
@@ -73,7 +78,7 @@ export class ReportUploadQueue {
     private readonly store: UploadStore,
     private readonly send: SendUpload,
     private readonly newId: () => string,
-    private readonly onUploaded: (r: PatientReport) => void = () => undefined,
+    private readonly onUploaded: (r: Uploaded) => void = () => undefined,
   ) {}
 
   /** Loads what was queued before the app last closed. */
@@ -99,9 +104,10 @@ export class ReportUploadQueue {
   async add(input: {
     patientId: string;
     visitId: string | null;
-    kind: ReportKind;
+    kind: UploadKind;
     files: PickedFile[];
   }): Promise<QueuedUpload> {
+    if (input.kind === 'scan' && !input.visitId) throw new Error('Scanned pages belong to a visit.');
     const problem = checkFiles(input.files);
     if (problem) throw new Error(problem);
     await this.init();
@@ -182,11 +188,12 @@ export class ReportUploadQueue {
     }
     if (e.status === 404 && u.visitId && e.code === 'not_found') {
       // The visit's first draft save hasn't reached the server yet; after a few tries, add the
-      // report to the patient without the visit rather than lose it.
+      // report to the patient without the visit rather than lose it. Scanned pages have no home
+      // but their visit, so they keep waiting for it.
       this.update(u.clientUploadId, {
         state: 'waiting',
         tries,
-        visitId: tries >= VISIT_WAIT_TRIES ? null : u.visitId,
+        visitId: tries >= VISIT_WAIT_TRIES && u.kind !== 'scan' ? null : u.visitId,
         message: null,
       });
       return false;

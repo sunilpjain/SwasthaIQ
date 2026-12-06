@@ -1,11 +1,19 @@
-import { reportErrorMessage, shortDate, type PatientReport, type ReportKind } from '@swasthyaiq/shared';
+import {
+  reportErrorMessage,
+  shortDate,
+  type PatientReport,
+  type UploadKind,
+  type VisitScan,
+} from '@swasthyaiq/shared';
+import { istTime } from '../queue/queue-view';
 import type { QueuedUpload } from './upload-queue';
 
 /** DIG-65: what the Reports card says about each report. */
 
-export const KIND_LABEL: Record<ReportKind, string> = {
+export const KIND_LABEL: Record<UploadKind, string> = {
   lab_report: 'Lab report',
   narrative_report: 'Other report',
+  scan: 'Scanned pages',
 };
 
 export type Tone = 'normal' | 'busy' | 'attention' | 'error';
@@ -31,6 +39,16 @@ export function queuedLine(u: QueuedUpload): StatusLine {
     default:
       return { title, line: 'Waiting to upload', tone: 'busy' };
   }
+}
+
+/** DIG-62: scanned pages on the server, kept with the visit; their text is not read yet. */
+export function scanLine(s: VisitScan): StatusLine {
+  const n = s.pages ?? 1;
+  return {
+    title: `${KIND_LABEL.scan} · ${n} page${n === 1 ? '' : 's'}`,
+    line: `Saved with this visit at ${istTime(s.createdAt)}`,
+    tone: 'normal',
+  };
 }
 
 /** A report on the server. */

@@ -22,7 +22,6 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-blob-util": "^1.2.0",
-    "react-native-document-scanner-plugin": "2.0.4",
     "react-native-pdf": "^7.0.5",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1"
@@ -36,7 +35,7 @@
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
+    "android": "expo run:android",
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:ci": "jest --ci"

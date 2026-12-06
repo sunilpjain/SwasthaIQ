@@ -96,7 +96,9 @@ export default function StartFrom({
           disabled={busy}
           accessibilityRole="button"
         >
-          <Text style={styles.buttonText}>Template ▾</Text>
+          <Text style={styles.buttonText} numberOfLines={1}>
+            Template ▾
+          </Text>
         </Pressable>
       ) : null}
       {lastVisit ? (
@@ -107,7 +109,9 @@ export default function StartFrom({
           accessibilityRole="button"
           accessibilityLabel={`Copy history, medicines and diagnoses from your visit of ${shortDate(lastVisit.visitDate, true)}`}
         >
-          <Text style={styles.buttonText}>Copy last visit ({shortDate(lastVisit.visitDate)})</Text>
+          <Text style={styles.buttonText} numberOfLines={1}>
+            Last visit · {shortDate(lastVisit.visitDate)}
+          </Text>
         </Pressable>
       ) : null}
       <Modal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
@@ -133,7 +137,7 @@ export default function StartFrom({
               ))}
             </ScrollView>
             <Pressable style={styles.cancel} onPress={() => setPicking(false)} accessibilityRole="button">
-              <Text style={styles.buttonText}>Cancel</Text>
+              <Text style={styles.cancelText}>Cancel</Text>
             </Pressable>
           </View>
         </View>
@@ -143,18 +147,20 @@ export default function StartFrom({
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  // One line on a phone: label and both buttons, the buttons sharing what is left.
+  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   label: { ...type.label, color: colors.onSurfaceVariant },
   button: {
+    flexShrink: 1,
     minHeight: MIN_TAP,
     borderRadius: radius.full,
     borderWidth: 1,
     borderColor: colors.outline,
-    paddingHorizontal: spacing.md,
+    paddingHorizontal: 12,
     justifyContent: 'center',
     backgroundColor: colors.surface,
   },
-  buttonText: { ...type.labelLarge, color: colors.primary },
+  buttonText: { ...type.label, color: colors.primary },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.35)' },
   sheet: {
     backgroundColor: colors.surface,
@@ -174,4 +180,5 @@ const styles = StyleSheet.create({
   },
   itemTitle: { ...type.bodyStrong, color: colors.onSurface },
   cancel: { minHeight: MIN_TAP, alignItems: 'center', justifyContent: 'center' },
+  cancelText: { ...type.labelLarge, color: colors.primary },
 });

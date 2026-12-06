@@ -40,7 +40,8 @@ jobs:
         run: npx expo prebuild --platform android --no-install --clean
       - name: List the local modules Gradle sees
         working-directory: android-app/android
-        run: ./gradlew projects --no-daemon -q | grep -i -E "pcm|Project" || true
-      - name: Compile the PCM recorder module (Kotlin)
+        run: ./gradlew projects --no-daemon -q | grep -i -E "pcm|scanner|Project" || true
+      - name: Compile the local modules (Kotlin)
         working-directory: android-app/android
-        run: ./gradlew :pcm-recorder:compileReleaseKotlin --no-daemon --stacktrace
+        # DIG-56 PCM recorder; DIG-62 ML Kit document scanner.
+        run: ./gradlew :pcm-recorder:compileReleaseKotlin :doc-scanner:compileReleaseKotlin --no-daemon --stacktrace

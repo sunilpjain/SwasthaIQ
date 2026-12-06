@@ -1,5 +1,5 @@
 import type { PatientReport, ReportLabValue } from '@swasthyaiq/shared';
-import { anyReading, queuedLine, reportLine } from './report-status';
+import { anyReading, queuedLine, reportLine, scanLine } from './report-status';
 import type { QueuedUpload } from './upload-queue';
 
 const base: PatientReport = {
@@ -106,5 +106,25 @@ describe('report status lines (DIG-65)', () => {
     });
     expect(anyReading([base, { ...base, status: 'processing' }])).toBe(true);
     expect(anyReading([base])).toBe(false);
+  });
+});
+
+describe('scanned pages (DIG-62)', () => {
+  it('says how many pages and when they were saved with the visit', () => {
+    const scan = {
+      id: 's1',
+      patientId: 'p1',
+      visitId: 'v1',
+      pages: 3,
+      bytes: 9000,
+      createdAt: '2026-12-05T05:12:00Z',
+      createdByName: 'Dr. Saiyam Shah',
+    };
+    expect(scanLine(scan)).toEqual({
+      title: 'Scanned pages · 3 pages',
+      line: 'Saved with this visit at 10:42 am',
+      tone: 'normal',
+    });
+    expect(scanLine({ ...scan, pages: 1 }).title).toBe('Scanned pages · 1 page');
   });
 });

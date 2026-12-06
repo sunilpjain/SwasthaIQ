@@ -196,10 +196,13 @@ export default function DictationPanel({
 
   const current = sessionRef.current?.s ?? null;
   const finished = (saved ?? []).filter((d) => d.id !== view?.dictationId || !active);
+  const recording = !!view && (active || view.phase === 'failed');
+  // Nothing to show takes no room (an empty view would still add the page's gap).
+  if (!recording && !finished.length) return null;
 
   return (
     <View style={{ gap: spacing.sm }}>
-      {view && (active || view.phase === 'failed') ? (
+      {view && recording ? (
         <RecordingCard
           view={view}
           onPause={() => void current?.pause()}
