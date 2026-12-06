@@ -11,6 +11,8 @@ export type Job =
   | { type: 'render-summary'; visitId: string; version: number }
   /** DIG-65: read an uploaded report (lab values or a narrative summary). */
   | { type: 'read-report'; attachmentId: string }
+  /** DIG-63: read a visit's scanned pages with the OCR engines. */
+  | { type: 'read-scan'; attachmentId: string }
   /** DIG-59: split a stopped dictation into proposals for the note. */
   | { type: 'structure-dictation'; dictationId: string };
 
@@ -26,7 +28,7 @@ export interface JobQueue {
 function isJob(v: unknown): v is Job {
   const j = (v ?? {}) as Record<string, unknown>;
   if (j.type === 'render-summary') return typeof j.visitId === 'string' && typeof j.version === 'number';
-  if (j.type === 'read-report') return typeof j.attachmentId === 'string';
+  if (j.type === 'read-report' || j.type === 'read-scan') return typeof j.attachmentId === 'string';
   if (j.type === 'structure-dictation') return typeof j.dictationId === 'string';
   return false;
 }

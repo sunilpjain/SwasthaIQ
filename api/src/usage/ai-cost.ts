@@ -24,3 +24,14 @@ export const SARVAM_STT_INR_PER_MIN = 0.49;
 export function sttCostInr(seconds: number): number {
   return Math.round((seconds / 60) * SARVAM_STT_INR_PER_MIN * 100) / 100;
 }
+
+/**
+ * Textract AnalyzeDocument with TABLES, list price per page (USD 15 per 1,000 pages for the first
+ * million a month). Used for scanned pages (DIG-63).
+ */
+export const TEXTRACT_TABLES_USD_PER_PAGE = 0.015;
+
+/** Rupees for pages read by Textract, rounded to paise. */
+export function textractCostInr(pages: number): number {
+  return Math.round(pages * TEXTRACT_TABLES_USD_PER_PAGE * USD_TO_INR * 100) / 100;
+}

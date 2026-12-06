@@ -6,7 +6,7 @@ import { api } from '../auth/SessionProvider';
 import Card, { cardStyles } from '../patient/Card';
 import { colors } from '../theme/tokens';
 import { scannerProblem, scanPages } from './pick';
-import { queuedLine, scanLine } from './report-status';
+import { anyReading, queuedLine, scanLine } from './report-status';
 import { onReportUploaded, reportUploads } from './reports';
 import { Row } from './ReportsCard';
 
@@ -14,7 +14,7 @@ import { Row } from './ReportsCard';
  * DIG-62: pages scanned in a consult (a handwritten note, an old record). The Google ML Kit
  * scanner finds the edges, crops and cleans up each page; the pages are queued on the phone
  * first (so scanning works without a signal), then kept with the visit as one file, whether or
- * not their text is used. Reading the text comes with DIG-63.
+ * not their text is used. DIG-63: the text is read in the background by OCR.
  */
 
 /** Opens the scanner and queues the pages for the visit. */
@@ -39,6 +39,8 @@ export async function scanIntoVisit(
     Alert.alert('Pages not added', (e as Error).message);
   }
 }
+
+const POLL_MS = 5_000;
 
 const queuedScans = (patientId: string, visitId: string) =>
   reportUploads.pending(patientId).filter((u) => u.kind === 'scan' && u.visitId === visitId);
@@ -77,6 +79,14 @@ export default function ScansCard({
       if (id === patientId) void refresh();
     });
   }, [patientId, refresh]);
+
+  // DIG-63: keep checking while the text is being read.
+  const reading = scans ? anyReading(scans) : false;
+  useEffect(() => {
+    if (!reading) return;
+    const t = setInterval(() => void refresh(), POLL_MS);
+    return () => clearInterval(t);
+  }, [reading, refresh]);
 
   const empty = !queued.length && !scans?.length;
   if (hideWhenEmpty && empty) return null;

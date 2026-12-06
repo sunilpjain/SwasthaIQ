@@ -18,7 +18,6 @@ import {
   type ReportKind,
   type ReportLabResult,
   type ReportMimeType,
-  type VisitScan,
 } from '@swasthyaiq/shared';
 import type { AuthUser } from '../auth/auth.decorators';
 import { notYourPatient } from '../clinic/clinic.service';
@@ -63,7 +62,7 @@ export function parseUploadInput(body: Record<string, unknown>): UploadInput {
   };
 }
 
-function optionalUuid(v: unknown, name: string): string | null {
+export function optionalUuid(v: unknown, name: string): string | null {
   if (v === undefined || v === null || v === '') return null;
   if (typeof v !== 'string' || !isUuid(v)) {
     throw new BadRequestException({ code: 'invalid_input', message: `${name} must be a UUID` });
@@ -81,26 +80,6 @@ const EXT: Record<ReportMimeType, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
 };
-
-type ScanRow = {
-  id: string;
-  patient_id: string;
-  visit_id: string | null;
-  pages: number | null;
-  bytes: number;
-  created_at: Date;
-  display_name: string;
-};
-
-const toScan = (r: ScanRow): VisitScan => ({
-  id: r.id,
-  patientId: r.patient_id,
-  visitId: r.visit_id ?? '',
-  pages: r.pages,
-  bytes: r.bytes,
-  createdAt: new Date(r.created_at).toISOString(),
-  createdByName: r.display_name,
-});
 
 const istDate = (d: Date) => new Date(d.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 
@@ -184,96 +163,6 @@ export class ReportsService {
       'report uploaded',
     );
     return this.one(id);
-  }
-
-  /**
-   * DIG-62: pages scanned in a consult, kept with the visit. Only the visit's own doctor adds
-   * them; a signed visit still takes them (an upload queued offline may arrive after signing).
-   * Not read yet: that comes with DIG-63. A retried upload (same clientUploadId) returns the first.
-   */
-  async uploadScan(
-    user: AuthUser,
-    visitId: string,
-    clientUploadId: string | null,
-    parts: UploadPart[],
-  ): Promise<VisitScan> {
-    assertUuid(visitId, 'Visit');
-    const visit = await this.db
-      .selectFrom('visits')
-      .select(['patient_id', 'doctor_id'])
-      .where('id', '=', visitId)
-      .executeTakeFirst();
-    if (!visit) throw new NotFoundException({ code: 'not_found', message: 'Visit not found' });
-    if (visit.doctor_id !== user.id) {
-      throw new ForbiddenException({
-        code: 'not_your_visit',
-        message: 'This visit belongs to another doctor',
-      });
-    }
-
-    const earlier = await this.byClientId(user.id, clientUploadId);
-    if (earlier) return this.scan(earlier);
-
-    const stored = await toStoredFile(parts);
-    const id = randomUUID();
-    const key = `patients/${visit.patient_id}/scans/${id}.${EXT[stored.mimeType]}`;
-    await this.files.put(key, stored.body, stored.mimeType);
-    try {
-      await this.db
-        .insertInto('attachments')
-        .values({
-          id,
-          patient_id: visit.patient_id,
-          visit_id: visitId,
-          kind: 'scan',
-          s3_key: key,
-          mime_type: stored.mimeType,
-          bytes: stored.body.length,
-          pages: stored.pages,
-          status: 'ready',
-          client_upload_id: clientUploadId,
-          created_by: user.id,
-        })
-        .execute();
-    } catch (err) {
-      const winner = await this.byClientId(user.id, clientUploadId);
-      if (winner) return this.scan(winner);
-      throw err;
-    }
-    logger.info({ scanId: id, visitId, pages: stored.pages, bytes: stored.body.length }, 'scan uploaded');
-    return this.scan(id);
-  }
-
-  /** DIG-62: the visit's scanned pages, oldest first. Both doctors can read them. */
-  async scans(visitId: string): Promise<VisitScan[]> {
-    assertUuid(visitId, 'Visit');
-    const rows = await this.scanQuery()
-      .where('attachments.visit_id', '=', visitId)
-      .orderBy('attachments.created_at')
-      .execute();
-    return rows.map(toScan);
-  }
-
-  private async scan(id: string): Promise<VisitScan> {
-    const row = await this.scanQuery().where('attachments.id', '=', id).executeTakeFirst();
-    if (!row) throw new NotFoundException({ code: 'not_found', message: 'Scan not found' });
-    return toScan(row);
-  }
-
-  private scanQuery() {
-    return this.db
-      .selectFrom('attachments')
-      .innerJoin('users', 'users.id', 'attachments.created_by')
-      .select([
-        'attachments.id',
-        'attachments.patient_id',
-        'attachments.visit_id',
-        'attachments.pages',
-        'attachments.bytes',
-        'attachments.created_at',
-        'users.display_name',
-      ])
-      .where('attachments.kind', '=', 'scan');
   }
 
   /** Every report of the patient, newest first. Both doctors can read them. */

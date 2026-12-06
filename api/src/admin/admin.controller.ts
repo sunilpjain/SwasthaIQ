@@ -15,6 +15,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { Audit } from '../audit/audit.interceptor';
 import { AuditService } from '../audit/audit.service';
+import type { OcrEngineConfig } from '@swasthyaiq/shared';
+import { SettingsService } from '../settings/settings.service';
 import { AdminService } from './admin.service';
 
 /** Endpoints for the web Admin dashboard — admin role only. */
@@ -26,7 +28,20 @@ export class AdminController {
   constructor(
     private readonly admin: AdminService,
     private readonly audit: AuditService,
+    private readonly settings: SettingsService,
   ) {}
+
+  /** DIG-63: which OCR engines read scanned pages: both (default), textract or vision. */
+  @Get('settings/ocr-engine')
+  ocrEngine(): Promise<OcrEngineConfig> {
+    return this.settings.ocrEngine();
+  }
+
+  @Put('settings/ocr-engine')
+  @Audit('settings.ocr_engine')
+  setOcrEngine(@CurrentUser() admin: AuthUser, @Body('engine') engine: unknown): Promise<OcrEngineConfig> {
+    return this.settings.setOcrEngine(admin, engine);
+  }
 
   @Get('users')
   users() {

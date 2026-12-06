@@ -29,6 +29,9 @@ import { JobsWorker } from './jobs/jobs.worker';
 import { LabExtractionService } from './labs/lab-extraction.service';
 import { ReportsController } from './reports/reports.controller';
 import { ReportsService } from './reports/reports.service';
+import { OCR_ENGINES_TOKEN, UnavailableOcrReader, type OcrReader } from './scans/ocr-engine';
+import { ScansService } from './scans/scans.service';
+import { SettingsService } from './settings/settings.service';
 import { UnavailableLabReader, type LabReader } from './labs/lab-reader';
 import { LAB_READER } from './labs/tokens';
 import { PrintSectionsController, SummaryController } from './summary/summary.controller';
@@ -59,6 +62,8 @@ export interface AppDeps {
   speech?: SpeechEngine;
   /** DIG-59: dictation transcript to note proposals (Bedrock on AWS). */
   structurer?: NoteStructurer;
+  /** DIG-63: OCR engines for scanned pages (Textract and Claude vision on AWS). */
+  ocrReaders?: OcrReader[];
 }
 
 /**
@@ -98,6 +103,15 @@ export class AppModule {
         { provide: LAB_READER, useValue: deps.labReader ?? new UnavailableLabReader() },
         { provide: SPEECH_ENGINE, useValue: deps.speech ?? new UnavailableSpeechEngine() },
         { provide: NOTE_STRUCTURER, useValue: deps.structurer ?? new UnavailableNoteStructurer() },
+        {
+          provide: OCR_ENGINES_TOKEN,
+          useValue: deps.ocrReaders ?? [
+            new UnavailableOcrReader('textract'),
+            new UnavailableOcrReader('vision'),
+          ],
+        },
+        ScansService,
+        SettingsService,
         DictationService,
         DictationStructuringService,
         LabExtractionService,
