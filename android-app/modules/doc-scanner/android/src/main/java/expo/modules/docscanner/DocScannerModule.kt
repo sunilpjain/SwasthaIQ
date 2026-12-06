@@ -7,6 +7,7 @@ import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
 import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.CodedException
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
@@ -40,13 +41,20 @@ class DocScannerModule : Module() {
         .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_FULL)
         .build()
       pending = promise
-      GmsDocumentScanning.getClient(options)
-        .getStartScanIntent(activity)
+      // Anything thrown before the scanner's screen opens must clear `pending`, or every later
+      // tap says "already open" until the app is closed.
+      val start = try {
+        GmsDocumentScanning.getClient(options).getStartScanIntent(activity)
+      } catch (e: Exception) {
+        fail(CodedException("ERR_START", describe(e), e))
+        return@AsyncFunction
+      }
+      start
         .addOnSuccessListener { sender ->
           try {
             activity.startIntentSenderForResult(sender, REQUEST_CODE, null, 0, 0, 0)
           } catch (e: Exception) {
-            fail(CodedException("ERR_START", e.message ?: e.javaClass.simpleName, e))
+            fail(CodedException("ERR_START", describe(e), e))
           }
         }
         .addOnFailureListener { e ->
@@ -55,9 +63,9 @@ class DocScannerModule : Module() {
           } else {
             "ERR_START"
           }
-          fail(CodedException(code, e.message ?: e.javaClass.simpleName, e))
+          fail(CodedException(code, describe(e), e))
         }
-    }
+    }.runOnQueue(Queues.MAIN) // ML Kit's scanner client and startIntentSenderForResult want the UI thread.
 
     OnActivityResult { _, payload ->
       if (payload.requestCode != REQUEST_CODE) return@OnActivityResult
@@ -71,6 +79,15 @@ class DocScannerModule : Module() {
       val pages = result?.pages?.map { it.imageUri.toString() } ?: emptyList()
       promise.resolve(if (pages.isEmpty()) null else pages)
     }
+  }
+
+  /**
+   * The error with where it happened (class.method:line of the first frames), so a failure on a
+   * doctor's phone can be traced without logs. Holds no patient data.
+   */
+  private fun describe(e: Throwable): String {
+    val frames = e.stackTrace.take(4).joinToString(" < ") { "${it.className.substringAfterLast('.')}.${it.methodName}:${it.lineNumber}" }
+    return "${e.javaClass.simpleName}: ${e.message ?: "no message"} at $frames"
   }
 
   private fun fail(e: CodedException) {
