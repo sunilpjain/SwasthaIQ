@@ -108,10 +108,10 @@ const styles = StyleSheet.create({
   },
   toggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: MIN_TAP },
   chevron: { fontSize: 18, color: colors.onSurfaceVariant, width: 18 },
-  title: { ...type.titleLarge, color: colors.onSurface },
+  title: { ...type.sectionTitle, color: colors.onSurface },
   summary: { ...type.label, color: colors.onSurfaceVariant },
-  done: { ...type.titleLarge, color: colors.success },
-  warn: { ...type.titleLarge, color: colors.warning },
+  done: { ...type.sectionTitle, color: colors.success },
+  warn: { ...type.sectionTitle, color: colors.warning },
   action: { minHeight: MIN_TAP, minWidth: MIN_TAP, alignItems: 'flex-end', justifyContent: 'center' },
   actionText: { ...type.labelLarge, color: colors.primary },
 });

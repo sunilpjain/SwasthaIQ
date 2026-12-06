@@ -101,6 +101,8 @@ export const radius = { sm: 8, md: 12, lg: 16, full: 999 } as const;
 export const type = {
   headline: { fontSize: 24, lineHeight: 32, fontWeight: '500' as const },
   titleLarge: { fontSize: 22, lineHeight: 28, fontWeight: '500' as const },
+  /** Section (card) headings: two points under titleLarge, so long forms show more per screen. */
+  sectionTitle: { fontSize: 20, lineHeight: 26, fontWeight: '500' as const },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '500' as const },
   body: { fontSize: 16, lineHeight: 24, fontWeight: '400' as const },
   bodyStrong: { fontSize: 16, lineHeight: 24, fontWeight: '500' as const },
