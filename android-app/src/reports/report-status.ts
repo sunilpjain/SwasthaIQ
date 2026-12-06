@@ -1,6 +1,9 @@
 import {
+  OCR_ENGINE_LABEL,
   reportErrorMessage,
+  scanErrorMessage,
   shortDate,
+  type ScanReading,
   type PatientReport,
   type UploadKind,
   type VisitScan,
@@ -41,14 +44,44 @@ export function queuedLine(u: QueuedUpload): StatusLine {
   }
 }
 
-/** DIG-62: scanned pages on the server, kept with the visit; their text is not read yet. */
+/** DIG-62: scanned pages on the server, kept with the visit. DIG-63: their text is read too. */
 export function scanLine(s: VisitScan): StatusLine {
   const n = s.pages ?? 1;
+  const title = `${KIND_LABEL.scan} · ${n} page${n === 1 ? '' : 's'}`;
+  const saved = `Saved with this visit at ${istTime(s.createdAt)}`;
+  if (s.status === 'processing') return { title, line: `${saved} · reading the text…`, tone: 'busy' };
+  if (s.status === 'failed') return { title, line: scanErrorMessage(s.errorCode), tone: 'attention' };
+  // Kept before reading began, or from a server without DIG-63 (fields absent).
+  if (s.lines === null || s.lines === undefined) return { title, line: saved, tone: 'normal' };
   return {
-    title: `${KIND_LABEL.scan} · ${n} page${n === 1 ? '' : 's'}`,
-    line: `Saved with this visit at ${istTime(s.createdAt)}`,
+    title,
+    line: `${s.lines} line${s.lines === 1 ? '' : 's'} read · ${saved.toLowerCase()}`,
     tone: 'normal',
   };
+}
+
+/** DIG-63: how each OCR engine did, e.g. "Claude vision 14 lines, 91% (shown) · Textract 12 lines, 84%". */
+export function engineSummary(r: ScanReading): string {
+  return [...r.reads]
+    .sort((a, b) => Number(b.chosen) - Number(a.chosen))
+    .map((e) => {
+      const name = OCR_ENGINE_LABEL[e.engine];
+      if (e.status === 'failed') return `${name} could not read it`;
+      const pct = e.meanConfidence === null ? '' : `, ${Math.round(e.meanConfidence * 100)}%`;
+      return `${name} ${e.lines} line${e.lines === 1 ? '' : 's'}${pct}${e.chosen ? ' (shown)' : ''}`;
+    })
+    .join(' · ');
+}
+
+/** DIG-63: the lines read, by page, for the scanned-pages screen. */
+export function linesByPage(r: ScanReading): { page: number; lines: ScanReading['lines'] }[] {
+  const out: { page: number; lines: ScanReading['lines'] }[] = [];
+  for (const l of r.lines) {
+    const last = out.at(-1);
+    if (last && last.page === l.page) last.lines.push(l);
+    else out.push({ page: l.page, lines: [l] });
+  }
+  return out;
 }
 
 /** A report on the server. */
@@ -78,6 +111,6 @@ export function reportLine(r: PatientReport): StatusLine {
 }
 
 /** True while the card should keep checking for the result. */
-export function anyReading(reports: PatientReport[]): boolean {
+export function anyReading(reports: (PatientReport | VisitScan)[]): boolean {
   return reports.some((r) => r.status === 'processing');
 }

@@ -3,25 +3,37 @@ import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { PatientReport } from '@swasthyaiq/shared';
+import {
+  OCR_CONFIDENCE_REVIEW,
+  OCR_ENGINE_LABEL,
+  type PatientReport,
+  type ScanReading,
+} from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
 import { saveReportFile } from '../reports/report-files';
-import { reportLine } from '../reports/report-status';
+import { engineSummary, linesByPage, reportLine } from '../reports/report-status';
 import TextBlocks from '../reports/TextBlocks';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
 type Load =
   | { status: 'loading' }
   | { status: 'error'; offline: boolean }
-  /** report is null for scanned pages (DIG-62): only the file is shown. */
-  | { status: 'ready'; report: PatientReport | null; uri: string; isPdf: boolean };
+  /** report is null for scanned pages (DIG-62), which have their reading instead (DIG-63). */
+  | {
+      status: 'ready';
+      report: PatientReport | null;
+      reading: ScanReading | null;
+      uri: string;
+      isPdf: boolean;
+    };
 
 /**
  * DIG-65: one uploaded report: the file as stored, with what was read from it. Lab values are
  * shown as read and are not part of the record until the doctor confirms them (DIG-67); `own`
  * (the patient's own doctor) shows the button to confirm or correct them. `scan` opens a visit's
- * scanned pages (DIG-62), which have the file only.
+ * scanned pages (DIG-62) with the text read from them (DIG-63); lines that were hard to read are
+ * marked for the doctor to check against the page.
  */
 export default function ReportScreen() {
   const { id, own, scan } = useLocalSearchParams<{ id: string; own?: string; scan?: string }>();
@@ -33,12 +45,14 @@ export default function ReportScreen() {
     if (!id) return;
     setLoad({ status: 'loading' });
     try {
-      const [report, bytes] = await Promise.all([
-        scan === '1' ? Promise.resolve(null) : api.report(id),
+      const isScan = scan === '1';
+      const [report, reading, bytes] = await Promise.all([
+        isScan ? Promise.resolve(null) : api.report(id),
+        isScan ? api.scanReading(id).catch(() => null) : Promise.resolve(null),
         api.reportFile(id),
       ]);
       const file = await saveReportFile(bytes, id);
-      setLoad({ status: 'ready', report, ...file });
+      setLoad({ status: 'ready', report, reading, ...file });
     } catch (e) {
       setLoad({ status: 'error', offline: e instanceof ApiError && e.code === 'network' });
     }
@@ -52,6 +66,15 @@ export default function ReportScreen() {
   const s = report ? reportLine(report) : null;
   const values = report?.lab?.values ?? [];
   const blocks = report?.lab?.textBlocks ?? [];
+  const reading = load.status === 'ready' ? load.reading : null;
+  const toCheck = reading ? reading.lines.filter((l) => l.confidence < OCR_CONFIDENCE_REVIEW).length : 0;
+  const scanSub = !reading
+    ? null
+    : reading.status === 'processing'
+      ? 'Reading the text…'
+      : reading.status === 'failed'
+        ? 'The text could not be read; the pages are saved.'
+        : `${reading.lines.length} lines read${toCheck ? ` · ${toCheck} to check` : ''}`;
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screen}>
@@ -69,6 +92,7 @@ export default function ReportScreen() {
             {s?.title ?? (scan === '1' ? 'Scanned pages' : 'Report')}
           </Text>
           {s ? <Text style={styles.sub}>{s.line}</Text> : null}
+          {scanSub ? <Text style={styles.sub}>{scanSub}</Text> : null}
         </View>
       </View>
 
@@ -129,6 +153,49 @@ export default function ReportScreen() {
                     </View>
                   ))}
                   <TextBlocks blocks={blocks} />
+                </ScrollView>
+              ) : null}
+            </View>
+          ) : null}
+          {reading && reading.lines.length ? (
+            <View style={styles.panel}>
+              <Pressable
+                style={styles.toggle}
+                onPress={() => setShowValues(!showValues)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showValues }}
+              >
+                <Text style={styles.outlineText}>
+                  {showValues ? 'Hide' : 'Show'} the {reading.lines.length} lines read
+                </Text>
+              </Pressable>
+              {showValues ? (
+                <ScrollView style={styles.values}>
+                  <Text style={styles.note}>
+                    As read by {reading.engine ? OCR_ENGINE_LABEL[reading.engine] : 'OCR'}; check against the
+                    pages.{toCheck ? ' Lines marked ⚠ were hard to read.' : ''}
+                  </Text>
+                  {linesByPage(reading).map((p) => (
+                    <View key={p.page} style={styles.page}>
+                      {reading.lines.some((l) => l.page !== 1) ? (
+                        <Text style={styles.pageTitle}>Page {p.page}</Text>
+                      ) : null}
+                      {p.lines.map((l, i) => {
+                        const unsure = l.confidence < OCR_CONFIDENCE_REVIEW;
+                        return (
+                          <Text
+                            key={i}
+                            style={[styles.line, unsure && styles.lineUnsure]}
+                            accessibilityLabel={unsure ? `Hard to read: ${l.text}` : undefined}
+                          >
+                            {unsure ? '⚠ ' : ''}
+                            {l.text}
+                          </Text>
+                        );
+                      })}
+                    </View>
+                  ))}
+                  <Text style={styles.engines}>{engineSummary(reading)}</Text>
                 </ScrollView>
               ) : null}
             </View>
@@ -199,6 +266,11 @@ const styles = StyleSheet.create({
   valueName: { ...type.body, color: colors.onSurface, flex: 1.4 },
   value: { ...type.bodyStrong, color: colors.onSurface, flex: 1 },
   ref: { ...type.label, color: colors.onSurfaceVariant, flex: 1, paddingTop: 3 },
+  page: { paddingVertical: spacing.xs },
+  pageTitle: { ...type.label, color: colors.onSurfaceVariant },
+  line: { ...type.body, color: colors.onSurface, paddingVertical: 2 },
+  lineUnsure: { color: colors.warning },
+  engines: { ...type.label, color: colors.onSurfaceVariant, paddingVertical: spacing.sm },
   file: { flex: 1, backgroundColor: colors.surfaceContainer },
   image: { flex: 1, width: '100%', minHeight: 500 },
 });

@@ -29,6 +29,7 @@ import type {
   VisitAmendmentInput,
   VisitDetail,
   VisitDraftInput,
+  ScanReading,
   VisitScan,
 } from '@swasthyaiq/shared';
 
@@ -211,6 +212,10 @@ export class ApiClient {
   /** DIG-62: pages scanned in this visit, oldest first. */
   visitScans(visitId: string): Promise<VisitScan[]> {
     return this.request('GET', `/visits/${encodeURIComponent(visitId)}/scans`);
+  }
+  /** DIG-63: the text read from a scan, a confidence per line, and how each OCR engine did. */
+  scanReading(scanId: string): Promise<ScanReading> {
+    return this.request('GET', `/scans/${encodeURIComponent(scanId)}/reading`);
   }
   /** DIG-62: uploads scanned pages to the visit; a retry with the same clientUploadId is stored once. */
   async uploadScan(

@@ -1,5 +1,5 @@
-import type { PatientReport, ReportLabValue } from '@swasthyaiq/shared';
-import { anyReading, queuedLine, reportLine, scanLine } from './report-status';
+import type { PatientReport, ReportLabValue, ScanReading } from '@swasthyaiq/shared';
+import { anyReading, engineSummary, linesByPage, queuedLine, reportLine, scanLine } from './report-status';
 import type { QueuedUpload } from './upload-queue';
 
 const base: PatientReport = {
@@ -119,6 +119,10 @@ describe('scanned pages (DIG-62)', () => {
       bytes: 9000,
       createdAt: '2026-12-05T05:12:00Z',
       createdByName: 'Dr. Saiyam Shah',
+      status: 'ready' as const,
+      errorCode: null,
+      engine: null,
+      lines: null,
     };
     expect(scanLine(scan)).toEqual({
       title: 'Scanned pages · 3 pages',
@@ -126,5 +130,68 @@ describe('scanned pages (DIG-62)', () => {
       tone: 'normal',
     });
     expect(scanLine({ ...scan, pages: 1 }).title).toBe('Scanned pages · 1 page');
+
+    // DIG-63: reading the text.
+    expect(scanLine({ ...scan, status: 'processing' })).toMatchObject({
+      line: 'Saved with this visit at 10:42 am · reading the text…',
+      tone: 'busy',
+    });
+    expect(scanLine({ ...scan, engine: 'vision', lines: 14 }).line).toBe(
+      '14 lines read · saved with this visit at 10:42 am',
+    );
+    expect(scanLine({ ...scan, status: 'failed', errorCode: 'read_failed' })).toMatchObject({
+      line: 'The text could not be read. The pages are saved; type what you need.',
+      tone: 'attention',
+    });
+    expect(anyReading([{ ...scan, status: 'processing' }])).toBe(true);
+
+    // A server without DIG-63 sends none of the reading fields.
+    const older = { id: 's1', pages: 3, createdAt: scan.createdAt };
+    expect(scanLine(older as unknown as typeof scan).line).toBe('Saved with this visit at 10:42 am');
+  });
+
+  it('compares the engines and groups the lines by page (DIG-63)', () => {
+    const reading: ScanReading = {
+      scanId: 's1',
+      status: 'ready',
+      errorCode: null,
+      engine: 'vision',
+      lines: [
+        { page: 1, text: 'c/o pain', confidence: 0.95 },
+        { page: 1, text: 'k/c/o DM', confidence: 0.7 },
+        { page: 2, text: 'Tab Pan 40', confidence: 0.95 },
+      ],
+      reads: [
+        {
+          engine: 'textract',
+          status: 'ok',
+          errorCode: null,
+          lines: 12,
+          meanConfidence: 0.842,
+          chosen: false,
+          ms: 900,
+        },
+        {
+          engine: 'vision',
+          status: 'ok',
+          errorCode: null,
+          lines: 1,
+          meanConfidence: 0.91,
+          chosen: true,
+          ms: 7000,
+        },
+      ],
+    };
+    expect(engineSummary(reading)).toBe('Claude vision 1 line, 91% (shown) · Textract 12 lines, 84%');
+    expect(
+      engineSummary({
+        ...reading,
+        reads: [{ ...reading.reads[0]!, status: 'failed', lines: 0, meanConfidence: null }],
+      }),
+    ).toBe('Textract could not read it');
+    expect(linesByPage(reading).map((p) => [p.page, p.lines.length])).toEqual([
+      [1, 2],
+      [2, 1],
+    ]);
   });
 });

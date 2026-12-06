@@ -221,6 +221,30 @@ export interface AttachmentsTable {
   report_date: ColumnType<string | null, string | null | undefined, string | null>;
   client_upload_id: string | null;
   read_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  /** DIG-63 (migration 019): reading attempts for a scan (3 at most). */
+  ocr_attempts: Generated<number>;
+}
+
+/** DIG-63: one engine's reading of a scan. */
+export interface ScanReadsTable {
+  id: Generated<string>;
+  attachment_id: string;
+  engine: 'textract' | 'vision';
+  status: 'ok' | 'failed';
+  error_code: string | null;
+  lines: ColumnType<{ page: number; text: string; confidence: number }[], string | undefined, string>;
+  mean_confidence: Numeric;
+  chosen: Generated<boolean>;
+  ms: number | null;
+  created_at: Timestamp;
+}
+
+/** DIG-63: settings the admin changes at run time (e.g. ocr_engine). */
+export interface AppSettingsTable {
+  key: string;
+  value: string;
+  updated_by: string | null;
+  updated_at: Timestamp;
 }
 
 export interface LabReportsTable {
@@ -357,6 +381,8 @@ export interface Database {
   visit_documents: VisitDocumentsTable;
   print_preferences: PrintPreferencesTable;
   attachments: AttachmentsTable;
+  scan_reads: ScanReadsTable;
+  app_settings: AppSettingsTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;

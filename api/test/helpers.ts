@@ -12,6 +12,7 @@ import { createDb, type Db } from '../src/db/database';
 import { migrate } from '../src/db/migrate';
 import { MemoryFileStore } from '../src/files/file-store';
 import { InlineJobQueue } from '../src/jobs/job-queue';
+import type { OcrReader } from '../src/scans/ocr-engine';
 import { seed } from '../src/seed/seed';
 
 export const TEST_DB_URL =
@@ -100,7 +101,12 @@ export interface TestApp {
 
 export async function startApp(
   statusTtlMs = 0,
-  o: { labReader?: LabReader; speech?: SpeechEngine; structurer?: NoteStructurer } = {},
+  o: {
+    labReader?: LabReader;
+    speech?: SpeechEngine;
+    structurer?: NoteStructurer;
+    ocrReaders?: OcrReader[];
+  } = {},
 ): Promise<TestApp> {
   const db = await freshDb();
   const keys = await makeKeys();
@@ -118,6 +124,7 @@ export async function startApp(
     labReader: o.labReader,
     speech: o.speech,
     structurer: o.structurer,
+    ocrReaders: o.ocrReaders,
   });
   await app.init();
   return {

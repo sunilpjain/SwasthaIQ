@@ -11,6 +11,8 @@ import { SarvamSpeechEngine } from './dictation/sarvam-engine';
 import { BedrockNoteStructurer, UnavailableNoteStructurer } from './dictation/note-structurer';
 import { UnavailableSpeechEngine } from './dictation/speech-engine';
 import { BedrockLabReader, UnavailableLabReader } from './labs/lab-reader';
+import { TextractOcrReader } from './scans/textract-ocr';
+import { VisionOcrReader } from './scans/vision-ocr';
 import { logger } from './logging/logger';
 
 async function main(): Promise<void> {
@@ -42,6 +44,10 @@ async function main(): Promise<void> {
     structurer: config.filesBucket
       ? new BedrockNoteStructurer(config.awsRegion)
       : new UnavailableNoteStructurer(),
+    // DIG-63: scanned pages are read by Textract and Claude vision on AWS; locally, reading is off.
+    ...(config.filesBucket
+      ? { ocrReaders: [new TextractOcrReader(config.awsRegion), new VisionOcrReader(config.awsRegion)] }
+      : {}),
   });
   await app.listen(config.port, '0.0.0.0');
   logger.info({ port: config.port, env: config.env, version: config.version }, 'api listening');

@@ -505,6 +505,42 @@
         ]
       }
     },
+    "/admin/settings/ocr-engine": {
+      "get": {
+        "operationId": "AdminController_ocrEngine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "operationId": "AdminController_setOcrEngine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/users": {
       "get": {
         "operationId": "AdminController_users",
@@ -693,7 +729,26 @@
         ]
       },
       "get": {
-        "operationId": "ReportsController_scans",
+        "operationId": "ReportsController_listScans",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/scans/{id}/reading": {
+      "get": {
+        "operationId": "ReportsController_scanReading",
         "parameters": [],
         "responses": {
           "200": {

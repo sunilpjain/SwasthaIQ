@@ -18,11 +18,13 @@ import {
   REPORT_MAX_PAGES,
   type LabHistory,
   type PatientReport,
+  type ScanReading,
   type VisitScan,
 } from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { parseLabConfirm } from './lab-confirm';
+import { ScansService } from '../scans/scans.service';
 import { parseScanInput, parseUploadInput, ReportsService } from './reports.service';
 
 /** DIG-65: lab and narrative reports, added from the phone and read in the background. Doctors only. */
@@ -31,7 +33,10 @@ import { parseScanInput, parseUploadInput, ReportsService } from './reports.serv
 @Roles('doctor')
 @Controller()
 export class ReportsController {
-  constructor(private readonly reports: ReportsService) {}
+  constructor(
+    private readonly reports: ReportsService,
+    private readonly scans: ScansService,
+  ) {}
 
   /**
    * Multipart form: `kind` (lab_report | narrative_report), optional `visitId` and
@@ -62,7 +67,8 @@ export class ReportsController {
 
   /**
    * DIG-62: pages scanned in a consult (handwritten notes, old records), kept with the visit.
-   * Multipart form: optional `clientUploadId`, and `files` (1–10 JPG/PNG pages, or one PDF).
+   * Multipart form: optional `clientUploadId`, and `files` (1–10 JPG/PNG pages). Read in the
+   * background by OCR (DIG-63).
    */
   @Post('visits/:id/scans')
   @Audit('scan.upload')
@@ -79,7 +85,7 @@ export class ReportsController {
     @Body() body: Record<string, unknown>,
   ): Promise<VisitScan> {
     const { clientUploadId } = parseScanInput(body ?? {});
-    return this.reports.uploadScan(
+    return this.scans.upload(
       user,
       visitId,
       clientUploadId,
@@ -89,8 +95,14 @@ export class ReportsController {
 
   /** DIG-62: the visit's scanned pages; view one with GET /reports/:id/file. */
   @Get('visits/:id/scans')
-  scans(@Param('id', new ParseUUIDPipe()) visitId: string): Promise<VisitScan[]> {
-    return this.reports.scans(visitId);
+  listScans(@Param('id', new ParseUUIDPipe()) visitId: string): Promise<VisitScan[]> {
+    return this.scans.list(visitId);
+  }
+
+  /** DIG-63: the text read from a scan, with a confidence per line, and how each OCR engine did. */
+  @Get('scans/:id/reading')
+  scanReading(@Param('id', new ParseUUIDPipe()) id: string): Promise<ScanReading> {
+    return this.scans.reading(id);
   }
 
   @Get('patients/:id/reports')
