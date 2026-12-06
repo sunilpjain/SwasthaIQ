@@ -144,6 +144,10 @@ describe('scanned pages (DIG-62)', () => {
       tone: 'attention',
     });
     expect(anyReading([{ ...scan, status: 'processing' }])).toBe(true);
+
+    // A server without DIG-63 sends none of the reading fields.
+    const older = { id: 's1', pages: 3, createdAt: scan.createdAt };
+    expect(scanLine(older as unknown as typeof scan).line).toBe('Saved with this visit at 10:42 am');
   });
 
   it('compares the engines and groups the lines by page (DIG-63)', () => {

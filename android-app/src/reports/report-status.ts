@@ -51,7 +51,8 @@ export function scanLine(s: VisitScan): StatusLine {
   const saved = `Saved with this visit at ${istTime(s.createdAt)}`;
   if (s.status === 'processing') return { title, line: `${saved} · reading the text…`, tone: 'busy' };
   if (s.status === 'failed') return { title, line: scanErrorMessage(s.errorCode), tone: 'attention' };
-  if (s.lines === null) return { title, line: saved, tone: 'normal' }; // kept before reading began
+  // Kept before reading began, or from a server without DIG-63 (fields absent).
+  if (s.lines === null || s.lines === undefined) return { title, line: saved, tone: 'normal' };
   return {
     title,
     line: `${s.lines} line${s.lines === 1 ? '' : 's'} read · ${saved.toLowerCase()}`,
