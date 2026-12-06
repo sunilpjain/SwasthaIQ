@@ -49,7 +49,12 @@ export function scannerProblem(err: unknown): string {
   if (/play services|google play/i.test(msg)) {
     return 'The document scanner needs Google Play services to be updated. Update it from the Play Store and try again.';
   }
-  return `The scanner did not start${msg ? ` (${msg.slice(0, 160)})` : ''}. Try again, or add photos under Reports.`;
+  // Expo wraps native errors as "Call to function 'X' has been rejected. → Caused by: …": keep
+  // the cause, which names what failed (class and method only; no patient data).
+  const cause = msg
+    .replace(/^Call to function .*? has been rejected\.?\s*(→\s*)?(Caused by:?\s*)?/s, '')
+    .trim();
+  return `The scanner did not start${cause ? ` (${cause.slice(0, 600)})` : ''}. Try again, or add photos under Reports.`;
 }
 
 /** Camera with edge detection and crop; several pages in one go. null = cancelled. */

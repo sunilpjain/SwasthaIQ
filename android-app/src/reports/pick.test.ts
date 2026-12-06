@@ -44,6 +44,15 @@ describe('scanner errors (DIG-62)', () => {
     expect(scannerProblem(undefined)).toBe(
       'The scanner did not start. Try again, or add photos under Reports.',
     );
-    expect(scannerProblem(new Error('x'.repeat(400))).length).toBeLessThan(260);
+    expect(scannerProblem(new Error('x'.repeat(900))).length).toBeLessThan(700);
+    expect(
+      scannerProblem(
+        new Error(
+          "Call to function 'DocScanner.scan' has been rejected.\n→ Caused by: java.lang.NullPointerException: Attempt to invoke virtual method 'a.b()' on a null object reference",
+        ),
+      ),
+    ).toBe(
+      "The scanner did not start (java.lang.NullPointerException: Attempt to invoke virtual method 'a.b()' on a null object reference). Try again, or add photos under Reports.",
+    );
   });
 });
