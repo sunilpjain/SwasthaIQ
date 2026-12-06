@@ -90,7 +90,8 @@ describe('visit scans (DIG-62)', () => {
     admin = await t.tokenFor('admin');
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
+    await t.jobs.idle(); // a read left over from the previous test must not count in this one
     textract.calls = [];
     vision.calls = [];
     textract.fail = null;
