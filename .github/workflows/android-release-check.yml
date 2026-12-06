@@ -1,12 +1,15 @@
-# DIG-62: builds the release APK as EAS does (R8 on) and keeps R8's mapping, so an obfuscated
-# stack trace from a phone (e.g. "f35.<init>") can be traced back to the real class. Runs by hand,
-# or on a pull request that changes the R8 rules or this file.
+# DIG-62: builds the release APK as EAS does, so a build setting that breaks the release build
+# shows up on the pull request. If R8 is ever switched back on, its mapping is kept, so an
+# obfuscated stack trace from a phone (e.g. "f35.<init>") can be traced to the real class.
+# Runs by hand, or on a pull request that changes the build settings or this file.
 name: android-release-check
 
 on:
   workflow_dispatch:
   pull_request:
     paths:
+      - 'android-app/app.config.ts'
+      - 'android-app/eas.json'
       - '.github/workflows/android-release-check.yml'
 
 jobs:
@@ -31,18 +34,20 @@ jobs:
         env:
           EXPO_PUBLIC_APP_ENV: dev
         run: npx expo prebuild --platform android --no-install --clean
-      - name: Build the release APK (R8 on)
+      - name: Build the release APK
         working-directory: android-app/android
         env:
           EXPO_PUBLIC_APP_ENV: dev
         run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
-      - name: Show what the obfuscated names stand for
+      - name: R8 must stay off (DIG-62)
         working-directory: android-app/android
         run: |
-          M=app/build/outputs/mapping/release/mapping.txt
-          grep -E -- '-> (f35|n25):' "$M" || echo "names not found"
+          grep -q '^android.enableMinifyInReleaseBuilds=false' gradle.properties
+          test ! -f app/build/outputs/mapping/release/mapping.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: r8-mapping
           path: android-app/android/app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: ignore
           retention-days: 7

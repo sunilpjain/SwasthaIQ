@@ -42,7 +42,19 @@ const config: ExpoConfig = {
     'expo-router',
     'expo-secure-store',
     ['expo-local-authentication', { faceIDPermission: false }],
-    ['expo-build-properties', { android: { minSdkVersion: 29 } }], // Android 10+
+    [
+      'expo-build-properties',
+      {
+        android: {
+          minSdkVersion: 29, // Android 10+
+          // DIG-62: SDK 58 turns R8 on for release builds by default. R8 broke Google's ML Kit
+          // document scanner (a null inside its own logger set-up, before the scanner opens).
+          // A prototype doesn't need the smaller APK, so R8 stays off for every build.
+          enableMinifyInReleaseBuilds: false,
+          enableShrinkResourcesInReleaseBuilds: false,
+        },
+      },
+    ],
     // DIG-65: photos come from Android's photo picker, which needs no permission; the camera is the
     // ML Kit document scanner, which runs in Google Play services. So the picker adds no camera
     // permission. DIG-56: the microphone is no longer blocked (microphonePermission: false would
