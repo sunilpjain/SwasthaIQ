@@ -71,21 +71,38 @@ export function Accordion({
   return <AccordionContext.Provider value={value}>{children}</AccordionContext.Provider>;
 }
 
-/** "Open all · Close all" above the cards. */
-export function AccordionBar() {
+/**
+ * "Open all · Close all" above the cards: a slim row (the tap areas stay 48 dp) pulled close to
+ * what is around it. `leading` sits on the left of the same row, e.g. the consult's save status.
+ */
+export function AccordionBar({ leading }: { leading?: ReactNode } = {}) {
   const a = useAccordion();
-  if (!a) return null;
+  if (!a) return leading ? <View style={styles.bar}>{leading}</View> : null;
   return (
     <View style={styles.bar}>
-      <Pressable style={styles.barButton} onPress={() => a.setAll(true)} accessibilityRole="button">
+      <View style={styles.leading}>{leading}</View>
+      <Pressable
+        style={styles.barButton}
+        hitSlop={BAR_SLOP}
+        onPress={() => a.setAll(true)}
+        accessibilityRole="button"
+      >
         <Text style={styles.barText}>Open all</Text>
       </Pressable>
-      <Pressable style={styles.barButton} onPress={() => a.setAll(false)} accessibilityRole="button">
+      <Pressable
+        style={styles.barButton}
+        hitSlop={BAR_SLOP}
+        onPress={() => a.setAll(false)}
+        accessibilityRole="button"
+      >
         <Text style={styles.barText}>Close all</Text>
       </Pressable>
     </View>
   );
 }
+
+const BAR_HEIGHT = 32;
+const BAR_SLOP = { top: (MIN_TAP - BAR_HEIGHT) / 2, bottom: (MIN_TAP - BAR_HEIGHT) / 2 };
 
 /** Screen-reader label: "Vitals, filled, collapsed". */
 export function cardLabel(title: string, info: CardInfo | undefined, open: boolean): string {
@@ -98,7 +115,15 @@ export function cardLabel(title: string, info: CardInfo | undefined, open: boole
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
-  barButton: { minHeight: MIN_TAP, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  barText: { ...type.labelLarge, color: colors.primary },
+  // Negative margins take back part of the page's gap above and below the row.
+  bar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    marginTop: -spacing.sm,
+    marginBottom: -spacing.xs,
+  },
+  leading: { flex: 1 },
+  barButton: { minHeight: BAR_HEIGHT, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  barText: { ...type.label, color: colors.primary },
 });

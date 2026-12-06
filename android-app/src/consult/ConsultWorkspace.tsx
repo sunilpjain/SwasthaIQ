@@ -614,7 +614,6 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     />
                     <ModeButton label="Type" selected={!dictating} />
                   </View>
-                  <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
                   {!readOnly && !editing ? (
                     <DictationPanel
                       visitId={state.visitId}
@@ -647,9 +646,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     />
                   ) : null}
                 </>
-              ) : (
-                <Text style={styles.caption}>{saveStatusLine(state, istTime)}</Text>
-              )}
+              ) : null}
 
               {waiting > 0 && !readOnly ? (
                 <Pressable
@@ -668,7 +665,16 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                 </Pressable>
               ) : null}
 
-              <AccordionBar />
+              {/* The save status shares the row with Open all · Close all. */}
+              <AccordionBar
+                leading={
+                  editing ? null : (
+                    <Text style={styles.caption} numberOfLines={1}>
+                      {saveStatusLine(state, istTime)}
+                    </Text>
+                  )
+                }
+              />
 
               {part === 'history' ? (
                 <>
@@ -1034,7 +1040,7 @@ const styles = StyleSheet.create({
   name: { ...type.titleLarge, color: colors.onPrimary },
   headerSub: { ...type.label, color: colors.onPrimary },
   indent: { marginLeft: MIN_TAP + spacing.sm },
-  content: { padding: spacing.md, gap: spacing.md },
+  content: { padding: spacing.md, gap: 12 },
   modes: { flexDirection: 'row', gap: spacing.sm },
   mode: {
     flex: 1,
