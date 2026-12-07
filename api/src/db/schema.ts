@@ -318,6 +318,7 @@ export interface FieldProposalsTable {
 }
 
 type ProposalKindColumn = 'field' | 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
+type DictationSection = 'history' | 'orders';
 type StructureStatusColumn = 'pending' | 'done' | 'empty' | 'failed';
 
 export interface DictationsTable {
@@ -329,6 +330,8 @@ export interface DictationsTable {
   audio_seconds: ColumnType<string, number | string | undefined, number | string>;
   created_at: Timestamp;
   stopped_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
+  /** DIG-60 (migration 022): the consult page it was made on. */
+  section: ColumnType<DictationSection, DictationSection | undefined, DictationSection>;
   /** DIG-59: structuring into proposals after Stop. */
   structure_status: ColumnType<
     StructureStatusColumn | null,

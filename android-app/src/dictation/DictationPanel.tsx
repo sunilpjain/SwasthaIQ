@@ -16,8 +16,10 @@ import {
   dictationText,
   formatAudioDuration,
   type Dictation,
+  type DictationSection,
   type DictationSegment,
 } from '@swasthyaiq/shared';
+import { useFocusEffect } from 'expo-router';
 import { api, session as appSession } from '../auth/SessionProvider';
 import { env } from '../config/env';
 import FillStatus, { isFilling, STRUCTURE_POLL_MS, STRUCTURE_WAIT_MS } from '../consult/FillStatus';
@@ -36,6 +38,9 @@ import { askMicPermission, nativeRecorder, recorderAvailable } from './pcm-recor
  * tests, Rx lines, follow-up). The card says "Filling the note…" until they are ready, then offers
  * the review. If that fails, "Add to …" appends the transcript to the complaint field instead.
  */
+
+/** DIG-60: the panel recording now, if any (one microphone, two consult pages). */
+let recordingPanel: symbol | null = null;
 
 /** React Native's WebSocket takes headers as a third argument (Android). */
 type RNWebSocketCtor = new (
@@ -58,8 +63,11 @@ export default function DictationPanel({
   onActiveChange,
   onStructured,
   onReview,
+  section = 'history',
 }: {
   visitId: string;
+  /** DIG-60: the page this panel is on; it lists only the dictations made there. */
+  section?: DictationSection;
   /** Bumped by the Dictate button: starts a new dictation when none is going. */
   startRequest: number;
   /** e.g. "Complaint & history". */
@@ -82,9 +90,10 @@ export default function DictationPanel({
   const load = useCallback(() => {
     api
       .dictations(visitId)
-      .then(setSaved)
+      // A server before DIG-60 sends no section: all were made on the Consult page.
+      .then((list) => setSaved(list.filter((d) => (d.section ?? 'history') === section)))
       .catch(() => setSaved((prev) => prev ?? [])); // a visit not saved yet has none
-  }, [visitId]);
+  }, [visitId, section]);
   useEffect(load, [load]);
 
   // DIG-59: while a stopped dictation is being structured, check again every few seconds.
@@ -120,8 +129,31 @@ export default function DictationPanel({
   const active = !!view && view.phase !== 'stopped' && view.phase !== 'failed' && view.phase !== 'idle';
   useEffect(() => onActiveChange?.(active), [active, onActiveChange]);
 
+  // DIG-60: Consult and Orders & Rx each have a panel and both stay loaded. Leaving the page
+  // pauses its dictation, and only one panel records at a time.
+  const me = useRef(Symbol(section));
+  useEffect(() => {
+    if (active) recordingPanel = me.current;
+    else if (recordingPanel === me.current) recordingPanel = null;
+  }, [active]);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        sessionRef.current?.s.onInterrupted('background');
+      },
+      [],
+    ),
+  );
+
   const start = useCallback(async () => {
     if (sessionRef.current && active) return;
+    if (recordingPanel && recordingPanel !== me.current) {
+      Alert.alert(
+        'Dictation is running on the other page',
+        `Pause or stop it there first (${recordingPanel.description === 'orders' ? 'Orders & Rx' : 'Consult'}).`,
+      );
+      return;
+    }
     if (!recorderAvailable) {
       Alert.alert(
         'Update the app',
@@ -149,6 +181,7 @@ export default function DictationPanel({
       recorder,
       ensureVisit,
       onActivity: () => appSession.touch(),
+      section,
     });
     const unsubscribe = s.subscribe((v) => {
       setView(v);
@@ -164,7 +197,7 @@ export default function DictationPanel({
     };
     setView(s.view);
     await s.start();
-  }, [active, ensureVisit, load, visitId]);
+  }, [active, ensureVisit, load, visitId, section]);
 
   useEffect(() => {
     if (startRequest > handled.current) {
