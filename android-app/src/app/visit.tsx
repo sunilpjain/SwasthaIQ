@@ -13,6 +13,7 @@ import { amendmentLine, versionLine, visitTag } from '../patient/visit-record';
 import { istTime } from '../queue/queue-view';
 import TextBlocks from '../reports/TextBlocks';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
+import PhotosCard from '../photos/PhotosCard';
 import ScansCard from '../reports/ScansCard';
 
 type Load =
@@ -173,6 +174,14 @@ export default function VisitRecordScreen() {
 
         {/* DIG-62: pages scanned during the consult. */}
         <ScansCard patientId={v.patientId} visitId={v.id} />
+        {/* DIG-94: photos on the visit (both doctors see them). */}
+        <PhotosCard
+          patientId={v.patientId}
+          visitId={v.id}
+          specialty={v.doctorSpecialty === 'eye' ? 'eye' : 'gastro'}
+          canAdd={false}
+          hideWhenEmpty
+        />
 
         <Card title="Edits after signing">
           {v.amendments.length === 0 ? (

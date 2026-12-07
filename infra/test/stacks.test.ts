@@ -213,6 +213,19 @@ describe('DIG-34 least-privilege IAM, secrets and admin hosting', () => {
     );
     expect([...actions].some((a) => a.endsWith(':*') || a === '*')).toBe(false);
   });
+  it('server role may get and put files in the files bucket only, never delete (DIG-94)', () => {
+    const statements = Object.values(t.server.findResources('AWS::IAM::Policy')).flatMap(
+      (p) => p.Properties.PolicyDocument.Statement as { Action: string | string[]; Resource: unknown }[],
+    );
+    const s3 = statements.filter((st) =>
+      [].concat(st.Action as never).some((a: string) => a.startsWith('s3:')),
+    );
+    const actions = s3.flatMap((st) => [].concat(st.Action as never) as string[]);
+    expect(actions).toEqual(expect.arrayContaining(['s3:GetObject*', 's3:PutObject']));
+    expect(actions.some((a) => /^s3:(Delete|PutBucket|PutObjectAcl)/.test(a))).toBe(false);
+    // Every S3 statement names the files bucket (imported from the data stack) and nothing else.
+    for (const st of s3) expect(JSON.stringify(st.Resource)).toMatch(/Files/);
+  });
   it('Bedrock is limited to India: models in ap-south-1/2 and in.* profiles only (DIG-23)', () => {
     const policies = t.server.findResources('AWS::IAM::Policy');
     const bedrock = Object.values(policies)

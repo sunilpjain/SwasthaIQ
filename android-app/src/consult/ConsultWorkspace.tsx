@@ -46,6 +46,7 @@ import PhraseChips from './PhraseChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
+import PhotosCard from '../photos/PhotosCard';
 import ScansCard, { scanIntoVisit } from '../reports/ScansCard';
 import DictationPanel from '../dictation/DictationPanel';
 import { appendTranscript } from '@swasthyaiq/shared';
@@ -69,7 +70,6 @@ import {
   EyeTagChips,
   GlassesCard,
   IopCard,
-  PhotosCard,
   PurposeCard,
   SurgeryCard,
   VisionCard,
@@ -804,7 +804,13 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       <IopCard d={d} readOnly={readOnly} />
                       <ExamCard d={d} readOnly={readOnly} />
                       <DilatationCard d={d} readOnly={readOnly} />
-                      <PhotosCard />
+                      <PhotosCard
+                        patientId={p.id}
+                        visitId={state.visitId}
+                        specialty={'eye'}
+                        canAdd={!readOnly}
+                        ensureVisit={() => d.ensureSaved()}
+                      />
                     </>
                   ) : (
                     <>
@@ -825,6 +831,13 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       </Card>
 
                       <GastroExamCard d={d} readOnly={readOnly} />
+                      <PhotosCard
+                        patientId={p.id}
+                        visitId={state.visitId}
+                        specialty={'gastro'}
+                        canAdd={!readOnly}
+                        ensureVisit={() => d.ensureSaved()}
+                      />
                     </>
                   )}
 

@@ -69,6 +69,16 @@ export const reportUploads = new ReportUploadQueue(
   (u) => {
     // expo-file-system Files are Blob-like: Expo's fetch reads their bytes into the upload.
     const files = u.files.map((f) => ({ name: f.name, data: new File(f.uri) as unknown as Blob }));
+    if (u.kind === 'photo') {
+      // DIG-94: add() refuses a photo without its visit and type.
+      if (!u.photo || !files[0]) throw new Error('A photo needs its type and file.');
+      return api.uploadPhoto(u.visitId ?? '', {
+        clientUploadId: u.clientUploadId,
+        photoType: u.photo.photoType,
+        eye: u.photo.eye,
+        file: files[0],
+      });
+    }
     if (u.kind === 'scan') {
       // DIG-62: add() refuses a scan without its visit.
       return api.uploadScan(u.visitId ?? '', { clientUploadId: u.clientUploadId, files });

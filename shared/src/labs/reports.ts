@@ -106,7 +106,41 @@ export function scanErrorMessage(code: string | null): string {
 }
 
 /** What the phone's upload queue can send: a report, or a visit's scanned pages. */
-export type UploadKind = ReportKind | 'scan';
+export type UploadKind = ReportKind | 'scan' | 'photo';
+
+// ---------------------------------------------------------------- visit photos (DIG-94)
+
+/** What a photo on a visit shows. Eye photos first; a photo of a paper sketch replaces drawing. */
+export const PHOTO_TYPES = ['fundus', 'slit_lamp', 'sketch', 'other'] as const;
+export type PhotoType = (typeof PHOTO_TYPES)[number];
+
+export const PHOTO_TYPE_LABEL: Record<PhotoType, string> = {
+  fundus: 'Fundus',
+  slit_lamp: 'Slit-lamp',
+  sketch: 'Sketch',
+  other: 'Other',
+};
+
+/** The eye a photo shows (eye consults; optional). */
+export const PHOTO_EYES = ['OD', 'OS', 'OU'] as const;
+export type PhotoEye = (typeof PHOTO_EYES)[number];
+
+/** One photo on a visit. View it with GET /reports/:id/file. */
+export interface VisitPhoto {
+  id: string;
+  patientId: string;
+  visitId: string;
+  photoType: PhotoType;
+  eye: PhotoEye | null;
+  mimeType: string;
+  bytes: number;
+  createdAt: string;
+  createdByName: string;
+  /** Added after the visit was signed (kept with the record, shown as added later). */
+  addedAfterSigning: boolean;
+  /** Only the visit's own doctor, and only while the visit is a draft. */
+  canRemove: boolean;
+}
 
 /** processing: being read in the background; failed: kept, but the doctor types what's needed. */
 export type ReportStatus = 'processing' | 'ready' | 'failed';

@@ -310,16 +310,6 @@ export function DilatationCard({ d, readOnly }: Props) {
   );
 }
 
-export function PhotosCard() {
-  return (
-    <Card id="photos" title="Photos">
-      <Text style={styles.note}>
-        Fundus and slit-lamp photos, or a photo of a paper sketch, arrive with DIG-94 (photo attachments).
-      </Text>
-    </Card>
-  );
-}
-
 export function SurgeryCard({ d, readOnly }: Props) {
   return (
     <Card id="surgery" title="Surgery plan">

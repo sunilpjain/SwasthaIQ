@@ -190,8 +190,8 @@ export class ReportsService {
       .selectFrom('attachments')
       .select(['s3_key', 'mime_type'])
       .where('id', '=', id)
-      // DIG-55: scanned pages too, shown beside the lines read from them.
-      .where('kind', 'in', [...REPORT_KINDS, 'scan'])
+      // DIG-55: scanned pages too, shown beside the lines read from them. DIG-94: and visit photos.
+      .where('kind', 'in', [...REPORT_KINDS, 'scan', 'photo'])
       .executeTakeFirst();
     const body = a ? await this.files.get(a.s3_key) : null;
     if (!a || !body) throw new NotFoundException({ code: 'not_found', message: 'Report file not found' });

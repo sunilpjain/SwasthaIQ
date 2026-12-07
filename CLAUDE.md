@@ -44,7 +44,7 @@ pnpm synth                    # cdk synth for all stacks
 ## Data model rules (api/migrations)
 
 - One row per consult-note field in `consult_fields`, with `source` = dictated / scanned / typed and `confirmed`. Nothing AI-filled is final until the doctor confirms it.
-- **Signed visits are read-only, enforced by database triggers** (visits, consult_fields, prescriptions, rx_lines). Corrections go in `visit_amendments`. The only exception is the admin "Clear test visits" action, which deletes non-seed visits inside a transaction that sets `swasthyaiq.allow_test_clear = 'on'`.
+- **Signed visits are read-only, enforced by database triggers** (visits, consult_fields, prescriptions, rx_lines; DIG-94: photos and scanned pages of a signed visit can't be deleted, though photos may still be added). Corrections go in `visit_amendments`. The only exception is the admin "Clear test visits" action, which deletes non-seed visits inside a transaction that sets `swasthyaiq.allow_test_clear = 'on'`.
 - Seed data (`api/src/seed`) uses deterministic UUIDs (`seedUuid`). The seed is idempotent and marks rows `is_seed = true`. "Reset queue" never deletes visits.
 - Every write goes through `AuditInterceptor` and ends up in `audit_log` (user, time, route, entity id, status). Request bodies are never stored.
 - Migrations are plain SQL files `NNN_name.sql`, applied in order on deploy. Never edit an applied migration; add a new one and update `api/src/db/schema.ts`.

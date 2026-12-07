@@ -17,6 +17,7 @@ export const KIND_LABEL: Record<UploadKind, string> = {
   lab_report: 'Lab report',
   narrative_report: 'Other report',
   scan: 'Scanned pages',
+  photo: 'Photo',
 };
 
 export type Tone = 'normal' | 'busy' | 'attention' | 'error';
