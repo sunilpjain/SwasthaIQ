@@ -1,6 +1,8 @@
 # DIG-62: builds the release APK as EAS does, so a build setting that breaks the release build
 # shows up on the pull request. If R8 is ever switched back on, its mapping is kept, so an
 # obfuscated stack trace from a phone (e.g. "f35.<init>") can be traced to the real class.
+# It also checks that the camera and microphone permissions survive into the merged manifest
+# (a plugin option once stripped CAMERA, so "Take photo" could never ask for it).
 # Runs by hand, or on a pull request that changes the build settings or this file.
 name: android-release-check
 
@@ -44,6 +46,13 @@ jobs:
         run: |
           grep -q '^android.enableMinifyInReleaseBuilds=false' gradle.properties
           test ! -f app/build/outputs/mapping/release/mapping.txt
+      - name: Camera and microphone stay in the merged manifest (DIG-94, DIG-56)
+        working-directory: android-app/android
+        run: |
+          m=app/build/intermediates/merged_manifests/release/processReleaseManifest/AndroidManifest.xml
+          [ -f "$m" ] || m=$(find app/build/intermediates -path '*release*' -name AndroidManifest.xml | xargs grep -l 'uses-permission' | head -1)
+          grep -q 'android.permission.CAMERA' "$m"
+          grep -q 'android.permission.RECORD_AUDIO' "$m"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -107,7 +107,8 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
         [EYE_FIELD.dilatation],
         f,
       ),
-      { id: 'photos', summary: 'Photos arrive in Sprint 4', attention: false, filled: false },
+      // DIG-94: photos live on the visit, not in the note, so the folded card shows no summary.
+      { id: 'photos', summary: null, attention: false, filled: false },
       vitals,
     ];
   }
