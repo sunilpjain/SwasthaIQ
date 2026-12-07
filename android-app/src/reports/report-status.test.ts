@@ -123,6 +123,7 @@ describe('scanned pages (DIG-62)', () => {
       errorCode: null,
       engine: null,
       lines: null,
+      structureStatus: null,
     };
     expect(scanLine(scan)).toEqual({
       title: 'Scanned pages · 3 pages',
@@ -145,6 +146,11 @@ describe('scanned pages (DIG-62)', () => {
     });
     expect(anyReading([{ ...scan, status: 'processing' }])).toBe(true);
 
+    // DIG-64: the fill state is shown under the row (FillStatus), not in the line.
+    expect(scanLine({ ...scan, engine: 'vision', lines: 14, structureStatus: 'pending' }).line).toBe(
+      '14 lines read · saved with this visit at 10:42 am',
+    );
+
     // A server without DIG-63 sends none of the reading fields.
     const older = { id: 's1', pages: 3, createdAt: scan.createdAt };
     expect(scanLine(older as unknown as typeof scan).line).toBe('Saved with this visit at 10:42 am');
@@ -155,6 +161,7 @@ describe('scanned pages (DIG-62)', () => {
       scanId: 's1',
       status: 'ready',
       errorCode: null,
+      structureStatus: null,
       engine: 'vision',
       lines: [
         { page: 1, text: 'c/o pain', confidence: 0.95 },

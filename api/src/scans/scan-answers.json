@@ -1,0 +1,517 @@
+{
+  "scan-gastro-gerd": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting, no melena.",
+        "confidence": 0.95
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Known case of diabetes mellitus for 5 years, on metformin",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.bp",
+        "value": "130/80",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.pulse",
+        "value": "82",
+        "confidence": 0.95
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Soft, epigastric tenderness present, no mass",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "GERD; rule out peptic ulcer disease",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.85
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid spicy food and late dinners",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Tab Pan 40",
+        "generic": "pantoprazole",
+        "strength": "40 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0",
+        "timing": "before breakfast",
+        "duration": "4 weeks",
+        "eye": null,
+        "confidence": 0.92
+      },
+      {
+        "heard": "Tab Itopride 50mg",
+        "generic": "itopride",
+        "strength": "50 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-1",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "LFT",
+        "name": "LFT",
+        "confidence": 0.95
+      },
+      {
+        "heard": "USG abdomen",
+        "name": "USG abdomen",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Gastro-oesophageal reflux disease",
+        "icd10_code": "K21.9",
+        "certainty": "provisional",
+        "eye": null,
+        "confidence": 0.9
+      },
+      {
+        "label": "Peptic ulcer disease",
+        "icd10_code": "K27.9",
+        "certainty": "provisional",
+        "eye": null,
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "scan-gastro-gallstones": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Right upper quadrant pain, on and off, for 6 months; associated with fatty food intolerance",
+        "confidence": 0.82
+      },
+      {
+        "key": "history.past_medical",
+        "value": "History of jaundice 1 year back",
+        "confidence": 0.9
+      },
+      {
+        "key": "exam.general",
+        "value": "No icterus",
+        "confidence": 0.88
+      },
+      {
+        "key": "vitals.bp",
+        "value": "124/76",
+        "confidence": 0.88
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Tenderness in right hypochondrium, Murphy's sign positive",
+        "confidence": 0.82
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Surgery",
+        "confidence": 0.9
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Symptomatic cholelithiasis; USG shows multiple gallbladder calculi with CBD 5 mm",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.plan",
+        "value": "Laparoscopic cholecystectomy",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Low fat diet",
+        "confidence": 0.92
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Tab Paracetam0l 650",
+        "generic": "paracetamol",
+        "strength": "650 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "SOS",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "confidence": 0.8
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "CBC",
+        "name": "CBC",
+        "confidence": 0.93
+      },
+      {
+        "heard": "LFT",
+        "name": "LFT",
+        "confidence": 0.93
+      },
+      {
+        "heard": "PT-INR",
+        "name": "Prothrombin time",
+        "confidence": 0.88
+      },
+      {
+        "heard": "PT-INR",
+        "name": "INR",
+        "confidence": 0.88
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Symptomatic cholelithiasis",
+        "icd10_code": "K80.20",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": null
+  },
+  "scan-gastro-two-pages": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Follow-up case of acute pancreatitis; abdominal pain reduced, tolerating orally",
+        "confidence": 0.94
+      },
+      {
+        "key": "vitals.weight_kg",
+        "value": "68",
+        "confidence": 0.94
+      },
+      {
+        "key": "vitals.temperature_f",
+        "value": "98.6",
+        "confidence": 0.94
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Soft, mild epigastric tenderness",
+        "confidence": 0.95
+      },
+      {
+        "key": "plan.advice",
+        "value": "No alcohol; low fat diet",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Tab Pantoprazole 40mg",
+        "generic": "pantoprazole",
+        "strength": "40 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": null,
+        "confidence": 0.95
+      },
+      {
+        "heard": "Tab Ondansetron 4 mg",
+        "generic": "ondansetron",
+        "strength": "4 mg",
+        "form": "tablet",
+        "dose": null,
+        "frequency": "SOS",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "confidence": 0.94
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "S. amylase",
+        "name": "Serum amylase",
+        "confidence": 0.95
+      },
+      {
+        "heard": "S. lipase",
+        "name": "Serum lipase",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Acute pancreatitis",
+        "icd10_code": "K85.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.92
+      }
+    ],
+    "follow_up_days": 7
+  },
+  "scan-eye-cataract": {
+    "fields": [
+      {
+        "key": "eye.purpose",
+        "value": "Pre-op",
+        "confidence": 0.95
+      },
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Gradual painless diminution of vision in right eye for 1 year",
+        "confidence": 0.94
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/36",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/9",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.re_iop",
+        "value": "16",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_iop",
+        "value": "15",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.iop_method",
+        "value": "Applanation",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.re_lens",
+        "value": "NS3",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_lens",
+        "value": "NS1",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.re_cornea",
+        "value": "Clear",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Clear",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.re_fundus",
+        "value": "Within normal limits, CDR 0.3",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_fundus",
+        "value": "Within normal limits, CDR 0.3",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.surgery_eye",
+        "value": "OD",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.surgery_iol",
+        "value": "PCIOL 21.5 D",
+        "confidence": 0.9
+      },
+      {
+        "key": "plan.plan",
+        "value": "Phacoemulsification with PCIOL implantation, right eye",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Moxi E/D",
+        "generic": "moxifloxacin",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-1-1-1",
+        "timing": "Start 2 days pre-op",
+        "duration": "1 week",
+        "eye": "OD",
+        "confidence": 0.88
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Immature senile cataract, right eye",
+        "icd10_code": "H25.9",
+        "certainty": "final",
+        "eye": "OD",
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": null
+  },
+  "scan-eye-allergy": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Itching and redness in both eyes for 1 week, with watering",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/6",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/6",
+        "confidence": 0.9
+      },
+      {
+        "key": "eye.re_conjunctiva",
+        "value": "Congested, papillae +",
+        "confidence": 0.8
+      },
+      {
+        "key": "eye.le_conjunctiva",
+        "value": "Congested, papillae +",
+        "confidence": 0.8
+      },
+      {
+        "key": "eye.re_cornea",
+        "value": "Clear",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Clear",
+        "confidence": 0.92
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Allergic conjunctivitis",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Do not rub eyes",
+        "confidence": 0.92
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Olopatadine 0.1% E/D",
+        "generic": "olopatadine",
+        "strength": "0.1%",
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": "OU",
+        "confidence": 0.9
+      },
+      {
+        "heard": "CMC E/D",
+        "generic": "carboxymethylcellulose",
+        "strength": null,
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-1-1-1",
+        "timing": null,
+        "duration": null,
+        "eye": "OU",
+        "confidence": 0.72
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Allergic conjunctivitis",
+        "icd10_code": "H10.45",
+        "certainty": "final",
+        "eye": "OU",
+        "confidence": 0.88
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "scan-eye-one-eye": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Left eye redness and pain since yesterday, following dust particle entry",
+        "confidence": 0.94
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/9",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_cornea",
+        "value": "Small epithelial defect, fluorescein staining positive, no infiltrate",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_conjunctiva",
+        "value": "Congested",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Moxifloxacin",
+        "generic": "moxifloxacin",
+        "strength": "0.5%",
+        "form": "eye drops",
+        "dose": null,
+        "frequency": "1-1-1-1",
+        "timing": null,
+        "duration": "5 days",
+        "eye": "OS",
+        "confidence": 0.93
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Corneal epithelial defect / abrasion, left eye",
+        "icd10_code": "S05.02",
+        "certainty": "final",
+        "eye": "OS",
+        "confidence": 0.85
+      }
+    ],
+    "follow_up_days": 3
+  }
+}

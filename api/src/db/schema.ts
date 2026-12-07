@@ -223,6 +223,12 @@ export interface AttachmentsTable {
   read_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   /** DIG-63 (migration 019): reading attempts for a scan (3 at most). */
   ocr_attempts: Generated<number>;
+  /** DIG-64 (migration 020): a read scan structured into proposals. */
+  structure_status: ColumnType<
+    StructureStatusColumn | null,
+    StructureStatusColumn | null | undefined,
+    StructureStatusColumn | null
+  >;
 }
 
 /** DIG-63: one engine's reading of a scan. */

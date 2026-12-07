@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Pdf from 'react-native-pdf';
@@ -11,6 +11,7 @@ import {
 } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
+import FillStatus, { STRUCTURE_POLL_MS, STRUCTURE_WAIT_MS } from '../consult/FillStatus';
 import { saveReportFile } from '../reports/report-files';
 import { engineSummary, linesByPage, reportLine } from '../reports/report-status';
 import TextBlocks from '../reports/TextBlocks';
@@ -33,10 +34,17 @@ type Load =
  * shown as read and are not part of the record until the doctor confirms them (DIG-67); `own`
  * (the patient's own doctor) shows the button to confirm or correct them. `scan` opens a visit's
  * scanned pages (DIG-62) with the text read from them (DIG-63); lines that were hard to read are
- * marked for the doctor to check against the page.
+ * marked for the doctor to check against the page. DIG-64: then the note is filled from them, shown
+ * as for a dictation; `visitId` and `patientId` (from a draft consult) add "Review scanned values".
  */
 export default function ReportScreen() {
-  const { id, own, scan } = useLocalSearchParams<{ id: string; own?: string; scan?: string }>();
+  const { id, own, scan, visitId, patientId } = useLocalSearchParams<{
+    id: string;
+    own?: string;
+    scan?: string;
+    visitId?: string;
+    patientId?: string;
+  }>();
   const router = useRouter();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [showValues, setShowValues] = useState(false);
@@ -61,6 +69,33 @@ export default function ReportScreen() {
   useEffect(() => {
     void start();
   }, [start]);
+
+  // DIG-64: while the note is being filled from the scan, check again every few seconds (90 s at most).
+  const fillingNow = load.status === 'ready' && load.reading?.structureStatus === 'pending';
+  const waitStarted = useRef<number | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    if (!fillingNow || !id) {
+      waitStarted.current = null;
+      return;
+    }
+    waitStarted.current ??= Date.now();
+    const left = STRUCTURE_WAIT_MS - (Date.now() - waitStarted.current);
+    if (left <= 0) {
+      setGaveUp(true);
+      return;
+    }
+    const t = setTimeout(
+      () => {
+        void api
+          .scanReading(id)
+          .then((reading) => setLoad((l) => (l.status === 'ready' ? { ...l, reading } : l)))
+          .catch(() => undefined);
+      },
+      Math.min(STRUCTURE_POLL_MS, left),
+    );
+    return () => clearTimeout(t);
+  }, [fillingNow, id, load]);
 
   const report = load.status === 'ready' ? load.report : null;
   const s = report ? reportLine(report) : null;
@@ -157,6 +192,20 @@ export default function ReportScreen() {
               ) : null}
             </View>
           ) : null}
+          {reading?.structureStatus ? (
+            <View style={styles.fill}>
+              <FillStatus
+                source="scan"
+                status={reading.structureStatus}
+                gaveUp={gaveUp}
+                onReview={
+                  visitId && patientId
+                    ? () => router.push({ pathname: '/proposals', params: { visitId, patientId } })
+                    : undefined
+                }
+              />
+            </View>
+          ) : null}
           {reading && reading.lines.length ? (
             <View style={styles.panel}>
               <Pressable
@@ -224,6 +273,7 @@ export default function ReportScreen() {
 }
 
 const styles = StyleSheet.create({
+  fill: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   screen: { flex: 1, backgroundColor: colors.surfaceContainer },
   header: {
     flexDirection: 'row',

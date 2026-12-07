@@ -1,6 +1,7 @@
 import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { DictationStructuringService } from '../dictation/structuring.service';
 import { ReportsService } from '../reports/reports.service';
+import { ScanStructuringService } from '../scans/scan-structuring.service';
 import { ScansService } from '../scans/scans.service';
 import { SummaryService } from '../summary/summary.service';
 import type { JobQueue } from './job-queue';
@@ -15,6 +16,7 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
     private readonly reports: ReportsService,
     private readonly structuring: DictationStructuringService,
     private readonly scans: ScansService,
+    private readonly scanStructuring: ScanStructuringService,
   ) {}
 
   onModuleInit(): void {
@@ -22,6 +24,7 @@ export class JobsWorker implements OnModuleInit, OnModuleDestroy {
       if (job.type === 'read-report') return this.reports.handle(job);
       if (job.type === 'read-scan') return this.scans.handle(job);
       if (job.type === 'structure-dictation') return this.structuring.handle(job);
+      if (job.type === 'structure-scan') return this.scanStructuring.handle(job);
       return this.summary.handle(job);
     });
   }

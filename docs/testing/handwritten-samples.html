@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SwasthyaIQ: handwritten scan samples (synthetic)</title>
+    <!-- DIG-64 test aid. Synthetic notes only, the same six as api/src/scans/scan-fixtures.ts. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=Kalam&family=Patrick+Hand&family=Reenie+Beanie&family=Shadows+Into+Light&family=Nanum+Pen+Script&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      @page {
+        size: A5;
+        margin: 0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #ddd;
+        font-family: system-ui, sans-serif;
+      }
+      .how {
+        max-width: 148mm;
+        margin: 12px auto;
+        background: #fff;
+        padding: 10mm;
+        font-size: 12px;
+        line-height: 1.45;
+      }
+      .how h1 {
+        font-size: 16px;
+        margin: 0 0 6px;
+      }
+      .how td,
+      .how th {
+        text-align: left;
+        padding: 2px 6px 2px 0;
+        vertical-align: top;
+      }
+      .sheet {
+        width: 148mm;
+        height: 210mm;
+        margin: 12px auto;
+        background: #fffdf6;
+        position: relative;
+        padding: 10mm 11mm;
+        overflow: hidden;
+        page-break-after: always;
+        break-after: page;
+        background-image: repeating-linear-gradient(#fffdf6 0 8.6mm, #c9d8ee 8.6mm 8.8mm);
+        background-position: 0 37mm;
+      }
+      .head {
+        background: #fffdf6;
+        border-bottom: 1.5px solid #2c4a7a;
+        padding-bottom: 3mm;
+        margin-bottom: 4mm;
+        color: #2c4a7a;
+      }
+      .head b {
+        font-size: 15px;
+        letter-spacing: 0.5px;
+      }
+      .head small {
+        display: block;
+        font-size: 9.5px;
+        color: #555;
+      }
+      .tag {
+        position: absolute;
+        top: 10mm;
+        right: 11mm;
+        font-size: 8.5px;
+        color: #a33;
+        border: 1px solid #a33;
+        padding: 1px 4px;
+        background: #fffdf6;
+      }
+      .ink {
+        color: #1b2a6b;
+        line-height: 8.8mm;
+        font-size: 23px;
+        white-space: normal;
+      }
+      .ink span {
+        display: block;
+      }
+      .f1 {
+        font-family: 'Caveat', cursive;
+        font-size: 26px;
+      }
+      .f2 {
+        font-family: 'Reenie Beanie', cursive;
+        font-size: 29px;
+      }
+      .f3 {
+        font-family: 'Kalam', cursive;
+        font-size: 19px;
+      }
+      .f4 {
+        font-family: 'Patrick Hand', cursive;
+        font-size: 21px;
+      }
+      .f5 {
+        font-family: 'Shadows Into Light', cursive;
+        font-size: 21px;
+      }
+      .f6 {
+        font-family: 'Nanum Pen Script', cursive;
+        font-size: 28px;
+      }
+      .tilt {
+        transform: rotate(-0.8deg);
+        transform-origin: left top;
+      }
+      .smudge {
+        opacity: 0.55;
+        filter: blur(0.5px);
+      }
+      .pg {
+        position: absolute;
+        bottom: 7mm;
+        right: 11mm;
+        font-size: 9px;
+        color: #888;
+      }
+      @media print {
+        body {
+          background: none;
+        }
+        .how {
+          margin: 0;
+          page-break-after: always;
+          break-after: page;
+        }
+        .sheet {
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <section class="how">
+      <h1>Handwritten scan samples: synthetic, not for clinical use</h1>
+      <p>
+        Six consult notes for testing scanning (DIG-62), reading (DIG-63) and the values proposed from them
+        (DIG-64). They match the six benchmark notes in <code>api/src/scans/scan-fixtures.ts</code>, so the
+        expected results below are the ones that pass on Bedrock.
+      </p>
+      <p>
+        <b>Use:</b> print on A5 (or A4, "fit to page"), one note per sheet. Scan it in a consult with
+        <b>Scan pages</b>. Gastro notes must be scanned as <b>saiyam</b>, eye notes as <b>samradnyee</b>,
+        because the note's fields depend on the doctor's specialty. Sheet 3 has two pages: scan both in one
+        go. For a harder test, copy a sheet by hand in your own writing.
+      </p>
+      <table>
+        <tr>
+          <th>#</th>
+          <th>Doctor</th>
+          <th>What it tests</th>
+          <th>Expect</th>
+        </tr>
+        <tr>
+          <td>1</td>
+          <td>saiyam</td>
+          <td>Clean writing, shorthand, brand name "Pan 40"</td>
+          <td>
+            BP 130/80, pulse 82; pantoprazole (amber: brand), itopride; LFT, USG abdomen; GERD; review in 14
+            days. No patient name or letterhead in any value.
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>saiyam</td>
+          <td>Messy writing, misspellings, faded line</td>
+          <td>
+            BP 124/76; Murphy's +; lap cholecystectomy; paracetamol (amber); CBC, LFT; cholelithiasis; several
+            amber values.
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>saiyam</td>
+          <td>Two pages</td>
+          <td>
+            Weight 68, temp 98.6; pantoprazole, ondansetron; serum amylase; pancreatitis; review in 7 days.
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>samradnyee</td>
+          <td>Eye exam, both eyes, short drug name "Moxi"</td>
+          <td>
+            VA RE 6/36, LE 6/9; IOP 16 / 15; NS3 / NS1; IOL 21.5; phaco; moxifloxacin (amber); cataract.
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>samradnyee</td>
+          <td>"CMC" shorthand, faded line</td>
+          <td>
+            VA 6/6 both; conjunctiva congested both; olopatadine, carboxymethylcellulose (amber); allergic
+            conjunctivitis; review in 14 days.
+          </td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>samradnyee</td>
+          <td>One eye only</td>
+          <td>
+            Left eye only: VA 6/9, epithelial defect, congested; nothing for the right eye; moxifloxacin;
+            review in 3 days.
+          </td>
+        </tr>
+      </table>
+      <p>Fonts load from Google Fonts, so open this page online before printing.</p>
+    </section>
+
+    <!-- 1 -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Surgical gastroenterology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f1">
+        <span>Name: Test Patient One &nbsp; 45/M</span><span>c/o burning epigastric pain x 3 mths</span
+        ><span>&nbsp;&nbsp; worse after meals &amp; at night</span
+        ><span>&nbsp;&nbsp; No vomiting. No malena.</span><span>k/c/o DM on Metformin x 5 yrs</span
+        ><span>O/E &nbsp;BP 130/80 &nbsp; P 82/min</span
+        ><span>P/A soft, epigastric tenderness +, no mass</span><span>Imp: GERD ? PUD</span><span>Rx</span
+        ><span>1) Tab Pan 40 &nbsp; 1-0-0 &nbsp; BBF x 4 wk</span
+        ><span>2) Tab Itopride 50mg &nbsp;1-0-1 x 2 wk</span><span>Inv: LFT, USG abdomen</span
+        ><span>Adv: avoid spicy food, late dinners</span><span>R/V after 2 wks</span>
+      </div>
+      <div class="pg">Sample 1 · gastro</div>
+    </section>
+
+    <!-- 2 -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Surgical gastroenterology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f2 tilt">
+        <span>c/o RUQ pain on &amp; off x 6 months</span
+        ><span class="smudge">ass. with fatty fod intolerence</span><span>H/o jaundice 1 yr back</span
+        ><span>O/E icterus - &nbsp; BP 124/76</span><span>P/A tenderness RHC, Murphys +ve</span
+        ><span>USG: multiple GB calculi, CBD 5 mm</span><span>Imp: Symptomatic cholelithiasis</span
+        ><span>Plan: Lap. cholecystectomy</span><span>Tab Paracetamol 650 SOS</span
+        ><span>Inv: CBC, LFT, PT-INR</span><span>Adv: low fat diet</span>
+      </div>
+      <div class="pg">Sample 2 · gastro</div>
+    </section>
+
+    <!-- 3a -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Surgical gastroenterology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f3">
+        <span>F/U case of acute pancreatitis</span><span>Pain abdomen reduced, tolerating orally</span
+        ><span>Wt 68 kg &nbsp;&nbsp; Temp 98.6 F</span><span>P/A soft, mild epigastric tenderness</span
+        ><span>&nbsp;</span><span style="text-align: right">contd. →</span>
+      </div>
+      <div class="pg">Sample 3 · gastro · page 1 of 2</div>
+    </section>
+
+    <!-- 3b -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Surgical gastroenterology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f3">
+        <span>Rx</span><span>Tab Pantoprazole 40mg &nbsp;1-0-0 x 2 wk</span
+        ><span>Tab Ondansetron 4 mg SOS</span><span>Inv: S. amylase, S. lipase</span
+        ><span>Adv: no alcohol, low fat diet</span><span>Review after 1 week</span>
+      </div>
+      <div class="pg">Sample 3 · gastro · page 2 of 2</div>
+    </section>
+
+    <!-- 4 -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Ophthalmology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f4">
+        <span>Pre-op evaluation</span><span>c/o gradual painless dim. of vision RE x 1 yr</span
+        ><span>VA &nbsp; RE 6/36 &nbsp;&nbsp; LE 6/9</span><span>IOP (AT) &nbsp;RE 16 &nbsp; LE 15</span
+        ><span>Lens &nbsp;RE NS3 &nbsp;&nbsp; LE NS1</span><span>Cornea clear OU</span
+        ><span>Fundus WNL OU, CDR 0.3</span><span>Plan: Phaco + PCIOL RE, &nbsp;IOL 21.5 D</span
+        ><span>Rx: Moxi E/D QID RE x 1 wk,</span><span>&nbsp;&nbsp;&nbsp; start 2 days pre-op</span>
+      </div>
+      <div class="pg">Sample 4 · eye</div>
+    </section>
+
+    <!-- 5 -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Ophthalmology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f5 tilt">
+        <span>Itching, redness OU x 1 wk, watering +</span><span>VA 6/6 OU</span
+        ><span class="smudge">Conj: congested, papillae + OU</span><span>Cornea clear OU</span
+        ><span>Imp: Allergic conjunctivitis</span><span>Olopatadine 0.1% E/D BD OU x 2 wk</span
+        ><span class="smudge">CMC E/D QID OU</span><span>Adv: don't rub eyes</span><span>R/V 2 wks</span>
+      </div>
+      <div class="pg">Sample 5 · eye</div>
+    </section>
+
+    <!-- 6 -->
+    <section class="sheet">
+      <div class="head"><b>ARIHANT CLINIC</b><small>Surat · Ophthalmology · SAMPLE</small></div>
+      <div class="tag">SYNTHETIC · TEST ONLY</div>
+      <div class="ink f6">
+        <span>LE redness, pain since yesterday after dust particle</span><span>LE VA 6/9</span
+        ><span>LE cornea: small epithelial defect,</span><span>&nbsp;&nbsp; fluorescein +, no infiltrate</span
+        ><span>Conj congested LE</span><span>Rx &nbsp;Moxifloxacin 0.5% E/D QID LE x 5 days</span
+        ><span>R/V 3 days</span>
+      </div>
+      <div class="pg">Sample 6 · eye</div>
+    </section>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 import type { ExtractedLabValue, LabFlag, LabTextBlock } from './extraction';
+import type { StructureStatus } from '../dictation';
 
 /**
  * Reports uploaded from the phone (DIG-65): lab reports, whose values are read for the doctor to
@@ -28,6 +29,11 @@ export interface VisitScan {
   engine: OcrEngine | null;
   /** Lines read by that engine; null until read. */
   lines: number | null;
+  /**
+   * DIG-64: the lines read, structured into values for the doctor to review (pending, done,
+   * empty, failed); null when not structured (not read yet, or added after signing).
+   */
+  structureStatus: StructureStatus | null;
 }
 
 // ---------------------------------------------------------------- reading scans (DIG-63)
@@ -81,6 +87,8 @@ export interface ScanReading {
   engine: OcrEngine | null;
   lines: OcrLine[];
   reads: OcrEngineRead[];
+  /** DIG-64: filling the note from the lines (as VisitScan.structureStatus). */
+  structureStatus: StructureStatus | null;
 }
 
 /** Messages for a scan that could not be read. The pages are always kept. */
