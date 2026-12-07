@@ -638,6 +638,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     visitId={state.visitId}
                     hideWhenEmpty
                     onStructured={() => setProposalsTick((n) => n + 1)}
+                    onReview={
+                      !readOnly && !editing
+                        ? () =>
+                            router.push({
+                              pathname: '/proposals',
+                              params: { visitId: state.visitId, patientId: p.id },
+                            })
+                        : undefined
+                    }
                   />
                   {!readOnly ? (
                     <StartFrom

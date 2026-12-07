@@ -198,6 +198,7 @@ export class ScansService {
     return {
       scanId: id,
       status: scan.status,
+      structureStatus: scan.structureStatus,
       errorCode: scan.errorCode,
       engine: chosen?.engine ?? null,
       lines: chosen?.lines ?? [],

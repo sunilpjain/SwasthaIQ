@@ -145,6 +145,12 @@ describe('scan structuring (DIG-64)', () => {
       structureStatus: 'done',
     });
 
+    const reading = await http()
+      .get(`/scans/${scanId}/reading`)
+      .set('Authorization', `Bearer ${saiyam}`)
+      .expect(200);
+    expect(reading.body).toMatchObject({ scanId, structureStatus: 'done' });
+
     const list = await proposals(visitId);
     expect(list.map((p) => [p.kind, `${p.section}.${p.key}`])).toEqual([
       ['field', 'complaint.chief_complaint'],

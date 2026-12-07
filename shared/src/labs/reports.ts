@@ -87,6 +87,8 @@ export interface ScanReading {
   engine: OcrEngine | null;
   lines: OcrLine[];
   reads: OcrEngineRead[];
+  /** DIG-64: filling the note from the lines (as VisitScan.structureStatus). */
+  structureStatus: StructureStatus | null;
 }
 
 /** Messages for a scan that could not be read. The pages are always kept. */

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Text } from 'react-native';
+import { ActivityIndicator, Alert, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { VisitScan } from '@swasthyaiq/shared';
 import { api } from '../auth/SessionProvider';
+import FillStatus, { STRUCTURE_POLL_MS, STRUCTURE_WAIT_MS } from '../consult/FillStatus';
 import Card, { cardStyles } from '../patient/Card';
 import { colors } from '../theme/tokens';
 import { scannerProblem, scanPages } from './pick';
@@ -51,6 +52,7 @@ export default function ScansCard({
   visitId,
   hideWhenEmpty = false,
   onStructured,
+  onReview,
 }: {
   patientId: string;
   visitId: string;
@@ -58,6 +60,8 @@ export default function ScansCard({
   hideWhenEmpty?: boolean;
   /** DIG-64: a scan's values are ready for review (the consult checks its proposals again). */
   onStructured?: () => void;
+  /** DIG-64: opens the proposals screen, as Dictate does (draft consults only). */
+  onReview?: () => void;
 }) {
   const router = useRouter();
   const [scans, setScans] = useState<VisitScan[] | null>(null);
@@ -95,13 +99,30 @@ export default function ScansCard({
     }
   }, [scans, onStructured]);
 
-  // DIG-63: keep checking while the text is being read (DIG-64: and its values picked out).
+  // DIG-63: keep checking while the text is being read. DIG-64: and, like Dictate, every few
+  // seconds while the note is being filled from it, for up to 90 s.
   const reading = scans ? anyReading(scans) : false;
+  const filling = (scans ?? [])
+    .filter((x) => x.structureStatus === 'pending')
+    .map((x) => x.id)
+    .join(',');
+  const waitStarted = useRef<number | null>(null);
+  const [gaveUp, setGaveUp] = useState(false);
   useEffect(() => {
-    if (!reading) return;
-    const t = setInterval(() => void refresh(), POLL_MS);
+    if (!filling) {
+      waitStarted.current = null;
+      setGaveUp(false);
+      return;
+    }
+    waitStarted.current ??= Date.now();
+    if (Date.now() - waitStarted.current >= STRUCTURE_WAIT_MS) setGaveUp(true);
+  }, [filling, scans]);
+  const pollMs = filling && !gaveUp ? STRUCTURE_POLL_MS : reading ? POLL_MS : null;
+  useEffect(() => {
+    if (!pollMs) return;
+    const t = setInterval(() => void refresh(), pollMs);
     return () => clearInterval(t);
-  }, [reading, refresh]);
+  }, [pollMs, refresh]);
 
   const empty = !queued.length && !scans?.length;
   if (hideWhenEmpty && empty) return null;
@@ -126,12 +147,23 @@ export default function ScansCard({
         />
       ))}
       {(scans ?? []).map((s) => (
-        <Row
-          key={s.id}
-          s={scanLine(s)}
-          by={s.createdByName}
-          onPress={() => router.push({ pathname: '/report', params: { id: s.id, scan: '1' } })}
-        />
+        <View key={s.id} style={{ gap: 6 }}>
+          <Row
+            s={scanLine(s)}
+            by={s.createdByName}
+            onPress={() =>
+              router.push({
+                pathname: '/report',
+                params: {
+                  id: s.id,
+                  scan: '1',
+                  ...(onReview ? { visitId: s.visitId, patientId: s.patientId } : {}),
+                },
+              })
+            }
+          />
+          <FillStatus source="scan" status={s.structureStatus} gaveUp={gaveUp} onReview={onReview} />
+        </View>
       ))}
     </Card>
   );

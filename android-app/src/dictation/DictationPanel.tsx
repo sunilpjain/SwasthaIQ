@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   AppState,
   Pressable,
@@ -21,6 +20,7 @@ import {
 } from '@swasthyaiq/shared';
 import { api, session as appSession } from '../auth/SessionProvider';
 import { env } from '../config/env';
+import FillStatus, { isFilling, STRUCTURE_POLL_MS, STRUCTURE_WAIT_MS } from '../consult/FillStatus';
 import Card, { cardStyles } from '../patient/Card';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 import { DictationSession, type DictationView, type SocketLike } from './dictation-session';
@@ -36,10 +36,6 @@ import { askMicPermission, nativeRecorder, recorderAvailable } from './pcm-recor
  * tests, Rx lines, follow-up). The card says "Filling the note…" until they are ready, then offers
  * the review. If that fails, "Add to …" appends the transcript to the complaint field instead.
  */
-
-/** How often, and for how long, to check whether a stopped dictation has been structured. */
-const STRUCTURE_POLL_MS = 2500;
-const STRUCTURE_WAIT_MS = 90_000;
 
 /** React Native's WebSocket takes headers as a third argument (Android). */
 type RNWebSocketCtor = new (
@@ -370,7 +366,7 @@ function SavedDictation({
   added: boolean;
   onAdd: () => void;
 }) {
-  const filling = d.structureStatus === 'pending' && !gaveUp;
+  const filling = isFilling(d.structureStatus, gaveUp);
   const filled = d.structureStatus === 'done';
   const text = dictationText(d.segments);
   const langs = dictationLanguages(d.segments);
@@ -388,25 +384,7 @@ function SavedDictation({
       <Text style={styles.transcript} selectable>
         {text || 'Nothing was transcribed.'}
       </Text>
-      {filling ? (
-        <View style={styles.filling} accessibilityLiveRegion="polite">
-          <ActivityIndicator size="small" color={colors.primary} />
-          <Text style={styles.note}>Filling the note from this dictation…</Text>
-        </View>
-      ) : null}
-      {filled && onReview ? (
-        <Pressable
-          style={[styles.btn, styles.btnFilled]}
-          onPress={onReview}
-          accessibilityRole="button"
-          accessibilityHint="Opens the dictated values to accept, edit or reject"
-        >
-          <Text style={styles.btnFilledText}>Review dictated values</Text>
-        </Pressable>
-      ) : null}
-      {d.structureStatus === 'failed' ? (
-        <Text style={styles.note}>The note could not be filled automatically. Add the words yourself.</Text>
-      ) : null}
+      <FillStatus source="dictation" status={d.structureStatus} gaveUp={gaveUp} onReview={onReview} />
       {text && !filling && !filled ? (
         <Pressable
           style={[styles.btn, styles.btnOutline, added && { opacity: 0.6 }]}
@@ -461,7 +439,6 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.outlineVariant,
   },
   savedMeta: { ...type.label, color: colors.onSurfaceVariant },
-  filling: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   liveBox: { maxHeight: 200, borderRadius: radius.md, backgroundColor: colors.surface },
   liveContent: { padding: spacing.sm },
 });
