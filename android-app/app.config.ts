@@ -55,11 +55,11 @@ const config: ExpoConfig = {
         },
       },
     ],
-    // DIG-65: photos come from Android's photo picker, which needs no permission; the camera is the
-    // ML Kit document scanner, which runs in Google Play services. So the picker adds no camera
-    // permission. DIG-56: the microphone is no longer blocked (microphonePermission: false would
-    // put RECORD_AUDIO in blockedPermissions and strip it); dictation records with it.
-    ['expo-image-picker', { cameraPermission: false }],
+    // DIG-65: gallery photos come from Android's photo picker, which needs no permission. DIG-94:
+    // "Take photo" uses the camera, so CAMERA must stay in the manifest. Don't pass
+    // cameraPermission: false (or microphonePermission: false, DIG-56): the plugin turns either
+    // into a blocked permission that strips CAMERA / RECORD_AUDIO from the build.
+    'expo-image-picker',
   ],
   experiments: { typedRoutes: true },
   /**
