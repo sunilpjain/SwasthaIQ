@@ -7,7 +7,6 @@ import type { EnvConfig } from './config';
 
 export interface DeployAccessStackProps extends StackProps {
   config: EnvConfig;
-  instanceId: string;
   siteBucket: s3.IBucket;
   distributionId: string;
 }
@@ -22,14 +21,21 @@ export class DeployAccessStack extends Stack {
     const role = iam.Role.fromRoleName(this, 'DeployRole', deployRoleName(props.config.envName), {
       mutable: true,
     });
-    const instanceArn = `arn:aws:ec2:${this.region}:${this.account}:instance/${props.instanceId}`;
 
     const policy = new iam.Policy(this, 'DeployAccess', {
       statements: [
+        // This environment's server, found by its swasthyaiq:env tag rather than its id, so a
+        // replaced server needs no change here (and no cross-stack export that blocks replacing it).
         new iam.PolicyStatement({
           sid: 'RunDeployScript',
           actions: ['ssm:SendCommand'],
-          resources: [instanceArn, `arn:aws:ssm:${this.region}::document/AWS-RunShellScript`],
+          resources: [`arn:aws:ec2:${this.region}:${this.account}:instance/*`],
+          conditions: { StringEquals: { 'ssm:resourceTag/swasthyaiq:env': props.config.envName } },
+        }),
+        new iam.PolicyStatement({
+          sid: 'RunShellDocument',
+          actions: ['ssm:SendCommand'],
+          resources: [`arn:aws:ssm:${this.region}::document/AWS-RunShellScript`],
         }),
         new iam.PolicyStatement({
           sid: 'ReadCommandResult',
