@@ -30,7 +30,8 @@ export interface JobQueue {
 function isJob(v: unknown): v is Job {
   const j = (v ?? {}) as Record<string, unknown>;
   if (j.type === 'render-summary') return typeof j.visitId === 'string' && typeof j.version === 'number';
-  if (j.type === 'read-report' || j.type === 'read-scan' || j.type === 'structure-scan') return typeof j.attachmentId === 'string';
+  if (j.type === 'read-report' || j.type === 'read-scan' || j.type === 'structure-scan')
+    return typeof j.attachmentId === 'string';
   if (j.type === 'structure-dictation') return typeof j.dictationId === 'string';
   return false;
 }

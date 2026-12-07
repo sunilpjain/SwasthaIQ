@@ -55,8 +55,10 @@ export function scanLine(s: VisitScan): StatusLine {
   if (s.lines === null || s.lines === undefined) return { title, line: saved, tone: 'normal' };
   const read = `${s.lines} line${s.lines === 1 ? '' : 's'} read`;
   // DIG-64: the lines read are then picked apart into values for the note.
-  if (s.structureStatus === 'pending') return { title, line: `${read} · picking out note values…`, tone: 'busy' };
-  if (s.structureStatus === 'done') return { title, line: `${read} · values sent for your review`, tone: 'normal' };
+  if (s.structureStatus === 'pending')
+    return { title, line: `${read} · picking out note values…`, tone: 'busy' };
+  if (s.structureStatus === 'done')
+    return { title, line: `${read} · values sent for your review`, tone: 'normal' };
   if (s.structureStatus === 'empty') return { title, line: `${read} · no note values found`, tone: 'normal' };
   if (s.structureStatus === 'failed') {
     return { title, line: `${read} · values could not be picked out; use the lines read`, tone: 'attention' };
@@ -116,5 +118,7 @@ export function reportLine(r: PatientReport): StatusLine {
 
 /** True while the card should keep checking for the result. */
 export function anyReading(reports: (PatientReport | VisitScan)[]): boolean {
-  return reports.some((r) => r.status === 'processing' || ('structureStatus' in r && r.structureStatus === 'pending'));
+  return reports.some(
+    (r) => r.status === 'processing' || ('structureStatus' in r && r.structureStatus === 'pending'),
+  );
 }

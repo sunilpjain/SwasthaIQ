@@ -153,7 +153,9 @@ describe('scanned pages (DIG-62)', () => {
       line: '14 lines read · picking out note values…',
       tone: 'busy',
     });
-    expect(scanLine({ ...read, structureStatus: 'done' }).line).toBe('14 lines read · values sent for your review');
+    expect(scanLine({ ...read, structureStatus: 'done' }).line).toBe(
+      '14 lines read · values sent for your review',
+    );
     expect(scanLine({ ...read, structureStatus: 'empty' }).line).toBe('14 lines read · no note values found');
     expect(scanLine({ ...read, structureStatus: 'failed' })).toMatchObject({
       line: '14 lines read · values could not be picked out; use the lines read',
