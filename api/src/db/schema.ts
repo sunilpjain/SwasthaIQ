@@ -223,6 +223,13 @@ export interface AttachmentsTable {
   read_at: ColumnType<Date | null, Date | string | null | undefined, Date | string | null>;
   /** DIG-63 (migration 019): reading attempts for a scan (3 at most). */
   ocr_attempts: Generated<number>;
+  /** DIG-94 (migration 021): kind = 'photo' only. */
+  photo_type: ColumnType<PhotoType | null, PhotoType | null | undefined, PhotoType | null>;
+  eye: ColumnType<
+    'OD' | 'OS' | 'OU' | null,
+    'OD' | 'OS' | 'OU' | null | undefined,
+    'OD' | 'OS' | 'OU' | null
+  >;
   /** DIG-64 (migration 020): a read scan structured into proposals. */
   structure_status: ColumnType<
     StructureStatusColumn | null,
@@ -319,6 +326,7 @@ export interface FieldProposalsTable {
 
 type ProposalKindColumn = 'field' | 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
 type DictationSection = 'history' | 'orders';
+type PhotoType = 'fundus' | 'slit_lamp' | 'sketch' | 'other';
 type StructureStatusColumn = 'pending' | 'done' | 'empty' | 'failed';
 
 export interface DictationsTable {

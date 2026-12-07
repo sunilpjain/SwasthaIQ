@@ -74,7 +74,9 @@ export class ServerStack extends Stack {
       description: 'SwasthyaIQ API server: only the services the API uses',
       managedPolicies: [iam.ManagedPolicy.fromAwsManagedPolicyName('AmazonSSMManagedInstanceCore')],
     });
-    props.filesBucket.grantReadWrite(this.role);
+    // DIG-94: get and put only; nothing in the API deletes a stored file.
+    props.filesBucket.grantRead(this.role);
+    props.filesBucket.grantPut(this.role);
     props.jobsQueue.grantSendMessages(this.role);
     props.jobsQueue.grantConsumeMessages(this.role);
     props.dbSecret.grantRead(this.role);

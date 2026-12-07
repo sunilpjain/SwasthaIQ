@@ -3,7 +3,10 @@ import {
   REPORT_MAX_PAGES,
   type PatientReport,
   type ReportMimeType,
+  type PhotoEye,
+  type PhotoType,
   type UploadKind,
+  type VisitPhoto,
   type VisitScan,
 } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
@@ -29,8 +32,10 @@ export interface QueuedUpload {
   clientUploadId: string;
   patientId: string;
   visitId: string | null;
-  /** DIG-62: 'scan' = pages scanned in a consult, always with their visit. */
+  /** DIG-62: 'scan' = pages scanned in a consult, always with their visit. DIG-94: so is 'photo'. */
   kind: UploadKind;
+  /** DIG-94: what the photo shows (kind 'photo' only). */
+  photo?: { photoType: PhotoType; eye: PhotoEye | null };
   files: PickedFile[];
   createdAt: string;
   state: UploadState;
@@ -49,8 +54,8 @@ export interface UploadStore {
   wipe(): Promise<void>;
 }
 
-/** What the server keeps: a report, or a visit's scanned pages. */
-export type Uploaded = PatientReport | VisitScan;
+/** What the server keeps: a report, a visit's scanned pages, or a photo on the visit. */
+export type Uploaded = PatientReport | VisitScan | VisitPhoto;
 
 export type SendUpload = (u: QueuedUpload) => Promise<Uploaded>;
 
@@ -106,8 +111,14 @@ export class ReportUploadQueue {
     visitId: string | null;
     kind: UploadKind;
     files: PickedFile[];
+    photo?: QueuedUpload['photo'];
   }): Promise<QueuedUpload> {
     if (input.kind === 'scan' && !input.visitId) throw new Error('Scanned pages belong to a visit.');
+    if (input.kind === 'photo') {
+      if (!input.visitId || !input.photo) throw new Error('A photo belongs to a visit and needs a type.');
+      if (input.files.length !== 1) throw new Error('Add one photo at a time.');
+      if (input.files[0]?.type === 'application/pdf') throw new Error('Photos must be JPG or PNG.');
+    }
     const problem = checkFiles(input.files);
     if (problem) throw new Error(problem);
     await this.init();
@@ -118,6 +129,7 @@ export class ReportUploadQueue {
       patientId: input.patientId,
       visitId: input.visitId,
       kind: input.kind,
+      ...(input.photo ? { photo: input.photo } : {}),
       files,
       createdAt: new Date().toISOString(),
       state: 'waiting',
@@ -193,7 +205,7 @@ export class ReportUploadQueue {
       this.update(u.clientUploadId, {
         state: 'waiting',
         tries,
-        visitId: tries >= VISIT_WAIT_TRIES && u.kind !== 'scan' ? null : u.visitId,
+        visitId: tries >= VISIT_WAIT_TRIES && u.kind !== 'scan' && u.kind !== 'photo' ? null : u.visitId,
         message: null,
       });
       return false;

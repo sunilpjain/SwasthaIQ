@@ -29,7 +29,10 @@ import type {
   VisitAmendmentInput,
   VisitDetail,
   VisitDraftInput,
+  PhotoEye,
+  PhotoType,
   ScanReading,
+  VisitPhoto,
   VisitScan,
 } from '@swasthyaiq/shared';
 
@@ -226,6 +229,31 @@ export class ApiClient {
     form.append('clientUploadId', input.clientUploadId);
     for (const f of input.files) form.append('files', f.data, f.name);
     return this.request('POST', `/visits/${encodeURIComponent(visitId)}/scans`, true, form, 120_000);
+  }
+  /** DIG-94: photos on this visit, oldest first (view one with reportFile). */
+  visitPhotos(visitId: string): Promise<VisitPhoto[]> {
+    return this.request('GET', `/visits/${encodeURIComponent(visitId)}/photos`);
+  }
+  /** DIG-94: one photo on the visit; a retry with the same clientUploadId is stored once. */
+  async uploadPhoto(
+    visitId: string,
+    input: {
+      clientUploadId: string;
+      photoType: PhotoType;
+      eye: PhotoEye | null;
+      file: { name: string; data: Blob };
+    },
+  ): Promise<VisitPhoto> {
+    const form = new FormData();
+    form.append('photoType', input.photoType);
+    if (input.eye) form.append('eye', input.eye);
+    form.append('clientUploadId', input.clientUploadId);
+    form.append('files', input.file.data, input.file.name);
+    return this.request('POST', `/visits/${encodeURIComponent(visitId)}/photos`, true, form, 120_000);
+  }
+  /** DIG-94: removes a photo from a draft visit (the visit's own doctor only). */
+  async removePhoto(id: string): Promise<void> {
+    await this.request('DELETE', `/photos/${encodeURIComponent(id)}`);
   }
   /** The stored report (or scan): a PDF, or a JPG/PNG photo. */
   reportFile(id: string): Promise<Uint8Array> {

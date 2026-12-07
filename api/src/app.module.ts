@@ -30,6 +30,8 @@ import { LabExtractionService } from './labs/lab-extraction.service';
 import { ReportsController } from './reports/reports.controller';
 import { ReportsService } from './reports/reports.service';
 import { OCR_ENGINES_TOKEN, UnavailableOcrReader, type OcrReader } from './scans/ocr-engine';
+import { PhotosController } from './photos/photos.controller';
+import { PhotosService } from './photos/photos.service';
 import { ScanStructuringService } from './scans/scan-structuring.service';
 import { ScansService } from './scans/scans.service';
 import { SettingsService } from './settings/settings.service';
@@ -92,6 +94,7 @@ export class AppModule {
         ReportsController,
         ProposalsController,
         DictationsController,
+        PhotosController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -113,6 +116,7 @@ export class AppModule {
         },
         ScansService,
         ScanStructuringService,
+        PhotosService,
         SettingsService,
         DictationService,
         DictationStructuringService,

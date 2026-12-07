@@ -897,6 +897,61 @@
           "visits"
         ]
       }
+    },
+    "/visits/{id}/photos": {
+      "post": {
+        "operationId": "PhotosController_upload",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "photos"
+        ]
+      },
+      "get": {
+        "operationId": "PhotosController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "photos"
+        ]
+      }
+    },
+    "/photos/{id}": {
+      "delete": {
+        "operationId": "PhotosController_remove",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "photos"
+        ]
+      }
     }
   },
   "info": {

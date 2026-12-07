@@ -100,3 +100,22 @@ export async function pickPdf(): Promise<PickedFile[] | null> {
   if (!a) return null;
   return [{ uri: a.uri, name: 'report.pdf', type: 'application/pdf', size: sizeOf(a.uri, a.size) }];
 }
+
+/**
+ * DIG-94: one photo from the camera (asks for the camera permission the first time). null = the
+ * doctor cancelled; throws 'camera_denied' when the permission was refused.
+ */
+export async function takePhoto(): Promise<PickedFile | null> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) throw Object.assign(new Error('Camera permission refused'), { code: 'camera_denied' });
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+  const a = res.canceled ? null : res.assets[0];
+  if (!a) return null;
+  const type = imageType(a.uri, a.mimeType);
+  return {
+    uri: a.uri,
+    name: `photo.${type === 'image/png' ? 'png' : 'jpg'}`,
+    type,
+    size: sizeOf(a.uri, a.fileSize),
+  };
+}

@@ -162,6 +162,39 @@ describe('report upload queue (DIG-65)', () => {
     expect(q.pending()).toEqual([]);
   });
 
+  it('keeps a photo with its visit and type, one at a time, and waits offline (DIG-94)', async () => {
+    const store = memoryStore();
+    let online = false;
+    const sent: QueuedUpload[] = [];
+    const send = jest.fn(async (u: QueuedUpload) => {
+      if (!online) throw new ApiError(0, 'network', 'Offline');
+      sent.push(u);
+      return report;
+    });
+    const q = new ReportUploadQueue(store, send, ids);
+    const photo = { photoType: 'fundus' as const, eye: 'OD' as const };
+    await expect(
+      q.add({ patientId: 'p1', visitId: null, kind: 'photo', files: [jpg()], photo }),
+    ).rejects.toThrow(/belongs to a visit/);
+    await expect(q.add({ patientId: 'p1', visitId: 'v1', kind: 'photo', files: [jpg()] })).rejects.toThrow(
+      /needs a type/,
+    );
+    await expect(
+      q.add({ patientId: 'p1', visitId: 'v1', kind: 'photo', files: [jpg(1000, 1), jpg(1000, 2)], photo }),
+    ).rejects.toThrow(/one photo at a time/);
+    await expect(
+      q.add({ patientId: 'p1', visitId: 'v1', kind: 'photo', files: [pdf], photo }),
+    ).rejects.toThrow(/JPG or PNG/);
+
+    await q.add({ patientId: 'p1', visitId: 'v1', kind: 'photo', files: [jpg()], photo });
+    await q.flush();
+    expect(q.pending()).toEqual([expect.objectContaining({ kind: 'photo', state: 'offline', photo })]);
+    online = true;
+    await q.flush();
+    expect(sent).toEqual([expect.objectContaining({ kind: 'photo', visitId: 'v1', photo })]);
+    expect(q.pending()).toEqual([]);
+  });
+
   it('retries on server errors without failing the report, and on request', async () => {
     const store = memoryStore();
     const send = jest
