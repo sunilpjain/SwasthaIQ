@@ -18,7 +18,7 @@ export interface PatientRow {
   token: string;
   full_name: string;
   age_years: number;
-  sex: 'M' | 'F';
+  sex: 'M' | 'F' | 'O';
   guardian_name: string | null;
   phone: string | null;
   primary_doctor_id: string;

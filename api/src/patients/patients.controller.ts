@@ -1,6 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
+  AddedPatient,
   AllergyList,
   Patient,
   PatientCondition,
@@ -10,6 +11,8 @@ import type {
 } from '@swasthyaiq/shared';
 import { Audit } from '../audit/audit.interceptor';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
+import { parseAppointment, parseNewPatient } from './added-patient-input';
+import { AddedPatientsService } from './added-patients.service';
 import { parseAllergyInput, parseConditionInput, parseConditionUpdate } from './condition-input';
 import { PatientsService } from './patients.service';
 
@@ -19,11 +22,38 @@ import { PatientsService } from './patients.service';
 @Roles('doctor')
 @Controller('patients')
 export class PatientsController {
-  constructor(private readonly patients: PatientsService) {}
+  constructor(
+    private readonly patients: PatientsService,
+    private readonly added: AddedPatientsService,
+  ) {}
 
   @Get()
   search(@CurrentUser() user: AuthUser, @Query('q') q = ''): Promise<Patient[]> {
     return this.patients.searchPatients(user, q);
+  }
+
+  /** DIG-106: add a sample patient (fictitious or altered name and age); the doctor becomes their doctor. */
+  @Post()
+  @Audit('patient.add')
+  add(@CurrentUser() user: AuthUser, @Body() body: unknown): Promise<AddedPatient> {
+    return this.added.add(user, parseNewPatient(body));
+  }
+
+  /** DIG-106: the doctor's own added patients, by name or phone digits, with today's booking. */
+  @Get('added')
+  addedPatients(@CurrentUser() user: AuthUser, @Query('q') q = ''): Promise<AddedPatient[]> {
+    return this.added.list(user, q);
+  }
+
+  /** DIG-106: book an added patient into today's queue (given time or next free slot). */
+  @Post(':id/appointment')
+  @Audit('patient.book')
+  book(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<AddedPatient> {
+    return this.added.book(user, id, parseAppointment(body));
   }
 
   /** Summary and visits; `doctorId` narrows the visit list to one doctor. */

@@ -284,6 +284,8 @@ export async function resetQueue(db: Db, now = new Date()): Promise<number> {
       .selectFrom('queue_entries')
       .innerJoin('patients', 'patients.id', 'queue_entries.patient_id')
       .select(['patients.id', 'patients.token', 'patients.primary_doctor_id as doctorId'])
+      // DIG-106: patients added in the app keep the slot the doctor booked.
+      .where('patients.added_by', 'is', null)
       .execute();
     for (const slot of dailySchedule(patients, now)) {
       await trx

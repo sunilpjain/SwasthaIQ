@@ -1,4 +1,4 @@
-import { dailySchedule, istMidnight, msUntilNextIst } from './queue-schedule';
+import { dailySchedule, isSameIstDay, istMidnight, msUntilNextIst, nextFreeSlot } from './queue-schedule';
 
 const HOUR = 3600_000;
 
@@ -46,5 +46,26 @@ describe('queue schedule (DIG-39)', () => {
         .map((s) => s.patientId)
         .sort(),
     ).toEqual(['e2', 'g10']);
+  });
+});
+
+describe('next free slot for an added patient (DIG-106)', () => {
+  // 7 Dec 2026, 10:07 IST = 04:37 UTC.
+  const now = new Date('2026-12-07T04:37:00Z');
+  const ist = (hhmm: string) => new Date(`2026-12-07T${hhmm}:00+05:30`);
+
+  it('rounds up to the next quarter hour', () => {
+    expect(nextFreeSlot([], now)).toEqual(ist('10:15'));
+  });
+  it('skips slots the doctor already has', () => {
+    expect(nextFreeSlot([ist('10:15'), ist('10:30'), ist('11:00')], now)).toEqual(ist('10:45'));
+  });
+  it('stays on today late in the evening', () => {
+    expect(nextFreeSlot([], ist('23:55'))).toEqual(ist('23:45'));
+  });
+  it('compares IST days, not UTC days', () => {
+    expect(isSameIstDay(ist('00:10'), ist('23:50'))).toBe(true);
+    expect(isSameIstDay(new Date('2026-12-06T19:00:00Z'), ist('10:00'))).toBe(true); // 00:30 IST on the 7th
+    expect(isSameIstDay(new Date('2026-12-06T18:00:00Z'), ist('10:00'))).toBe(false); // 23:30 IST on the 6th
   });
 });

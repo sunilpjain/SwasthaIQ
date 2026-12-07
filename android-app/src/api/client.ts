@@ -1,4 +1,7 @@
 import type {
+  AddedPatient,
+  AppointmentInput,
+  NewPatientInput,
   AllergyList,
   AppEventBatch,
   DiagnosisFavourite,
@@ -92,6 +95,18 @@ export class ApiClient {
   }
   searchPatients(q: string): Promise<Patient[]> {
     return this.request('GET', `/patients?q=${encodeURIComponent(q)}`);
+  }
+  /** DIG-106: add a sample patient; the signed-in doctor becomes their doctor. */
+  addPatient(input: NewPatientInput): Promise<AddedPatient> {
+    return this.request('POST', '/patients', true, input);
+  }
+  /** DIG-106: the doctor's own added patients (by name or phone digits), with today's booking. */
+  addedPatients(q: string): Promise<AddedPatient[]> {
+    return this.request('GET', `/patients/added?q=${encodeURIComponent(q)}`);
+  }
+  /** DIG-106: book an added patient into today's queue. */
+  bookToday(patientId: string, input: AppointmentInput): Promise<AddedPatient> {
+    return this.request('POST', `/patients/${encodeURIComponent(patientId)}/appointment`, true, input);
   }
   patient(id: string): Promise<PatientDetail> {
     return this.request('GET', `/patients/${encodeURIComponent(id)}`);

@@ -1,0 +1,69 @@
+import { BadRequestException } from '@nestjs/common';
+import {
+  ADDED_PATIENT_LIMITS,
+  ADDED_PATIENT_SEXES,
+  normalisePhone,
+  type AppointmentInput,
+  type NewPatientInput,
+  type Sex,
+} from '@swasthyaiq/shared';
+
+/** Error messages name the bad path only, never the submitted value (it may be a name or phone). */
+function bad(path: string, problem: string): never {
+  throw new BadRequestException({ code: 'invalid_body', message: `${path} ${problem}` });
+}
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+/** DIG-106: body of POST /patients. */
+export function parseNewPatient(body: unknown): Required<NewPatientInput> {
+  if (!isObject(body)) bad('body', 'must be a JSON object');
+  const L = ADDED_PATIENT_LIMITS;
+  if (typeof body.fullName !== 'string') bad('fullName', 'must be text');
+  const fullName = body.fullName.trim().replace(/\s+/g, ' ');
+  if (fullName.length < L.nameMin || fullName.length > L.nameMax) {
+    bad('fullName', `must be ${L.nameMin}–${L.nameMax} characters`);
+  }
+  if (typeof body.sex !== 'string' || !(ADDED_PATIENT_SEXES as readonly string[]).includes(body.sex)) {
+    bad('sex', `must be one of ${ADDED_PATIENT_SEXES.join(', ')}`);
+  }
+  const age = body.ageYears;
+  if (typeof age !== 'number' || !Number.isInteger(age) || age < L.ageMin || age > L.ageMax) {
+    bad('ageYears', `must be a whole number ${L.ageMin}–${L.ageMax}`);
+  }
+  let phone: string | null = null;
+  if (body.phone !== undefined && body.phone !== null && body.phone !== '') {
+    phone = typeof body.phone === 'string' ? normalisePhone(body.phone) : null;
+    if (!phone) bad('phone', 'must be a 10-digit Indian mobile number');
+  }
+  return { fullName, sex: body.sex as Sex, ageYears: age, phone };
+}
+
+/** DIG-106: body of POST /patients/:id/appointment. */
+export function parseAppointment(body: unknown): {
+  appointmentAt: Date | null;
+  reason: string | null;
+  arrived: boolean;
+} {
+  const b = body === undefined || body === null ? {} : body;
+  if (!isObject(b)) bad('body', 'must be a JSON object');
+  let appointmentAt: Date | null = null;
+  const at = (b as AppointmentInput).appointmentAt;
+  if (at !== undefined && at !== null) {
+    if (typeof at !== 'string' || Number.isNaN(Date.parse(at)))
+      bad('appointmentAt', 'must be an ISO 8601 time');
+    appointmentAt = new Date(at);
+  }
+  let reason: string | null = null;
+  if (b.reason !== undefined && b.reason !== null) {
+    if (typeof b.reason !== 'string') bad('reason', 'must be text');
+    reason = b.reason.trim() || null;
+    if (reason && reason.length > ADDED_PATIENT_LIMITS.reasonMax) {
+      bad('reason', `must be at most ${ADDED_PATIENT_LIMITS.reasonMax} characters`);
+    }
+  }
+  if (b.arrived !== undefined && typeof b.arrived !== 'boolean') bad('arrived', 'must be true or false');
+  return { appointmentAt, reason, arrived: b.arrived === true };
+}

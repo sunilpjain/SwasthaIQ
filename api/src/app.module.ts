@@ -43,6 +43,7 @@ import { AdminUsageController, UsageEventsController } from './usage/usage.contr
 import { UsageService } from './usage/usage.service';
 import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
+import { AddedPatientsService } from './patients/added-patients.service';
 import { DiagnosesController } from './visits/diagnoses.controller';
 import { ProposalsController } from './visits/proposals.controller';
 import { ProposalsService } from './visits/proposals.service';
@@ -128,6 +129,7 @@ export class AppModule {
         AuditService,
         ClinicService,
         PatientsService,
+        AddedPatientsService,
         VisitsService,
         MedicinesService,
         SummaryService,

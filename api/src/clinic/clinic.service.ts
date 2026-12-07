@@ -5,6 +5,7 @@ import { DB, type Db } from '../db/database';
 import { UsageService } from '../usage/usage.service';
 import { isReviewer } from '../patients/patient-row';
 import { resetQueue } from '../seed/seed';
+import { istMidnight } from './queue-schedule';
 import type { AuthUser } from '../auth/auth.decorators';
 import { assertUuid, PATIENT_COLS, toPatient } from '../patients/patient-row';
 
@@ -35,7 +36,7 @@ export class ClinicService {
     };
   }
 
-  /** Today's queue: all 12 patients, the signed-in doctor's own first, then by appointment time. */
+  /** Today's queue: the built-in patients plus added ones booked today (DIG-106), the signed-in doctor's own first, then by appointment time. */
   async queue(user: AuthUser): Promise<QueueEntry[]> {
     const rows = await this.db
       .selectFrom('queue_entries')
@@ -54,6 +55,14 @@ export class ClinicService {
       ])
       // The Play review account and the clinic never see each other's patients (migration 012).
       .where('primary_doctor.is_reviewer', '=', await isReviewer(this.db, user.id))
+      // DIG-106: built-in patients are rebooked for today every night; added ones show only on
+      // the day they were booked.
+      .where((eb) =>
+        eb.or([
+          eb('patients.added_by', 'is', null),
+          eb('queue_entries.appointment_at', '>=', istMidnight(new Date())),
+        ]),
+      )
       .execute();
     return sortQueue(
       rows.map((r) => ({

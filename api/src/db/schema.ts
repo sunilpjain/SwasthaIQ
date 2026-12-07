@@ -30,12 +30,14 @@ export interface PatientsTable {
   token: string;
   full_name: string;
   age_years: number;
-  sex: 'M' | 'F';
+  sex: 'M' | 'F' | 'O';
   guardian_name: string | null;
   phone: string | null;
   primary_doctor_id: string;
   allergies: Generated<string[]>;
   is_seed: Generated<boolean>;
+  /** DIG-106 (migration 023): the doctor who added this sample patient in the app; null = built-in seed. */
+  added_by: ColumnType<string | null, string | null | undefined, string | null>;
   created_at: Timestamp;
 }
 
