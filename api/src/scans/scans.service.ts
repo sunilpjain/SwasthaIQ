@@ -12,6 +12,7 @@ import type {
   OcrLine,
   ReportStatus,
   ScanReading,
+  StructureStatus,
   VisitScan,
 } from '@swasthyaiq/shared';
 import type { AuthUser } from '../auth/auth.decorators';
@@ -24,6 +25,7 @@ import { assertUuid } from '../patients/patient-row';
 import { sniffType, toStoredFile, type UploadPart } from '../reports/report-files';
 import { SettingsService } from '../settings/settings.service';
 import { UsageService } from '../usage/usage.service';
+import { NOTE_STRUCTURER, type NoteStructurer } from '../dictation/note-structurer';
 import { chooseReading } from './ocr-choose';
 import { meanConfidence, OCR_ENGINES_TOKEN, OcrError, type OcrReader, type PageImage } from './ocr-engine';
 
@@ -32,7 +34,8 @@ import { meanConfidence, OCR_ENGINES_TOKEN, OcrError, type OcrReader, type PageI
  * DIG-63: each scan is read in the background by both OCR engines (Textract and Claude vision,
  * unless the admin forces one); both readings are kept and a fixed rule picks the one the doctor
  * sees. A failure that may pass is retried by the job queue, 3 tries in all, then the scan is
- * marked failed and the app says so. Page text is never logged: ids, counts and timings only.
+ * marked failed and the app says so. DIG-64: the reading is then structured into proposals for
+ * the note (ScanStructuringService). Page text is never logged: ids, counts and timings only.
  */
 
 /** Reading attempts per scan (the SQS queue's maxReceiveCount is the same). */
@@ -57,6 +60,7 @@ type ScanRow = {
   error_code: string | null;
   engine: OcrEngine | null;
   line_count: number | null;
+  structure_status: StructureStatus | null;
 };
 
 const toScan = (r: ScanRow): VisitScan => ({
@@ -71,6 +75,7 @@ const toScan = (r: ScanRow): VisitScan => ({
   errorCode: r.error_code,
   engine: r.engine,
   lines: r.line_count === null ? null : Number(r.line_count),
+  structureStatus: r.structure_status,
 });
 
 /** Where each page photo of a multi-page scan is kept, beside the PDF that is viewed. */
@@ -88,6 +93,7 @@ export class ScansService {
     @Inject(FILES) private readonly files: FileStore,
     @Inject(JOBS) private readonly jobs: JobQueue,
     @Inject(OCR_ENGINES_TOKEN) private readonly readers: OcrReader[],
+    @Inject(NOTE_STRUCTURER) private readonly structurer: NoteStructurer,
     private readonly settings: SettingsService,
     private readonly usage: UsageService,
   ) {}
@@ -220,7 +226,16 @@ export class ScansService {
       .where('id', '=', job.attachmentId)
       .where('kind', '=', 'scan')
       .where('status', '=', 'processing')
-      .returning(['id', 'patient_id', 'mime_type', 's3_key', 'pages', 'created_by', 'ocr_attempts'])
+      .returning([
+        'id',
+        'patient_id',
+        'visit_id',
+        'mime_type',
+        's3_key',
+        'pages',
+        'created_by',
+        'ocr_attempts',
+      ])
       .executeTakeFirst();
     if (!a) return; // already read, or gone
 
@@ -246,6 +261,8 @@ export class ScansService {
     ];
     const chosen = chooseReading(candidates);
     if (chosen) {
+      // DIG-64: structure the reading into proposals, unless the visit was signed meanwhile.
+      const structure = this.structurer.available && a.visit_id ? await this.isDraft(a.visit_id) : false;
       await this.db.transaction().execute(async (trx) => {
         await trx
           .updateTable('scan_reads')
@@ -260,12 +277,27 @@ export class ScansService {
           .execute();
         await trx
           .updateTable('attachments')
-          .set({ status: 'ready', error_code: null, read_at: new Date() })
+          .set({
+            status: 'ready',
+            error_code: null,
+            read_at: new Date(),
+            ...(structure ? { structure_status: 'pending' as const } : {}),
+          })
           .where('id', '=', a.id)
           .execute();
       });
       const lines = candidates.find((c) => c.engine === chosen)?.lines.length ?? 0;
       logger.info({ scanId: a.id, engine: chosen, lines, attempt: a.ocr_attempts }, 'scan read');
+      if (structure) {
+        await this.jobs.send({ type: 'structure-scan', attachmentId: a.id }).catch(async (err: unknown) => {
+          logger.error({ scanId: a.id, err: (err as Error).message }, 'scan structuring not queued');
+          await this.db
+            .updateTable('attachments')
+            .set({ structure_status: 'failed' })
+            .where('id', '=', a.id)
+            .execute();
+        });
+      }
       return;
     }
 
@@ -360,6 +392,15 @@ export class ScansService {
     return out.length ? out : null;
   }
 
+  private async isDraft(visitId: string): Promise<boolean> {
+    const v = await this.db
+      .selectFrom('visits')
+      .select('status')
+      .where('id', '=', visitId)
+      .executeTakeFirst();
+    return v?.status === 'draft';
+  }
+
   private async fail(id: string, code: string): Promise<void> {
     logger.warn({ scanId: id, code }, 'scan not read');
     await this.db
@@ -403,6 +444,7 @@ export class ScansService {
         'attachments.created_at',
         'attachments.status',
         'attachments.error_code',
+        'attachments.structure_status',
         'users.display_name',
         'scan_reads.engine',
         eb.fn<number>('jsonb_array_length', ['scan_reads.lines']).as('line_count'),

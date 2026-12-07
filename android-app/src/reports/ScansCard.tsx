@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Text } from 'react-native';
 import { useRouter } from 'expo-router';
 import type { VisitScan } from '@swasthyaiq/shared';
@@ -14,7 +14,8 @@ import { Row } from './ReportsCard';
  * DIG-62: pages scanned in a consult (a handwritten note, an old record). The Google ML Kit
  * scanner finds the edges, crops and cleans up each page; the pages are queued on the phone
  * first (so scanning works without a signal), then kept with the visit as one file, whether or
- * not their text is used. DIG-63: the text is read in the background by OCR.
+ * not their text is used. DIG-63: the text is read in the background by OCR. DIG-64: then picked
+ * apart into values for the note, which the doctor reviews beside the page.
  */
 
 /** Opens the scanner and queues the pages for the visit. */
@@ -49,11 +50,14 @@ export default function ScansCard({
   patientId,
   visitId,
   hideWhenEmpty = false,
+  onStructured,
 }: {
   patientId: string;
   visitId: string;
   /** In the consult the card shows only once something was scanned. */
   hideWhenEmpty?: boolean;
+  /** DIG-64: a scan's values are ready for review (the consult checks its proposals again). */
+  onStructured?: () => void;
 }) {
   const router = useRouter();
   const [scans, setScans] = useState<VisitScan[] | null>(null);
@@ -80,7 +84,18 @@ export default function ScansCard({
     });
   }, [patientId, refresh]);
 
-  // DIG-63: keep checking while the text is being read.
+  // DIG-64: tell the consult once a scan's values are waiting for review.
+  const structured = useRef(new Set<string>());
+  useEffect(() => {
+    for (const s of scans ?? []) {
+      if (s.structureStatus === 'done' && !structured.current.has(s.id)) {
+        structured.current.add(s.id);
+        onStructured?.();
+      }
+    }
+  }, [scans, onStructured]);
+
+  // DIG-63: keep checking while the text is being read (DIG-64: and its values picked out).
   const reading = scans ? anyReading(scans) : false;
   useEffect(() => {
     if (!reading) return;

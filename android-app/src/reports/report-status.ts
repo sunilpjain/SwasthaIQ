@@ -53,11 +53,15 @@ export function scanLine(s: VisitScan): StatusLine {
   if (s.status === 'failed') return { title, line: scanErrorMessage(s.errorCode), tone: 'attention' };
   // Kept before reading began, or from a server without DIG-63 (fields absent).
   if (s.lines === null || s.lines === undefined) return { title, line: saved, tone: 'normal' };
-  return {
-    title,
-    line: `${s.lines} line${s.lines === 1 ? '' : 's'} read · ${saved.toLowerCase()}`,
-    tone: 'normal',
-  };
+  const read = `${s.lines} line${s.lines === 1 ? '' : 's'} read`;
+  // DIG-64: the lines read are then picked apart into values for the note.
+  if (s.structureStatus === 'pending') return { title, line: `${read} · picking out note values…`, tone: 'busy' };
+  if (s.structureStatus === 'done') return { title, line: `${read} · values sent for your review`, tone: 'normal' };
+  if (s.structureStatus === 'empty') return { title, line: `${read} · no note values found`, tone: 'normal' };
+  if (s.structureStatus === 'failed') {
+    return { title, line: `${read} · values could not be picked out; use the lines read`, tone: 'attention' };
+  }
+  return { title, line: `${read} · ${saved.toLowerCase()}`, tone: 'normal' };
 }
 
 /** DIG-63: how each OCR engine did, e.g. "Claude vision 14 lines, 91% (shown) · Textract 12 lines, 84%". */
@@ -112,5 +116,5 @@ export function reportLine(r: PatientReport): StatusLine {
 
 /** True while the card should keep checking for the result. */
 export function anyReading(reports: (PatientReport | VisitScan)[]): boolean {
-  return reports.some((r) => r.status === 'processing');
+  return reports.some((r) => r.status === 'processing' || ('structureStatus' in r && r.structureStatus === 'pending'));
 }

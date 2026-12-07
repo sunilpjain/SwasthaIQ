@@ -30,6 +30,7 @@ import { LabExtractionService } from './labs/lab-extraction.service';
 import { ReportsController } from './reports/reports.controller';
 import { ReportsService } from './reports/reports.service';
 import { OCR_ENGINES_TOKEN, UnavailableOcrReader, type OcrReader } from './scans/ocr-engine';
+import { ScanStructuringService } from './scans/scan-structuring.service';
 import { ScansService } from './scans/scans.service';
 import { SettingsService } from './settings/settings.service';
 import { UnavailableLabReader, type LabReader } from './labs/lab-reader';
@@ -111,6 +112,7 @@ export class AppModule {
           ],
         },
         ScansService,
+        ScanStructuringService,
         SettingsService,
         DictationService,
         DictationStructuringService,

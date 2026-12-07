@@ -123,6 +123,7 @@ describe('scanned pages (DIG-62)', () => {
       errorCode: null,
       engine: null,
       lines: null,
+      structureStatus: null,
     };
     expect(scanLine(scan)).toEqual({
       title: 'Scanned pages · 3 pages',
@@ -144,6 +145,22 @@ describe('scanned pages (DIG-62)', () => {
       tone: 'attention',
     });
     expect(anyReading([{ ...scan, status: 'processing' }])).toBe(true);
+
+    // DIG-64: the lines read become values for the note.
+    const read = { ...scan, engine: 'vision' as const, lines: 14 };
+    expect(scanLine({ ...read, structureStatus: 'pending' })).toEqual({
+      title: 'Scanned pages · 3 pages',
+      line: '14 lines read · picking out note values…',
+      tone: 'busy',
+    });
+    expect(scanLine({ ...read, structureStatus: 'done' }).line).toBe('14 lines read · values sent for your review');
+    expect(scanLine({ ...read, structureStatus: 'empty' }).line).toBe('14 lines read · no note values found');
+    expect(scanLine({ ...read, structureStatus: 'failed' })).toMatchObject({
+      line: '14 lines read · values could not be picked out; use the lines read',
+      tone: 'attention',
+    });
+    expect(anyReading([{ ...read, structureStatus: 'pending' }])).toBe(true);
+    expect(anyReading([{ ...read, structureStatus: 'done' }])).toBe(false);
 
     // A server without DIG-63 sends none of the reading fields.
     const older = { id: 's1', pages: 3, createdAt: scan.createdAt };

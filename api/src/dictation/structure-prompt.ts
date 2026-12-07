@@ -125,16 +125,40 @@ function clinicTests(specialty: Specialty): string {
   return [...new Set([...names, ...LAB_TESTS.map((t) => t.name)])].join(', ');
 }
 
-export function structureSystem(specialty: Specialty): string {
+/** DIG-64: where the text comes from: the doctor's dictation, or a scanned page read by OCR. */
+export type NoteSource = 'dictation' | 'scan';
+
+const INTRO: Record<NoteSource, string[]> = {
+  dictation: [
+    'from the doctor’s dictation. The transcript is from speech recognition and may mix English with Hindi,',
+    'Marathi or Gujarati, in any script. Medical words may be misheard.',
+  ],
+  scan: [
+    'from a scanned page of the doctor’s consult note (usually handwritten), read by OCR. The text is in',
+    'reading order and may have OCR errors: misread letters, broken words, lines out of place. Lines',
+    'starting with [unclear] were hard to read. Handwritten shorthand is common: c/o complains of, h/o',
+    'history of, k/c/o known case of, O/E on examination, P/A per abdomen, Rx prescription, Adv advice,',
+    'Inv investigations, F/U or R/V follow-up or review, x 5d for 5 days, 1-0-1 morning-noon-night doses.',
+    'In the rules below, "said" means written on the page.',
+  ],
+};
+
+const SCAN_RULES = [
+  '- Scanned pages: anything taken from an [unclear] line, a drug or test name that had to be guessed',
+  '  from misread letters, or a number that may be misread, gets confidence below 0.85. Ignore printed',
+  '  letterhead, clinic address, page numbers and the patient’s name, age and phone.',
+];
+
+export function structureSystem(specialty: Specialty, source: NoteSource = 'dictation'): string {
   const fields = fieldSpecs(specialty)
     .map((f) => `- ${f.key}: ${f.hint}${f.options ? ` (one of: ${f.options.join(' | ')})` : ''}`)
     .join('\n');
   return [
     `You write the consult note for an Indian ${specialty === 'eye' ? 'ophthalmology' : 'surgical gastroenterology'} clinic`,
-    'from the doctor’s dictation. The transcript is from speech recognition and may mix English with Hindi,',
-    'Marathi or Gujarati, in any script. Medical words may be misheard.',
+    ...INTRO[source],
     '',
     'Rules:',
+    ...(source === 'scan' ? SCAN_RULES : []),
     '- Write every value in English, as concise clinical note text, not word for word: rewrite spoken sentences',
     '  into clinical phrasing, drop restarts, fillers and repeated words, but never add or drop a fact.',
     '  Example: "loss of weight, significant loss of weight around 8 kgs in the last 2-3 months" becomes',

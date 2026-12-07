@@ -213,7 +213,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   // DIG-55: dictated or scanned values waiting for the doctor (drafts only; edits of a signed
   // visit take no proposals). Checked whenever the consult comes back into view.
   const [waiting, setWaiting] = useState(0);
-  /** Bumped when a dictation has been turned into proposals (DIG-59), to check again. */
+  /** Bumped when a dictation (DIG-59) or a scan (DIG-64) has been turned into proposals, to check again. */
   const [proposalsTick, setProposalsTick] = useState(0);
   const draftVisit = load.status === 'ready' && !load.editing ? state?.visitId : undefined;
   useFocusEffect(
@@ -633,7 +633,12 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       onActiveChange={setDictating}
                     />
                   ) : null}
-                  <ScansCard patientId={p.id} visitId={state.visitId} hideWhenEmpty />
+                  <ScansCard
+                    patientId={p.id}
+                    visitId={state.visitId}
+                    hideWhenEmpty
+                    onStructured={() => setProposalsTick((n) => n + 1)}
+                  />
                   {!readOnly ? (
                     <StartFrom
                       d={d}

@@ -10,7 +10,7 @@ export const BENCHMARK_NOW = new Date('2026-12-05T05:00:00.000Z');
  * DIG-59: what is wrong with the proposals for one scripted dictation (empty when all is well).
  * Used by the live benchmark and by the replay test of its saved answers.
  */
-export function checkFixture(f: StructureFixture, items: Item[]): string[] {
+export function checkFixture(f: Pick<StructureFixture, 'expect'>, items: Item[]): string[] {
   const out: string[] = [];
   const fields = new Map(items.filter((i) => !i.payload).map((i) => [`${i.section}.${i.key}`, i.value]));
 
