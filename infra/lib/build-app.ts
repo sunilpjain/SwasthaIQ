@@ -89,7 +89,6 @@ export function buildApp(app: App): { account: AccountStack; envs: Record<EnvNam
     const deploy = new DeployAccessStack(app, id('DeployAccess'), {
       env,
       config,
-      instanceId: server.instance.instanceId,
       siteBucket: web.bucket,
       distributionId: web.distribution.distributionId,
     });

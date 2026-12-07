@@ -293,9 +293,17 @@ describe('DIG-35 CI/CD access and DIG-19 budget', () => {
   it('deploy role may run commands only on this environment’s server', () => {
     t.deploy.hasResourceProperties('AWS::IAM::Policy', {
       PolicyDocument: {
-        Statement: Match.arrayWith([Match.objectLike({ Sid: 'RunDeployScript', Action: 'ssm:SendCommand' })]),
+        Statement: Match.arrayWith([
+          Match.objectLike({
+            Sid: 'RunDeployScript',
+            Action: 'ssm:SendCommand',
+            Condition: { StringEquals: { 'ssm:resourceTag/swasthyaiq:env': 'dev' } },
+          }),
+        ]),
       },
     });
+    // No import of the server's id: replacing the server must not be blocked by an export in use.
+    expect(JSON.stringify(t.deploy.toJSON())).not.toContain('SwasthyaIQ-dev-Server:');
   });
   it('budget alerts at 50, 80 and 100% plus forecast', () => {
     t.account.hasResourceProperties('AWS::Budgets::Budget', {
