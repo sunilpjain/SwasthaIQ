@@ -127,6 +127,15 @@ export default function QueueScreen() {
             {me ? ` · ${me.displayName}` : ''}
           </Text>
         </View>
+        {/* DIG-106: add a sample patient, or book one added earlier, into today's queue. */}
+        <Pressable
+          style={styles.addButton}
+          onPress={() => router.push('/add-patient')}
+          accessibilityRole="button"
+          accessibilityLabel="Add a patient for today"
+        >
+          <Text style={styles.addText}>＋ Patient</Text>
+        </Pressable>
         <ProfileMenu variant="kebab" items={[{ label: 'Reset queue…', onPress: confirmReset }]} />
       </View>
 
@@ -203,8 +212,8 @@ export default function QueueScreen() {
                 glyph="👤"
                 title={`No patient matches “${query.trim()}”`}
                 body="Check the spelling, or search by the last 4 digits of the phone number. The search covers today’s queue."
-                action="Clear search"
-                onAction={() => setQuery('')}
+                action="Search patients you added"
+                onAction={() => router.push({ pathname: '/add-patient', params: { q: query.trim() } })}
               />
             ) : filter === 'mine' && n.all > 0 ? (
               <Empty
@@ -268,6 +277,16 @@ const styles = StyleSheet.create({
   },
   headerTitle: { ...type.titleLarge, color: colors.onPrimary },
   headerSub: { ...type.label, color: colors.onPrimary },
+  addButton: {
+    minHeight: MIN_TAP,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.onPrimary,
+    justifyContent: 'center',
+    marginRight: spacing.xs,
+  },
+  addText: { ...type.labelLarge, color: colors.onPrimary },
   controls: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm + 4,

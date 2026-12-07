@@ -108,6 +108,61 @@
         "tags": [
           "patients"
         ]
+      },
+      "post": {
+        "operationId": "PatientsController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/added": {
+      "get": {
+        "operationId": "PatientsController_addedPatients",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{id}/appointment": {
+      "post": {
+        "operationId": "PatientsController_book",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
       }
     },
     "/patients/{id}": {

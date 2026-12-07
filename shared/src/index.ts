@@ -34,7 +34,8 @@ export type Language = (typeof LANGUAGES)[number];
 export const EYES = ['RE', 'LE', 'BE'] as const;
 export type Eye = (typeof EYES)[number];
 
-export type Sex = 'M' | 'F';
+/** O = other (DIG-106). */
+export type Sex = 'M' | 'F' | 'O';
 
 export interface UserSummary {
   id: string;
@@ -47,7 +48,7 @@ export interface UserSummary {
 
 export interface Patient {
   id: string;
-  token: string; // G1–G6, E1–E6
+  token: string; // G1–G6, E1–E6; N1, N2… for patients added in the app (DIG-106)
   fullName: string;
   ageYears: number;
   sex: Sex;
@@ -692,3 +693,4 @@ export * from './labs/extraction';
 export * from './labs/reports';
 export * from './labs/lab-parse';
 export * from './dictation';
+export * from './added-patients';

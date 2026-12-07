@@ -52,6 +52,25 @@ export function dailySchedule(patients: QueuePatient[], now: Date): QueueSlot[] 
   return slots;
 }
 
+/**
+ * DIG-106: the first 15-minute slot from now (rounded up) that the doctor has nothing booked at
+ * today. IST is UTC+05:30, so a quarter hour in UTC is a quarter hour in IST.
+ */
+export function nextFreeSlot(taken: Date[], now: Date): Date {
+  const step = SLOT_MIN * MIN_MS;
+  const busy = new Set(taken.map((d) => Math.floor(d.getTime() / step)));
+  const lastOfDay = (istMidnight(now).getTime() + 24 * 60 * MIN_MS) / step - 1;
+  // Late in the evening the next slot would be tomorrow: stay on today's last slot.
+  let slot = Math.min(Math.ceil(now.getTime() / step), lastOfDay);
+  while (busy.has(slot) && slot < lastOfDay) slot += 1;
+  return new Date(slot * step);
+}
+
+/** Whether `at` falls on the same IST calendar day as `now`. */
+export function isSameIstDay(at: Date, now: Date): boolean {
+  return istMidnight(at).getTime() === istMidnight(now).getTime();
+}
+
 /** Milliseconds from `now` until the next `hour`:00 IST (strictly in the future). */
 export function msUntilNextIst(hour: number, now: Date): number {
   let next = istMidnight(now).getTime() + hour * 60 * MIN_MS;
