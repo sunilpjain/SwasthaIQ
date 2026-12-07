@@ -99,9 +99,15 @@ export type DictationServerEvent =
 // ---------------------------------------------------------------- stored dictations
 
 /** GET /visits/:id/dictations. */
+/** DIG-60: the consult page a dictation was made on: Consult, or Orders & Rx. */
+export const DICTATION_SECTIONS = ['history', 'orders'] as const;
+export type DictationSection = (typeof DICTATION_SECTIONS)[number];
+
 export interface Dictation {
   id: string;
   visitId: string;
+  /** DIG-60: each page lists its own dictations. */
+  section: DictationSection;
   status: 'open' | 'stopped';
   audioSeconds: number;
   createdAt: string;

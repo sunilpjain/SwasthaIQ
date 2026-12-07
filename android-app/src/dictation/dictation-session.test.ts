@@ -37,7 +37,14 @@ const VISIT = '11111111-1111-4111-8111-111111111111';
 const DICT = '22222222-2222-4222-8222-222222222222';
 const flush = () => new Promise<void>((r) => setImmediate(() => r()));
 
-function setup(o: { token?: string | null; micFails?: boolean; ensureVisit?: () => Promise<boolean> } = {}) {
+function setup(
+  o: {
+    token?: string | null;
+    micFails?: boolean;
+    ensureVisit?: () => Promise<boolean>;
+    section?: 'history' | 'orders';
+  } = {},
+) {
   const sockets: FakeSocket[] = [];
   const timers: (() => void)[] = [];
   const recorder = {
@@ -61,6 +68,7 @@ function setup(o: { token?: string | null; micFails?: boolean; ensureVisit?: () 
     },
     recorder,
     ...(o.ensureVisit ? { ensureVisit: o.ensureVisit } : {}),
+    ...(o.section ? { section: o.section } : {}),
     onActivity: activity,
     setTimeout: (fn) => {
       timers.push(fn);
@@ -125,6 +133,21 @@ describe('DictationSession (DIG-56)', () => {
     });
     expect(t.s.view.segments.map((s) => s.seq)).toEqual([1, 2]);
     expect(t.s.view.partial).toBe('');
+  });
+
+  it('a new dictation on Orders & Rx says so; resuming it sends only its id (DIG-60)', async () => {
+    const t = setup({ section: 'orders' });
+    await started(t);
+    expect(t.last().sent[0]).toEqual({
+      event: 'dictation.start',
+      data: { visitId: VISIT, section: 'orders' },
+    });
+    await t.s.pause();
+    await t.s.resume();
+    expect(t.last().sent.at(-1)).toEqual({
+      event: 'dictation.start',
+      data: { visitId: VISIT, dictationId: DICT },
+    });
   });
 
   it('pause stops the mic and the engine run; resume continues the same dictation', async () => {

@@ -1,6 +1,7 @@
 import {
   DICTATION_CHUNK_MS,
   type DictationErrorCode,
+  type DictationSection,
   type DictationSegment,
   type DictationServerEvent,
 } from '@swasthyaiq/shared';
@@ -63,6 +64,8 @@ export interface DictationDeps {
   ensureVisit?: () => Promise<boolean>;
   /** Keeps the idle lock away while the doctor talks. */
   onActivity?: () => void;
+  /** DIG-60: the consult page the dictation is made on (Consult when not given). */
+  section?: DictationSection;
   setTimeout?: (fn: () => void, ms: number) => unknown;
   clearTimeout?: (h: unknown) => void;
 }
@@ -365,7 +368,14 @@ export class DictationSession {
     this.ready = false;
     this.sendRaw({
       event: 'dictation.start',
-      data: { visitId: this.visitId, ...(this.v.dictationId ? { dictationId: this.v.dictationId } : {}) },
+      data: {
+        visitId: this.visitId,
+        ...(this.v.dictationId
+          ? { dictationId: this.v.dictationId }
+          : this.deps.section
+            ? { section: this.deps.section }
+            : {}),
+      },
     });
   }
 

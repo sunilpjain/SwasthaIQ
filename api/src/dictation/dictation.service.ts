@@ -3,7 +3,9 @@ import {
   DICTATION_MAX_CHUNK_BYTES,
   DICTATION_MAX_SECONDS,
   DICTATION_SAMPLE_RATE,
+  DICTATION_SECTIONS,
   type Dictation,
+  type DictationSection,
   type DictationErrorCode,
   type DictationSegment,
   type DictationServerEvent,
@@ -98,6 +100,7 @@ export class DictationService {
     user: AuthUser,
     visitId: string,
     dictationId: string | undefined,
+    section: DictationSection = 'history',
   ): Promise<{ active: Active; segments: DictationSegment[] }> {
     if (!isUuid(visitId)) throw new DictationError('invalid_input', 'visitId must be a UUID');
     if (dictationId !== undefined && !isUuid(dictationId))
@@ -136,7 +139,7 @@ export class DictationService {
     } else {
       const row = await this.db
         .insertInto('dictations')
-        .values({ visit_id: visitId, doctor_id: user.id, engine: this.engine.name })
+        .values({ visit_id: visitId, doctor_id: user.id, engine: this.engine.name, section })
         .returning('id')
         .executeTakeFirstOrThrow();
       id = row.id;
@@ -308,6 +311,7 @@ export class DictationService {
     return rows.map((r) => ({
       id: r.id,
       visitId: r.visit_id,
+      section: r.section,
       status: r.status,
       audioSeconds: Number(r.audio_seconds),
       createdAt: r.created_at.toISOString(),
@@ -337,6 +341,10 @@ export class DictationRelay {
       const o = (data ?? {}) as Record<string, unknown>;
       if (typeof o.visitId !== 'string') throw new DictationError('invalid_input', 'visitId is required');
       const dictationId = o.dictationId === undefined || o.dictationId === null ? undefined : o.dictationId;
+      // DIG-60: the page it is made on (Consult when not said); ignored when resuming.
+      const section = o.section === undefined || o.section === null ? 'history' : o.section;
+      if (typeof section !== 'string' || !(DICTATION_SECTIONS as readonly string[]).includes(section))
+        throw new DictationError('invalid_input', `section must be one of ${DICTATION_SECTIONS.join(', ')}`);
       if (dictationId !== undefined && typeof dictationId !== 'string')
         throw new DictationError('invalid_input', 'dictationId must be a UUID');
       // Starting while one is going ends that run first (a resume after a reconnect, usually).
@@ -344,7 +352,12 @@ export class DictationRelay {
         await this.svc.endRun(this.user, this.active, false);
         this.active = null;
       }
-      const { active: a, segments } = await this.svc.begin(this.user, o.visitId, dictationId);
+      const { active: a, segments } = await this.svc.begin(
+        this.user,
+        o.visitId,
+        dictationId,
+        section as DictationSection,
+      );
       this.active = a;
       this.emit({
         event: 'dictation.started',

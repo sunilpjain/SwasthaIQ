@@ -660,6 +660,34 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     />
                   ) : null}
                 </>
+              ) : !readOnly ? (
+                // DIG-60: Dictate works here the same as on Consult (Scan stays on Consult).
+                <>
+                  <View style={styles.modes}>
+                    <ModeButton
+                      label="Dictate"
+                      selected={dictating}
+                      onPress={() => setDictateRequest((n) => n + 1)}
+                    />
+                    <ModeButton label="Type" selected={!dictating} />
+                  </View>
+                  <DictationPanel
+                    visitId={state.visitId}
+                    section="orders"
+                    startRequest={dictateRequest}
+                    fieldLabel="Plan"
+                    onAdd={(text) => d.setField(FIELD.plan, appendTranscript(d.value(FIELD.plan), text))}
+                    ensureVisit={() => d.ensureSaved()}
+                    onStructured={() => setProposalsTick((n) => n + 1)}
+                    onReview={() =>
+                      router.push({
+                        pathname: '/proposals',
+                        params: { visitId: state.visitId, patientId: p.id },
+                      })
+                    }
+                    onActiveChange={setDictating}
+                  />
+                </>
               ) : null}
 
               {waiting > 0 && !readOnly ? (
@@ -932,14 +960,22 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                 <Text style={styles.outlineText}>{editing ? 'Saved with the edit' : 'Save draft'}</Text>
               </Pressable>
               <Pressable
-                style={[styles.primaryButton, { flex: 1.3 }]}
+                style={[styles.primaryButton, { flex: 1.7 }]}
                 onPress={() => {
                   void d.flush();
                   router.navigate({ pathname: '/rx', params: { id: p.id, edit: edit ?? '' } });
                 }}
                 accessibilityRole="button"
               >
-                <Text style={styles.primaryText}>Next: Orders & Rx</Text>
+                {/* One line (DIG-60): shrinks a little on narrow phones instead of wrapping. */}
+                <Text
+                  style={styles.primaryText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  Next: Orders & Rx
+                </Text>
               </Pressable>
             </View>
           ) : editing ? (

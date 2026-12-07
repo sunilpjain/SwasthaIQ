@@ -191,7 +191,13 @@ describe('Dictation relay (DIG-56/57)', () => {
       .expect(200);
     const list = res.body as Dictation[];
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ id: dictationId, visitId, status: 'stopped', audioSeconds: 0.5 });
+    expect(list[0]).toMatchObject({
+      id: dictationId,
+      visitId,
+      section: 'history',
+      status: 'stopped',
+      audioSeconds: 0.5,
+    });
     expect(list[0]!.segments.map((s) => s.seq)).toEqual([1, 2, 3]);
 
     // Usage per engine run (seconds and cost), and the start/stop in the audit log; no text.
@@ -231,6 +237,36 @@ describe('Dictation relay (DIG-56/57)', () => {
     c2.send('dictation.stop');
     await c2.next('dictation.stopped');
     await c2.close();
+  });
+
+  it('keeps the page a dictation was made on: Consult or Orders & Rx (DIG-60)', async () => {
+    const v = await draftVisit(saiyam, seedUuid('patient:G3'));
+    const c = await Client.open(base, saiyam);
+    c.send('dictation.start', { visitId: v, section: 'nope' });
+    expect((await c.next('dictation.error')).data).toMatchObject({ code: 'invalid_input' });
+
+    c.send('dictation.start', { visitId: v, section: 'orders' });
+    const orders = (await c.next('dictation.started')).data.dictationId as string;
+    c.send('dictation.stop');
+    await c.next('dictation.stopped');
+    // Without a section, a new dictation is on the Consult page (older app builds).
+    c.send('dictation.start', { visitId: v });
+    const consult = (await c.next('dictation.started', (m) => m.data.dictationId !== orders)).data
+      .dictationId as string;
+    c.send('dictation.stop');
+    await c.next('dictation.stopped');
+    await c.close();
+
+    const list = (
+      await request(t.app.getHttpServer())
+        .get(`/visits/${v}/dictations`)
+        .set('Authorization', `Bearer ${saiyam}`)
+        .expect(200)
+    ).body as Dictation[];
+    expect(list.map((d) => [d.id, d.section])).toEqual([
+      [orders, 'orders'],
+      [consult, 'history'],
+    ]);
   });
 
   it('refuses audio before start, bad input, other doctors’ visits and signed visits', async () => {
