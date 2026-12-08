@@ -1,5 +1,6 @@
 import {
   addEyeTag,
+  eyeLineEnd,
   eyesWithLines,
   EXAM_ROWS,
   eyeKey,
@@ -22,6 +23,19 @@ describe('eye fields (DIG-52)', () => {
     // DIG-101: an eye that already has a line is not added twice, and shows as selected.
     expect(addEyeTag('OS: blurred', 'OS')).toBe('OS: blurred');
     expect([...eyesWithLines('OS: blurred\n od : watering\nno eye here: x')]).toEqual(['OS', 'OD']);
+  });
+
+  it('puts the cursor at the end of that eye’s line (DIG-101)', () => {
+    const text = 'OS: blurred vision\nOD: watering\nOU: ';
+    expect(eyeLineEnd(text, 'OS')).toBe('OS: blurred vision'.length);
+    expect(eyeLineEnd(text, 'OD')).toBe('OS: blurred vision\nOD: watering'.length);
+    expect(eyeLineEnd(text, 'OU')).toBe(text.length);
+    expect(eyeLineEnd('od : red\nnotes', 'OD')).toBe('od : red'.length);
+    expect(eyeLineEnd('OS: blurred', 'OD')).toBeNull();
+    expect(eyeLineEnd('', 'OS')).toBeNull();
+    // After a new tag, the cursor lands right after "OD: ".
+    const added = addEyeTag('OS: blurred', 'OD');
+    expect(eyeLineEnd(added, 'OD')).toBe(added.length);
   });
 
   it('shows prescription eyes as OD / OS / OU', () => {
