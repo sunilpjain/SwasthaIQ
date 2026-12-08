@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { sql } from 'kysely';
-import type { QueueEntry } from '@swasthyaiq/shared';
+import type { AdminUserRow, QueueEntry } from '@swasthyaiq/shared';
 import { startApp, type TestApp } from './helpers';
 import { seed, seedUuid } from '../src/seed/seed';
 import { QueueResetScheduler, SCHEDULED_RESET_ACTION } from '../src/clinic/queue-reset.scheduler';
@@ -452,6 +452,9 @@ describe('API integration (real PostgreSQL)', () => {
         'saiyam',
         'samradnyee',
       ]);
+      const review = (res.body as AdminUserRow[]).find((u) => u.username === 'playreview');
+      expect(review).toMatchObject({ role: 'doctor', is_reviewer: true, enabled: expect.any(Boolean) });
+      expect((res.body as AdminUserRow[]).filter((u) => u.is_reviewer)).toHaveLength(1);
     });
   });
 

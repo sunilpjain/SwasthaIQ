@@ -46,6 +46,26 @@ export interface UserSummary {
   qualifications: string | null;
 }
 
+/** GET /admin/users: one row per login (wire format kept as the database names it). */
+export interface AdminUserRow {
+  username: string;
+  display_name: string;
+  role: Role;
+  enabled: boolean;
+  /** The Play review sample doctor (DIG-37); the clinic never sees its patients. */
+  is_reviewer: boolean;
+  /** Last remote sign-out, if any. */
+  revoked_at: string | null;
+}
+
+/** GET /admin/stats: whole-database counts. */
+export interface AdminStats {
+  patients: number;
+  visits: number;
+  testVisits: number;
+  auditEntries: number;
+}
+
 export interface Patient {
   id: string;
   token: string; // G1–G6, E1–E6; N1, N2… for patients added in the app (DIG-106)

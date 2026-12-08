@@ -1,0 +1,239 @@
+/* SwasthyaIQ Admin (DIG-74). Colours follow the Android app's tokens. */
+:root {
+  --primary: #00695c;
+  --on-surface: #1a1c1c;
+  --muted: #5f6368;
+  --outline: #c4c7c5;
+  --surface: #ffffff;
+  --surface-container: #f3f5f4;
+  --selected: #d6efe9;
+  --error: #b3261e;
+  --warning: #8a5300;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: var(--on-surface);
+  background: var(--surface-container);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+h1,
+h2 {
+  color: var(--primary);
+}
+h2 {
+  font-size: 1.1rem;
+  margin: 24px 0 8px;
+}
+button,
+input,
+select {
+  font: inherit;
+}
+button {
+  border: 1px solid var(--outline);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  padding: 10px 14px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+input,
+select {
+  border: 1px solid var(--outline);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+}
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.banner {
+  background: #fff4ce;
+  color: #5c4300;
+  padding: 6px 16px;
+  font-weight: 600;
+  text-align: center;
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.85rem;
+}
+.center {
+  text-align: center;
+  margin-top: 48px;
+}
+.error {
+  color: var(--error);
+  margin: 0;
+}
+.warn {
+  color: var(--warning);
+  font-weight: 600;
+}
+.notice {
+  background: var(--selected);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin: 0;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+}
+.login {
+  display: flex;
+  justify-content: center;
+  padding: 64px 16px;
+}
+.login-card {
+  width: 100%;
+  max-width: 380px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.login-card h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.login-card p {
+  margin: 0;
+}
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline);
+}
+.brand {
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+.env {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--selected);
+  color: var(--primary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--outline);
+}
+.tab {
+  padding: 10px 14px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+.tab.selected {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+.page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 24px 48px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+}
+.presets {
+  display: flex;
+  gap: 6px;
+}
+.chip {
+  border-radius: 999px;
+}
+.chip.selected {
+  background: var(--selected);
+  border-color: var(--primary);
+  color: var(--primary);
+  font-weight: 600;
+}
+.range {
+  margin-left: auto;
+  font-size: 0.85rem;
+  padding-bottom: 8px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.tile {
+  padding: 16px;
+}
+.tile-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+}
+.tile-label {
+  color: var(--muted);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+  overflow: hidden;
+}
+th,
+td {
+  text-align: left;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--surface-container);
+}
+th {
+  font-size: 0.85rem;
+  color: var(--muted);
+  background: var(--surface-container);
+}
