@@ -58,6 +58,52 @@ export interface AdminUserRow {
   revoked_at: string | null;
 }
 
+/**
+ * DIG-75: the dashboard views. Each one is a few headline numbers plus tables, for the date range
+ * (IST days) and doctor chosen in the filters; every table can be downloaded as CSV.
+ */
+export const ADMIN_VIEWS = ['activity', 'capture', 'labs-rx', 'engines', 'errors', 'audit'] as const;
+export type AdminView = (typeof ADMIN_VIEWS)[number];
+
+export type AdminCellKind = 'text' | 'number' | 'percent' | 'minutes' | 'seconds' | 'datetime' | 'day';
+export type AdminCell = string | number | null;
+
+export interface AdminColumn {
+  key: string;
+  label: string;
+  kind: AdminCellKind;
+}
+
+export interface AdminTable {
+  id: string;
+  title: string;
+  /** What the numbers mean, or why the table is empty. */
+  note?: string;
+  columns: AdminColumn[];
+  rows: Record<string, AdminCell>[];
+}
+
+export interface AdminTile {
+  label: string;
+  value: number | null;
+  kind: AdminCellKind;
+  hint?: string;
+}
+
+export interface AdminViewData {
+  view: AdminView;
+  from: string;
+  to: string;
+  /** Username, or null for all doctors (the Play review account left out). */
+  doctor: string | null;
+  /** Audit view only: the patient token filter (e.g. "G1"). */
+  patient: string | null;
+  tiles: AdminTile[];
+  tables: AdminTable[];
+  /** Plain notes, e.g. a part that arrives with a later story. */
+  notes: string[];
+}
+
 /** GET /admin/stats: whole-database counts. */
 export interface AdminStats {
   patients: number;

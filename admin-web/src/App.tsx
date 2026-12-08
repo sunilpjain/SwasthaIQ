@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { UserSummary } from '@swasthyaiq/shared';
+import type { AdminView, UserSummary } from '@swasthyaiq/shared';
 import { PRODUCT_NAME, PRODUCT_NAME_DEVANAGARI, PROTOTYPE_BANNER } from '@swasthyaiq/shared';
 import { AdminContext } from './AdminContext';
 import { ApiError, apiRequest, loadMe } from './api';
@@ -10,6 +10,32 @@ import FilterBar from './FilterBar';
 import LoginPage from './LoginPage';
 import OverviewPage from './OverviewPage';
 import { useFilters } from './useFilters';
+import { useQueryParam } from './useQueryParam';
+import ViewPage from './ViewPage';
+
+/** DIG-75: the dashboard tabs; the chosen one is kept in the address (?view=…). */
+const TABS: { id: 'overview' | 'feedback' | AdminView; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'capture', label: 'Capture modes' },
+  { id: 'labs-rx', label: 'Labs & Rx' },
+  { id: 'engines', label: 'Engines' },
+  { id: 'feedback', label: 'Feedback' },
+  { id: 'errors', label: 'Errors' },
+  { id: 'audit', label: 'Audit log' },
+];
+
+function FeedbackPage() {
+  return (
+    <section>
+      <h2>Feedback</h2>
+      <p className="notice">
+        Doctors' feedback arrives with the in-app feedback button (DIG-78) and the after-consult "worked /
+        didn't work" question (DIG-92). It will show here, with CSV export, once those are built.
+      </p>
+    </section>
+  );
+}
 
 const settings = resolveSettings(
   window.location.hostname,
@@ -68,6 +94,9 @@ function Shell({
   onSignOut: (notice?: string | null) => Promise<void>;
 }) {
   const [filters, setFilters] = useFilters();
+  const [view, setView] = useQueryParam('view');
+  const [patient, setPatient] = useQueryParam('patient');
+  const tab = TABS.find((t) => t.id === view) ?? TABS[0]!;
 
   const get = useCallback(
     async <T,>(path: string): Promise<T> => {
@@ -102,13 +131,27 @@ function Shell({
         </div>
       </header>
       <nav className="tabs" aria-label="Views">
-        <a className="tab selected" aria-current="page" href={window.location.search || '?'}>
-          Overview
-        </a>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={tab.id === t.id ? 'tab selected' : 'tab'}
+            aria-current={tab.id === t.id ? 'page' : undefined}
+            onClick={() => setView(t.id === 'overview' ? null : t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </nav>
       <main className="page">
         <FilterBar />
-        <OverviewPage />
+        {tab.id === 'overview' ? (
+          <OverviewPage />
+        ) : tab.id === 'feedback' ? (
+          <FeedbackPage />
+        ) : (
+          <ViewPage view={tab.id} {...(tab.id === 'audit' ? { patient, onPatient: setPatient } : {})} />
+        )}
       </main>
     </AdminContext.Provider>
   );

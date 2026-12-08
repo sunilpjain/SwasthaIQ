@@ -15,9 +15,10 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { Audit } from '../audit/audit.interceptor';
 import { AuditService } from '../audit/audit.service';
-import type { OcrEngineConfig } from '@swasthyaiq/shared';
+import type { AdminViewData, OcrEngineConfig } from '@swasthyaiq/shared';
 import { SettingsService } from '../settings/settings.service';
 import { AdminService } from './admin.service';
+import { AdminViewsService } from './admin-views.service';
 
 /** Endpoints for the web Admin dashboard — admin role only. */
 @ApiTags('admin')
@@ -29,7 +30,23 @@ export class AdminController {
     private readonly admin: AdminService,
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
+    private readonly views: AdminViewsService,
   ) {}
+
+  /**
+   * DIG-75: one dashboard view (activity, capture, labs-rx, engines, errors, audit) for IST days
+   * from–to and, optionally, one doctor (user ID) and, for the audit log, one patient token.
+   */
+  @Get('views/:view')
+  view(
+    @Param('view') view: string,
+    @Query('from') from?: string,
+    @Query('to') to?: string,
+    @Query('doctor') doctor?: string,
+    @Query('patient') patient?: string,
+  ): Promise<AdminViewData> {
+    return this.views.view(view, { from, to, doctor, patient });
+  }
 
   /** DIG-63: which OCR engines read scanned pages: both (default), textract or vision. */
   @Get('settings/ocr-engine')

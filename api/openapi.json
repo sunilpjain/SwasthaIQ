@@ -560,6 +560,25 @@
         ]
       }
     },
+    "/admin/views/{view}": {
+      "get": {
+        "operationId": "AdminController_view",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/settings/ocr-engine": {
       "get": {
         "operationId": "AdminController_ocrEngine",

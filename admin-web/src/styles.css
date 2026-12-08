@@ -160,6 +160,9 @@ label {
   border-bottom: 1px solid var(--outline);
 }
 .tab {
+  border: none;
+  border-radius: 0;
+  background: none;
   padding: 10px 14px;
   color: var(--muted);
   text-decoration: none;
@@ -236,4 +239,30 @@ th {
   font-size: 0.85rem;
   color: var(--muted);
   background: var(--surface-container);
+}
+.table-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.table-head h2 {
+  margin-bottom: 4px;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+th.num,
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.patient-filter {
+  margin-top: 12px;
+}
+.tiles {
+  margin-top: 16px;
+}
+.notice.small {
+  margin-top: 12px;
 }

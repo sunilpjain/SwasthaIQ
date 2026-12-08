@@ -1,7 +1,8 @@
 import { ForbiddenException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { DB, type Db } from '../db/database';
 import type { AuthUser } from './auth.decorators';
-import { TokenError, TokenVerifier } from './token-verifier';
+import { logger } from '../logging/logger';
+import { TokenError, TokenVerifier, type VerifiedToken } from './token-verifier';
 
 interface UserStatus {
   user: AuthUser;
@@ -17,6 +18,8 @@ export const STATUS_TTL = Symbol('STATUS_TTL');
 @Injectable()
 export class AuthService {
   private readonly cache = new Map<string, UserStatus>();
+  /** DIG-75: sign-ins already recorded by this server ("userId:authTime"). */
+  private readonly seenSignIns = new Set<string>();
 
   constructor(
     private readonly verifier: TokenVerifier,
@@ -45,7 +48,29 @@ export class AuthService {
     if (!claims.groups.includes(status.user.role)) {
       throw new ForbiddenException({ code: 'role_mismatch', message: 'Role not permitted' });
     }
+    this.noteSignIn(status.user.id, claims);
     return { ...status.user, sub: claims.sub };
+  }
+
+  /**
+   * DIG-75: records each sign-in once (a new Cognito auth_time for this user). Never delays or
+   * fails the request; the database keeps one row per sign-in even across servers.
+   */
+  private noteSignIn(userId: string, claims: VerifiedToken): void {
+    if (claims.authTime === null) return;
+    const key = `${userId}:${claims.authTime}`;
+    if (this.seenSignIns.has(key)) return;
+    if (this.seenSignIns.size > 10_000) this.seenSignIns.clear();
+    this.seenSignIns.add(key);
+    this.db
+      .insertInto('user_sign_ins')
+      .values({ user_id: userId, auth_time: new Date(claims.authTime * 1000), client: claims.client })
+      .onConflict((oc) => oc.doNothing())
+      .execute()
+      .catch((err: unknown) => {
+        this.seenSignIns.delete(key);
+        logger.warn({ err: (err as Error).message }, 'sign-in not recorded');
+      });
   }
 
   /** Drops cached status so a sign-out or disable takes effect immediately on this server. */

@@ -2,6 +2,7 @@ import { Module, type DynamicModule } from '@nestjs/common';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
+import { AdminViewsService } from './admin/admin-views.service';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditService } from './audit/audit.service';
 import { AuthGuard } from './auth/auth.guard';
@@ -135,6 +136,7 @@ export class AppModule {
         SummaryService,
         UsageService,
         AdminService,
+        AdminViewsService,
         QueueResetScheduler,
         RealtimeGateway,
         { provide: APP_GUARD, useClass: AuthGuard },

@@ -19,6 +19,14 @@ export interface UsersTable {
   created_at: Timestamp;
 }
 
+/** DIG-75 (migration 024): one row per sign-in (Cognito auth_time) per user. */
+export interface UserSignInsTable {
+  user_id: string;
+  auth_time: ColumnType<Date, Date | string, Date | string>;
+  client: 'android' | 'admin-web' | 'other';
+  first_seen_at: Generated<Date>;
+}
+
 export interface SessionRevocationsTable {
   user_id: string;
   revoked_at: Timestamp;
@@ -385,6 +393,7 @@ export interface UsageEventsTable {
 export interface Database {
   users: UsersTable;
   session_revocations: SessionRevocationsTable;
+  user_sign_ins: UserSignInsTable;
   patients: PatientsTable;
   patient_conditions: PatientConditionsTable;
   patient_condition_history: PatientConditionHistoryTable;
