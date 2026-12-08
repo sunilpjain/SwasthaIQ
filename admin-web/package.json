@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && cp -R site/. dist/",
     "typecheck": "tsc --noEmit",
-    "test": "echo 'admin-web: no tests yet (dashboard lands in Sprint 4)'",
+    "test": "node --test --import tsx 'src/**/*.test.ts'",
     "test:ci": "pnpm run test"
   },
   "dependencies": {
@@ -17,9 +17,11 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@types/node": "^22.10.2",
     "@types/react": "~19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "tsx": "^4.19.2",
     "typescript": "~5.7.3",
     "vite": "^8.3.8"
   }

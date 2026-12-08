@@ -1,6 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'kysely';
-import type { QueueResetResult } from '@swasthyaiq/shared';
+import type { AdminStats, AdminUserRow, QueueResetResult } from '@swasthyaiq/shared';
 import { DB, type Db } from '../db/database';
 import { AuthService } from '../auth/auth.service';
 import { CognitoAdmin } from '../auth/cognito-admin';
@@ -15,7 +15,7 @@ export class AdminService {
     private readonly auth: AuthService,
   ) {}
 
-  async listUsers(): Promise<unknown[]> {
+  async listUsers(): Promise<AdminUserRow[]> {
     return this.db
       .selectFrom('users')
       .leftJoin('session_revocations', 'session_revocations.user_id', 'users.id')
@@ -24,10 +24,12 @@ export class AdminService {
         'users.display_name',
         'users.role',
         'users.enabled',
+        'users.is_reviewer',
         'session_revocations.revoked_at',
       ])
       .orderBy('users.username')
-      .execute();
+      .execute()
+      .then((rows) => rows.map((r) => ({ ...r, revoked_at: r.revoked_at?.toISOString() ?? null })));
   }
 
   /** Puts all 12 patients back to Waiting. Never deletes saved consults. */
@@ -67,7 +69,7 @@ export class AdminService {
     return { username: user.username, enabled };
   }
 
-  async stats(): Promise<{ patients: number; visits: number; testVisits: number; auditEntries: number }> {
+  async stats(): Promise<AdminStats> {
     const r = await sql<{ patients: string; visits: string; test_visits: string; audit: string }>`
       SELECT
         (SELECT count(*) FROM patients) AS patients,
