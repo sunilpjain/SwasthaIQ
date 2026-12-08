@@ -22,8 +22,8 @@ These steps need your own Google and Expo accounts, so they can't be automated f
 1. **Create the two apps in Play Console** (Google Play developer account from DIG-21):
    "SwasthyaIQ (dev)" for `in.cognihealth.swasthyaiq.arihant.dev` and "SwasthyaIQ" for
    `in.cognihealth.swasthyaiq.arihant`. Fill in the minimum store listing, the content rating and
-   the data safety form (synthetic data only, not for clinical use). Keep both apps
-   **internal testing only**.
+   the data safety form (answers in [Data safety answers](#data-safety-answers) below). Keep both
+   apps **internal testing only**.
 2. **First upload by hand.** Google accepts uploads through the API only after the first bundle
    for an app has been uploaded in Play Console. Build each bundle once and upload the `.aab` to
    the internal testing track:
@@ -72,6 +72,46 @@ These steps need your own Google and Expo accounts, so they can't be automated f
    > Fingerprint unlock is optional; tap "Use password" if asked.
 
    The `playreview` account sees only its own synthetic patients; the doctors never see them.
+
+## Data safety answers
+
+Play Console → App content → Data safety, for both apps. Last checked **8 Dec 2026** (versionCode 6,
+from main `dcda80f`). Recheck this list whenever a build adds a permission or a new kind of data,
+and keep it in step with the privacy policy (`admin-web/site/privacy.html`).
+
+**Overview**
+
+- Does the app collect or share any of the required user data types? **Yes.**
+- Is all user data encrypted in transit? **Yes** (HTTPS only).
+- Do you provide a way for users to request that their data is deleted? **Yes**:
+  https://dev.swasthyaiq.in/privacy.html#delete
+- Shared with third parties: **none**. AWS (India), Sarvam AI (India) and Expo act as service
+  providers on our behalf, which Play does not count as sharing.
+
+**Data types**: all are _collected_, _not shared_ and _required_ (testers can't turn them off).
+Purpose is **App functionality** unless the table says otherwise.
+
+| Play category      | Data type                 | What it is in SwasthyaIQ                                                                                                                        | Ephemeral?                      |
+| ------------------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| Personal info      | Name                      | Synthetic patient names; staff display names                                                                                                    | No                              |
+| Personal info      | Phone number              | Made-up patient phone numbers (optional when a doctor adds a patient, DIG-106)                                                                  | No                              |
+| Personal info      | User IDs                  | Staff user names (purposes: App functionality, Account management)                                                                              | No                              |
+| Personal info      | Other info                | Patient age and gender (M / F / Other)                                                                                                          | No                              |
+| Health and fitness | Health info               | Consultation notes, dictation transcripts, diagnoses, prescriptions, test orders and lab results                                                | No                              |
+| Photos and videos  | Photos                    | Scanned pages (DIG-62), visit photos taken with the camera or chosen from the gallery (DIG-94), report photos (DIG-65)                          | No                              |
+| Audio              | Voice or sound recordings | Dictation (DIG-56): streamed to the server and on to Sarvam for speech-to-text. The audio is not stored; only its length and the transcript are | **Yes** (processed ephemerally) |
+| Files and docs     | Files and docs            | Lab and other reports uploaded as PDF (DIG-65)                                                                                                  | No                              |
+| App activity       | App interactions          | Usage measurements: counts, durations, short error codes; ids only, never patient text (purposes: App functionality, Analytics)                 | No                              |
+
+**Not collected:** location, contacts, messages, financial info, web browsing, calendar, other
+apps, device or advertising IDs, crash logs or diagnostics. Fingerprint unlock stays on the phone
+and isn't data collection.
+
+**Permissions in the bundle** (what Play's pre-launch report and review will see):
+`RECORD_AUDIO` (dictation), `CAMERA` (Take photo, from versionCode 6), `USE_BIOMETRIC` /
+`USE_FINGERPRINT` (unlock), `INTERNET`. Storage permissions are blocked; the gallery uses Android's
+photo picker, which needs none. The microphone implies microphone hardware, so Play lists a few
+devices as unsupported. That's expected.
 
 ## Releasing
 
