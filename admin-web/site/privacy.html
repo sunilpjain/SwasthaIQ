@@ -70,7 +70,7 @@
   <body>
     <main>
       <h1>SwasthyaIQ privacy policy</h1>
-      <p class="muted">Last updated 30 November 2026</p>
+      <p class="muted">Last updated 8 December 2026</p>
 
       <div class="note">
         <strong>Prototype, synthetic data only.</strong> SwasthyaIQ is a prototype built for Arihant Clinic,
@@ -88,9 +88,17 @@
       <h2>What the app processes</h2>
       <ul>
         <li>
-          <strong>Synthetic patient records</strong> entered by the testers: names, age and sex, made-up phone
-          numbers, consultation notes, diagnoses, prescriptions, test results and, when scanning is enabled,
-          photos of documents.
+          <strong>Synthetic patient records</strong> entered by the testers: made-up or altered names, age and
+          gender, made-up phone numbers, consultation notes, diagnoses, prescriptions and test results.
+          Testers can add sample patients in the app; these are made up too.
+        </li>
+        <li>
+          <strong>Photos and documents</strong> added to a synthetic record: scanned pages, photos taken with
+          the camera or chosen from the phone's gallery, and lab or other reports uploaded as PDF.
+        </li>
+        <li>
+          <strong>Dictation:</strong> the doctor's voice is streamed for speech-to-text while they dictate.
+          The audio is not stored; only the text and the length of the recording are kept.
         </li>
         <li>
           <strong>Staff accounts:</strong> user name, display name and role (doctor or administrator).
@@ -106,7 +114,13 @@
       <h2>Phone permissions</h2>
       <ul>
         <li><strong>Microphone:</strong> only while the doctor taps to dictate a note.</li>
-        <li><strong>Camera:</strong> only while the doctor scans a document.</li>
+        <li>
+          <strong>Camera:</strong> only while the doctor scans a document or takes a photo for a consultation.
+        </li>
+        <li>
+          <strong>Photos:</strong> chosen through Android's photo picker, which needs no permission. The app
+          sees only the photos the doctor picks, never the rest of the gallery.
+        </li>
         <li>
           <strong>Fingerprint or face unlock:</strong> to unlock the app. Biometric data stays on the phone
           and is never sent to us.
