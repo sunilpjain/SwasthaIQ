@@ -63,7 +63,7 @@ import {
   PROCEDURE_CHIPS,
 } from './pick-lists';
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
-import { addEyeTag } from '@swasthyaiq/shared';
+import { addEyeTag, eyeLineEnd, type EyeSide } from '@swasthyaiq/shared';
 import {
   DilatationCard,
   ExamCard,
@@ -74,7 +74,7 @@ import {
   SurgeryCard,
   VisionCard,
 } from './EyeSections';
-import FieldBox, { SourceBadge } from './FieldBox';
+import FieldBox, { SourceBadge, type CursorRequest } from './FieldBox';
 import Card, { cardStyles } from '../patient/Card';
 import { queueStore } from '../queue/queue-instance';
 import { istTime } from '../queue/queue-view';
@@ -164,6 +164,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   const [dictateRequest, setDictateRequest] = useState(0);
   const [dictating, setDictating] = useState(false);
   const [savingEdit, setSavingEdit] = useState(false);
+  // DIG-101: where an eye chip asks the complaint box to put its cursor.
+  const [complaintCursor, setComplaintCursor] = useState<CursorRequest | null>(null);
   const amendmentId = useRef<string | null>(null);
   // Re-run the Rx checks once the medicine catalogue has loaded (DIG-71).
   const [, setCatalogueReady] = useState(0);
@@ -312,7 +314,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   const generalExam = d.value(FIELD.generalExam);
   const eye = specialty === 'eye';
 
-  const text = (key: string, label: string, placeholder?: string) => (
+  const text = (key: string, label: string, placeholder?: string, cursor?: CursorRequest | null) => (
     <FieldBox
       label={label}
       value={d.value(key)}
@@ -320,8 +322,17 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       onChange={(v) => d.setField(key, v)}
       placeholder={placeholder}
       editable={!readOnly}
+      cursor={cursor}
     />
   );
+
+  /** DIG-101: an eye chip starts that eye's line if needed, then puts the cursor at its end. */
+  function tagEye(eye: EyeSide) {
+    const next = addEyeTag(d.value(FIELD.complaint), eye);
+    d.setField(FIELD.complaint, next);
+    const at = eyeLineEnd(next, eye);
+    if (at !== null) setComplaintCursor((c) => ({ at, n: (c?.n ?? 0) + 1 }));
+  }
 
   /** DIG-99: a picked allergy also goes onto the patient's list (shown on every screen). */
   async function addAllergy(name: string) {
@@ -727,11 +738,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     title={eye ? 'Main complaints & history' : 'Chief complaint & history'}
                   >
                     {eye ? (
-                      <EyeTagChips
-                        readOnly={readOnly}
-                        complaint={d.value(FIELD.complaint)}
-                        onTag={(tag) => d.setField(FIELD.complaint, addEyeTag(d.value(FIELD.complaint), tag))}
-                      />
+                      <EyeTagChips readOnly={readOnly} complaint={d.value(FIELD.complaint)} onTag={tagEye} />
                     ) : null}
                     <PhraseChips
                       d={d}
@@ -753,6 +760,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       eye
                         ? 'OS: blurred vision for 6 months, gradual, worsening'
                         : 'What brings the patient, since when, how it has changed',
+                      complaintCursor,
                     )}
                   </Card>
 

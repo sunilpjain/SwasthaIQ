@@ -114,6 +114,18 @@ export function addEyeTag(text: string, eye: EyeSide): string {
   return t ? `${t}\n${eye}: ` : `${eye}: `;
 }
 
+/**
+ * DIG-101: where the cursor goes when the doctor taps this eye's chip: the end of the eye's
+ * first complaint line, or null if there is none.
+ */
+export function eyeLineEnd(text: string, eye: EyeSide): number | null {
+  const re = /^\s*(OD|OS|OU)\s*:.*$/gim;
+  for (const m of text.matchAll(re)) {
+    if (m[1]!.toUpperCase() === eye) return m.index + m[0].length;
+  }
+  return null;
+}
+
 /** Prescriptions are stored as RE / LE / BE; the doctor's view always shows OD / OS / OU. */
 export function eyeLabel(eye: Eye | null): EyeSide | null {
   if (eye === 'RE') return 'OD';

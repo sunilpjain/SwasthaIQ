@@ -342,7 +342,7 @@ export function EyeTagChips({
   const tagged = eyesWithLines(complaint);
   return (
     <View style={{ gap: spacing.xs }}>
-      <Text style={chipStyles.chipLabel}>Eye · tap to start a line for that eye</Text>
+      <Text style={chipStyles.chipLabel}>Eye · tap to start or go to that eye’s line</Text>
       <Chips>
         {EYE_SIDES.map((e) => (
           <Chip key={e} label={e} selected={tagged.has(e)} disabled={readOnly} onPress={() => onTag(e)} />

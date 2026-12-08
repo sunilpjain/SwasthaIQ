@@ -1,4 +1,12 @@
-import { StyleSheet, Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
+import { useEffect, useRef } from 'react';
+import {
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+  type TextInputInstance,
+} from 'react-native';
 import type { CaptureSource } from '@swasthyaiq/shared';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 
@@ -18,6 +26,12 @@ export function SourceBadge({ source }: { source: CaptureSource }) {
   );
 }
 
+/**
+ * DIG-101: ask the field to take focus with the cursor at `at`. A new object each time (`n`
+ * counts taps), so tapping the same chip twice moves the cursor again.
+ */
+export type CursorRequest = { at: number; n: number };
+
 /** A labelled free-text field with its source badge. */
 export default function FieldBox({
   label,
@@ -29,6 +43,7 @@ export default function FieldBox({
   keyboardType,
   editable = true,
   hint,
+  cursor,
 }: {
   label: string;
   value: string;
@@ -39,7 +54,18 @@ export default function FieldBox({
   keyboardType?: KeyboardTypeOptions;
   editable?: boolean;
   hint?: string | null;
+  cursor?: CursorRequest | null;
 }) {
+  const input = useRef<TextInputInstance>(null);
+  useEffect(() => {
+    if (!cursor || !editable) return;
+    // Wait a frame so the native box already holds the new text before the cursor is placed.
+    const id = requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelection(cursor.at, cursor.at);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [cursor, editable]);
   return (
     <View style={styles.wrap}>
       <View style={styles.labelRow}>
@@ -47,6 +73,7 @@ export default function FieldBox({
         {value && source ? <SourceBadge source={source} /> : null}
       </View>
       <TextInput
+        ref={input}
         style={[styles.input, multiline && styles.multiline, !editable && styles.readOnly]}
         value={value}
         onChangeText={onChange}
