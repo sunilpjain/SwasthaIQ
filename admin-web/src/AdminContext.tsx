@@ -6,6 +6,8 @@ export interface AdminContextValue {
   user: UserSummary;
   /** Calls the API with a fresh token; a 401 signs the admin out. */
   get: <T>(path: string) => Promise<T>;
+  /** Same, for changes (DIG-76). Errors carry the API's message. */
+  send: <T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown) => Promise<T>;
   filters: Filters;
   setFilters: (f: Filters) => void;
 }

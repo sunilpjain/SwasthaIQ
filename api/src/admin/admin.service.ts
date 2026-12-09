@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { sql } from 'kysely';
 import type { AdminStats, AdminUserRow, QueueResetResult } from '@swasthyaiq/shared';
 import { DB, type Db } from '../db/database';
@@ -47,7 +47,7 @@ export class AdminService {
    * reject any access token issued before now. Takes effect immediately on this server.
    */
   async signOut(admin: AuthUser, username: string): Promise<{ username: string; revokedAt: string }> {
-    const user = await this.findUser(username);
+    const user = await this.findDoctor(username);
     await this.cognito.globalSignOut(user.username);
     const revokedAt = new Date();
     await this.db
@@ -61,7 +61,7 @@ export class AdminService {
 
   /** Turns a login off or on, in Cognito and in the API's own user table. */
   async setEnabled(username: string, enabled: boolean): Promise<{ username: string; enabled: boolean }> {
-    const user = await this.findUser(username);
+    const user = await this.findDoctor(username);
     await this.cognito.setEnabled(user.username, enabled);
     await this.db.updateTable('users').set({ enabled }).where('id', '=', user.id).execute();
     if (!enabled) await this.cognito.globalSignOut(user.username);
@@ -85,13 +85,24 @@ export class AdminService {
     };
   }
 
-  private async findUser(username: string): Promise<{ id: string; username: string }> {
+  /**
+   * DIG-76: sign-out and turning a login off apply to doctor logins (the review account
+   * included). The admin login is refused, so the admin can't lock themselves out of the
+   * dashboard; fixing that would need the AWS console.
+   */
+  private async findDoctor(username: string): Promise<{ id: string; username: string }> {
     const user = await this.db
       .selectFrom('users')
-      .select(['id', 'username'])
+      .select(['id', 'username', 'role'])
       .where('username', '=', username.toLowerCase())
       .executeTakeFirst();
     if (!user) throw new NotFoundException({ code: 'not_found', message: 'User not found' });
-    return user;
+    if (user.role !== 'doctor') {
+      throw new ConflictException({
+        code: 'not_a_doctor',
+        message: 'Only doctor logins can be turned off or signed out here',
+      });
+    }
+    return { id: user.id, username: user.username };
   }
 }
