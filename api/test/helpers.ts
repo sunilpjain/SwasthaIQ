@@ -34,6 +34,8 @@ export interface TokenOpts {
   username: string;
   groups?: string[];
   iat?: number; // seconds
+  /** Original sign-in time (seconds); defaults to iat. Null leaves the claim out. */
+  authTime?: number | null;
   expiresIn?: number; // seconds
   tokenUse?: string;
   clientId?: string;
@@ -70,6 +72,7 @@ export async function token(keys: Keys, o: TokenOpts): Promise<string> {
     client_id: o.clientId ?? CLIENT_ID,
     username: o.username,
     'cognito:groups': o.groups ?? DEFAULT_GROUPS[o.username] ?? [],
+    ...(o.authTime === null ? {} : { auth_time: o.authTime ?? iat }),
   })
     .setProtectedHeader({ alg: 'RS256', kid: 'test-key' })
     .setSubject(`sub-${o.username}`)

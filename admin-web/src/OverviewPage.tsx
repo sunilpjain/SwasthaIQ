@@ -30,8 +30,8 @@ const fmtTime = (iso: string) =>
   });
 
 /**
- * DIG-74: the first view. Whole-database totals and the logins. The filtered views (activity,
- * capture modes, engines, cost, feedback, audit, CSV) come with DIG-75.
+ * DIG-74: the first view. Whole-database totals and the logins. The filtered views are in
+ * ViewPage (DIG-75).
  */
 export default function OverviewPage() {
   const stats = useLoad<AdminStats>('/admin/stats');
@@ -42,7 +42,7 @@ export default function OverviewPage() {
       <section>
         <h2>Totals</h2>
         <p className="muted small">
-          All time, all doctors. Filtered views arrive with the dashboard views (DIG-75).
+          All time, all doctors. The other tabs follow the date and doctor filters.
         </p>
         {stats.status === 'ready' ? (
           <div className="tiles">

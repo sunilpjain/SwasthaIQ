@@ -7,6 +7,21 @@ export interface VerifiedToken {
   /** Issued-at, seconds since epoch. */
   iat: number;
   exp: number;
+  /** DIG-75: time of the original sign-in (seconds); the same across renewals. Null if absent. */
+  authTime: number | null;
+  /** Which app the token was issued to (DIG-75). */
+  client: SignInClient;
+}
+
+export type SignInClient = 'android' | 'admin-web' | 'other';
+
+/**
+ * COGNITO_APP_CLIENT_IDS lists the Android client first, then the admin-web client
+ * (infra/lib/build-app.ts keeps that order).
+ */
+export function clientName(clientIds: readonly string[], clientId: string): SignInClient {
+  const i = clientIds.indexOf(clientId);
+  return i === 0 ? 'android' : i === 1 ? 'admin-web' : 'other';
 }
 
 export class TokenError extends Error {
@@ -27,6 +42,7 @@ interface CognitoClaims extends JWTPayload {
   client_id?: string;
   username?: string;
   'cognito:groups'?: string[];
+  auth_time?: number;
 }
 
 /**
@@ -68,6 +84,8 @@ export class CognitoTokenVerifier extends TokenVerifier {
       groups: payload['cognito:groups'] ?? [],
       iat: payload.iat,
       exp: payload.exp,
+      authTime: typeof payload.auth_time === 'number' ? payload.auth_time : null,
+      client: clientName(this.clientIds, payload.client_id),
     };
   }
 }
