@@ -500,6 +500,18 @@ describe('API integration (real PostgreSQL)', () => {
         .expect(404);
     });
 
+    it('refuses to turn off or sign out the admin login (DIG-76)', async () => {
+      const off = await http()
+        .put('/admin/users/admin/enabled')
+        .send({ enabled: false })
+        .set('Authorization', `Bearer ${admin}`)
+        .expect(409);
+      expect(off.body.code).toBe('not_a_doctor');
+      await http().post('/admin/users/admin/sign-out').set('Authorization', `Bearer ${admin}`).expect(409);
+      expect(t.cognito.calls.some((c) => c.includes(':admin'))).toBe(false);
+      await http().get('/me').set('Authorization', `Bearer ${admin}`).expect(200);
+    });
+
     it('400s a non-boolean enabled value', async () => {
       await http()
         .put('/admin/users/saiyam/enabled')

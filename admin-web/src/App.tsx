@@ -12,9 +12,10 @@ import OverviewPage from './OverviewPage';
 import { useFilters } from './useFilters';
 import { useQueryParam } from './useQueryParam';
 import ViewPage from './ViewPage';
+import ControlsPage from './ControlsPage';
 
 /** DIG-75: the dashboard tabs; the chosen one is kept in the address (?view=…). */
-const TABS: { id: 'overview' | 'feedback' | AdminView; label: string }[] = [
+const TABS: { id: 'overview' | 'feedback' | 'controls' | AdminView; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'activity', label: 'Activity' },
   { id: 'capture', label: 'Capture modes' },
@@ -23,6 +24,7 @@ const TABS: { id: 'overview' | 'feedback' | AdminView; label: string }[] = [
   { id: 'feedback', label: 'Feedback' },
   { id: 'errors', label: 'Errors' },
   { id: 'audit', label: 'Audit log' },
+  { id: 'controls', label: 'Controls' },
 ];
 
 function FeedbackPage() {
@@ -98,10 +100,13 @@ function Shell({
   const [patient, setPatient] = useQueryParam('patient');
   const tab = TABS.find((t) => t.id === view) ?? TABS[0]!;
 
-  const get = useCallback(
-    async <T,>(path: string): Promise<T> => {
+  const send = useCallback(
+    async <T,>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> => {
       try {
-        return await apiRequest<T>(settings.apiBaseUrl, await session.accessToken(), path);
+        return await apiRequest<T>(settings.apiBaseUrl, await session.accessToken(), path, {
+          method,
+          body,
+        });
       } catch (e) {
         const ended =
           (e instanceof ApiError && e.status === 401) ||
@@ -112,8 +117,12 @@ function Shell({
     },
     [onSignOut],
   );
+  const get = useCallback(<T,>(path: string) => send<T>('GET', path), [send]);
 
-  const ctx = useMemo(() => ({ user, get, filters, setFilters }), [user, get, filters, setFilters]);
+  const ctx = useMemo(
+    () => ({ user, get, send, filters, setFilters }),
+    [user, get, send, filters, setFilters],
+  );
 
   return (
     <AdminContext.Provider value={ctx}>
@@ -144,8 +153,10 @@ function Shell({
         ))}
       </nav>
       <main className="page">
-        <FilterBar />
-        {tab.id === 'overview' ? (
+        {tab.id === 'controls' ? null : <FilterBar />}
+        {tab.id === 'controls' ? (
+          <ControlsPage />
+        ) : tab.id === 'overview' ? (
           <OverviewPage />
         ) : tab.id === 'feedback' ? (
           <FeedbackPage />
