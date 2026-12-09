@@ -4,8 +4,10 @@ import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AdminViewsService } from './admin/admin-views.service';
 import { CostRatesService } from './usage/cost-rates.service';
-import { FeedbackController } from './feedback/feedback.controller';
-import { FeedbackService, FEEDBACK_FRAME_PACE_MS } from './feedback/feedback.service';
+import { ConsultFeedbackController, FeedbackController } from './feedback/feedback.controller';
+import { ConsultFeedbackService } from './feedback/consult-feedback.service';
+import { FeedbackService } from './feedback/feedback.service';
+import { FEEDBACK_FRAME_PACE_MS, VoiceNoteService } from './feedback/voice-note.service';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditService } from './audit/audit.service';
 import { AuthGuard } from './auth/auth.guard';
@@ -103,6 +105,7 @@ export class AppModule {
         DictationsController,
         PhotosController,
         FeedbackController,
+        ConsultFeedbackController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -145,6 +148,8 @@ export class AppModule {
         AdminViewsService,
         CostRatesService,
         FeedbackService,
+        VoiceNoteService,
+        ConsultFeedbackService,
         { provide: 'FEEDBACK_FRAME_PACE_MS', useValue: deps.feedbackPaceMs ?? FEEDBACK_FRAME_PACE_MS },
         QueueResetScheduler,
         RealtimeGateway,

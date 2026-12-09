@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   Modal,
@@ -11,16 +11,23 @@ import {
 } from 'react-native';
 import Constants from 'expo-constants';
 import * as Updates from 'expo-updates';
-import { File, Paths } from 'expo-file-system';
 import { FEEDBACK_NOTE_MAX, type FeedbackResult } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
 import { env } from '../config/env';
-import { askMicPermission, nativeRecorder, recorderAvailable, recorderBusy } from '../dictation/pcm-recorder';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
-import { appVersionLabel, joinPcm, MAX_VOICE_CHUNKS, voiceClock } from './feedback-voice';
+import { appVersionLabel } from './feedback-voice';
+import { useVoiceNote } from './useVoiceNote';
+import VoiceNoteControl from './VoiceNoteControl';
 
-type Phase = 'edit' | 'recording' | 'sending' | 'sent';
+/** Words for a failed send; the note stays on screen. */
+export function feedbackError(e: unknown): string {
+  return e instanceof ApiError && e.status === 0
+    ? 'No connection. Your note is still here; try again in a moment.'
+    : e instanceof ApiError && e.status < 500
+      ? e.message
+      : 'Could not send. Try again.';
+}
 
 /**
  * DIG-78: feedback from any screen. A typed note, a voice note of up to 30 s, or both. The voice
@@ -29,98 +36,39 @@ type Phase = 'edit' | 'recording' | 'sending' | 'sent';
  */
 export default function FeedbackSheet({ screen, onClose }: { screen: string; onClose: () => void }) {
   const [note, setNote] = useState('');
-  const [phase, setPhase] = useState<Phase>('edit');
-  const [chunks, setChunks] = useState(0);
-  const [hasVoice, setHasVoice] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
   const [result, setResult] = useState<FeedbackResult | null>(null);
-  const audio = useRef<string[]>([]);
-  const rec = useRef<ReturnType<typeof nativeRecorder> | null>(null);
-
-  const stopRecording = () => {
-    rec.current?.dispose();
-    rec.current = null;
-    setHasVoice(audio.current.length > 0);
-    setPhase((p) => (p === 'recording' ? 'edit' : p));
-  };
-  useEffect(() => () => rec.current?.dispose(), []);
-
-  async function startRecording() {
-    setError(null);
-    if (recorderBusy()) return setError('The microphone is in use by a dictation. Stop it first.');
-    if (!(await askMicPermission()))
-      return setError('The microphone is off for SwasthyaIQ. Type your note instead.');
-    audio.current = [];
-    setChunks(0);
-    setHasVoice(false);
-    try {
-      const r = nativeRecorder({
-        onChunk: (data) => {
-          audio.current.push(data);
-          setChunks(audio.current.length);
-          if (audio.current.length >= MAX_VOICE_CHUNKS) stopRecording();
-        },
-        onInterrupted: () => stopRecording(),
-      });
-      rec.current = r;
-      await r.start();
-      setPhase('recording');
-    } catch {
-      rec.current?.dispose();
-      rec.current = null;
-      setError('Could not start recording. Type your note instead.');
-    }
-  }
-
-  function discardVoice() {
-    audio.current = [];
-    setChunks(0);
-    setHasVoice(false);
-  }
+  const voice = useVoiceNote();
+  const error = voice.error;
 
   async function send() {
-    setError(null);
-    setPhase('sending');
-    let file: File | null = null;
+    voice.setError(null);
+    setSending(true);
     try {
-      if (hasVoice) {
-        file = new File(Paths.cache, `feedback-${Date.now()}.pcm`);
-        file.create({ overwrite: true });
-        await file.write(joinPcm(audio.current));
-      }
-      const res = await api.sendFeedback({
-        screen,
-        appVersion: appVersionLabel({
-          version: Constants.expoConfig?.version ?? null,
-          env: env.appEnv,
-          updateId: Updates.updateId ?? null,
+      const res = await voice.withFile((file) =>
+        api.sendFeedback({
+          screen,
+          appVersion: appVersionLabel({
+            version: Constants.expoConfig?.version ?? null,
+            env: env.appEnv,
+            updateId: Updates.updateId ?? null,
+          }),
+          note: note.trim() || null,
+          voice: file,
         }),
-        note: note.trim() || null,
-        voice: file ? (file as unknown as Blob) : null,
-      });
-      setResult(res);
-      setPhase('sent');
-    } catch (e) {
-      setPhase('edit');
-      setError(
-        e instanceof ApiError && e.status === 0
-          ? 'No connection. Your note is still here; try again in a moment.'
-          : e instanceof ApiError && e.status < 500
-            ? e.message
-            : 'Could not send. Try again.',
       );
+      setResult(res);
+    } catch (e) {
+      voice.setError(feedbackError(e));
     } finally {
-      try {
-        if (file?.exists) file.delete();
-      } catch {
-        // The cache is cleared by the system anyway.
-      }
+      setSending(false);
     }
   }
 
-  const canSend = phase === 'edit' && (note.trim().length > 0 || hasVoice);
+  const phase = result ? 'sent' : sending ? 'sending' : voice.recording ? 'recording' : 'edit';
+  const canSend = phase === 'edit' && (note.trim().length > 0 || voice.hasVoice);
   const close = () => {
-    stopRecording();
+    voice.stop();
     onClose();
   };
 
@@ -165,40 +113,7 @@ export default function FeedbackSheet({ screen, onClose }: { screen: string; onC
                 editable={phase === 'edit'}
                 accessibilityLabel="Feedback note"
               />
-              {recorderAvailable ? (
-                <View style={styles.voice}>
-                  {phase === 'recording' ? (
-                    <>
-                      <Text style={styles.recording}>● Recording {voiceClock(chunks)}</Text>
-                      <Pressable style={styles.button} onPress={stopRecording} accessibilityRole="button">
-                        <Text style={styles.buttonText}>Stop</Text>
-                      </Pressable>
-                    </>
-                  ) : hasVoice ? (
-                    <>
-                      <Text style={styles.body}>Voice note {voiceClock(chunks).split(' of ')[0]}</Text>
-                      <Pressable
-                        style={styles.button}
-                        onPress={discardVoice}
-                        disabled={phase !== 'edit'}
-                        accessibilityRole="button"
-                      >
-                        <Text style={styles.buttonText}>Remove</Text>
-                      </Pressable>
-                    </>
-                  ) : (
-                    <Pressable
-                      style={styles.button}
-                      onPress={() => void startRecording()}
-                      disabled={phase !== 'edit'}
-                      accessibilityRole="button"
-                      accessibilityLabel="Record a voice note, up to 30 seconds"
-                    >
-                      <Text style={styles.buttonText}>🎤 Record a voice note (up to 30 s)</Text>
-                    </Pressable>
-                  )}
-                </View>
-              ) : null}
+              <VoiceNoteControl voice={voice} disabled={phase !== 'edit'} />
               {error ? (
                 <Text style={styles.error} accessibilityRole="alert">
                   {error}
@@ -258,8 +173,6 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     color: colors.onSurface,
   },
-  voice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
-  recording: { ...type.bodyStrong, color: colors.error },
   error: { ...type.body, color: colors.error },
   actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
   button: {

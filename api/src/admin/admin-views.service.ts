@@ -1,7 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
 import type { AdminCell, AdminColumn, AdminTable, AdminView, AdminViewData } from '@swasthyaiq/shared';
-import { ADMIN_VIEWS } from '@swasthyaiq/shared';
+import { ADMIN_VIEWS, CONSULT_FEEDBACK_AREAS, CONSULT_FEEDBACK_AREA_LABEL } from '@swasthyaiq/shared';
 import { DB, type Db } from '../db/database';
 import { AI_EVENT_TYPES, fixedShare, priceUsage, type UsageGroup } from '../usage/cost-pricing';
 import { CostRatesService } from '../usage/cost-rates.service';
@@ -981,23 +981,99 @@ export class AdminViewsService {
         WHERE user_id = ANY(${s.ids}::uuid[]) AND ${this.inRange(s, 'created_at')}
         ORDER BY created_at DESC LIMIT ${AUDIT_LIMIT}`.execute(this.db)
     ).rows;
+    const consult = (
+      await sql<{
+        updated_at: Date;
+        day: string;
+        doctor_id: string;
+        visit_id: string;
+        outcome: string;
+        areas: string[];
+        note: string | null;
+        voice_status: string;
+        transcript: string | null;
+      }>`
+        SELECT updated_at, ${this.day('updated_at')} AS day, doctor_id, visit_id, outcome, areas, note,
+               voice_status, transcript
+        FROM consult_feedback
+        WHERE doctor_id = ANY(${s.ids}::uuid[]) AND ${this.inRange(s, 'updated_at')}
+        ORDER BY updated_at DESC`.execute(this.db)
+    ).rows;
     const VOICE: Record<string, string | null> = {
       none: null,
       empty: '(nothing heard)',
       failed: '(could not be turned into text)',
     };
     const voiced = rows.filter((r) => r.voice_status !== 'none').length;
+    const worked = consult.filter((c) => c.outcome === 'worked').length;
+    const byDay = new Map<string, Record<string, AdminCell>>();
+    for (const c of consult) {
+      const key = `${c.day}|${c.doctor_id}`;
+      const r =
+        byDay.get(key) ??
+        ({
+          day: c.day,
+          doctor: this.name(s, c.doctor_id),
+          worked: 0,
+          notWorked: 0,
+          ...Object.fromEntries(CONSULT_FEEDBACK_AREAS.map((a) => [a, 0])),
+        } as Record<string, AdminCell>);
+      if (c.outcome === 'worked') r.worked = Number(r.worked) + 1;
+      else r.notWorked = Number(r.notWorked) + 1;
+      for (const a of c.areas) if (a in r) r[a] = Number(r[a]) + 1;
+      byDay.set(key, r);
+    }
     const doctors = new Set(rows.map((r) => r.user_id)).size;
     return {
       tiles: [
-        { label: 'Feedback', value: rows.length, kind: 'number' },
-        { label: 'With a voice note', value: voiced, kind: 'number' },
-        { label: 'Doctors', value: doctors, kind: 'number' },
+        { label: 'Consults rated', value: consult.length, kind: 'number', hint: 'After Sign & save' },
+        { label: 'Everything worked', value: share(worked, consult.length), kind: 'percent' },
+        { label: "Didn't work", value: consult.length - worked, kind: 'number' },
+        { label: 'Feedback button', value: rows.length, kind: 'number', hint: 'Any screen' },
+        { label: 'With a voice note', value: voiced, kind: 'number', hint: 'Feedback button' },
+        { label: 'Doctors', value: doctors, kind: 'number', hint: 'Feedback button' },
       ],
       tables: [
         {
+          id: 'consults',
+          title: 'After each consult: by day and doctor',
+          note: 'Optional question after Sign & save. The area columns count "didn\'t work" answers.',
+          columns: [
+            col('day', 'Day', 'day'),
+            col('doctor', 'Doctor', 'text'),
+            col('worked', 'Everything worked'),
+            col('notWorked', "Didn't work"),
+            ...CONSULT_FEEDBACK_AREAS.map((a) => col(a, CONSULT_FEEDBACK_AREA_LABEL[a])),
+          ],
+          rows: [...byDay.values()],
+        },
+        {
+          id: 'consult-issues',
+          title: "What didn't work, newest first",
+          columns: [
+            col('at', 'When', 'datetime'),
+            col('doctor', 'Doctor', 'text'),
+            col('visitId', 'Visit id', 'text'),
+            col('areas', 'Areas', 'text'),
+            col('note', 'Typed note', 'text'),
+            col('voice', 'Voice note', 'text'),
+          ],
+          rows: consult
+            .filter((c) => c.outcome === 'not_worked')
+            .map((c) => ({
+              at: new Date(c.updated_at).toISOString(),
+              doctor: this.name(s, c.doctor_id),
+              visitId: c.visit_id,
+              areas: c.areas
+                .map((a) => CONSULT_FEEDBACK_AREA_LABEL[a as keyof typeof CONSULT_FEEDBACK_AREA_LABEL] ?? a)
+                .join(', '),
+              note: c.note,
+              voice: c.transcript ?? VOICE[c.voice_status] ?? null,
+            })),
+        },
+        {
           id: 'feedback',
-          title: 'Feedback, newest first',
+          title: 'Feedback button, newest first',
           note: 'From the Feedback button in the app. Voice notes are shown as text; the audio is not kept.',
           columns: [
             col('at', 'When', 'datetime'),
@@ -1020,7 +1096,6 @@ export class AdminViewsService {
         },
       ],
       notes: [
-        'The after-consult "worked / didn\'t work" answers arrive here with DIG-92.',
         ...(rows.length === AUDIT_LIMIT
           ? [`Showing the newest ${AUDIT_LIMIT}; narrow the dates for older ones.`]
           : []),

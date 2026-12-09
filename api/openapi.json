@@ -1081,6 +1081,25 @@
           "feedback"
         ]
       }
+    },
+    "/visits/{id}/feedback": {
+      "post": {
+        "operationId": "ConsultFeedbackController_save",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "visits"
+        ]
+      }
     }
   },
   "info": {

@@ -282,6 +282,19 @@ export interface AppFeedbackTable {
   created_at: Timestamp;
 }
 
+export interface ConsultFeedbackTable {
+  visit_id: string;
+  doctor_id: string;
+  outcome: 'worked' | 'not_worked';
+  areas: string[];
+  note: string | null;
+  voice_status: 'none' | 'done' | 'empty' | 'failed';
+  voice_seconds: ColumnType<string | null, string | number | null, string | number | null>;
+  transcript: string | null;
+  created_at: Timestamp;
+  updated_at: Timestamp;
+}
+
 export interface CostRatesTable {
   id: string;
   label: string;
@@ -436,6 +449,7 @@ export interface Database {
   app_settings: AppSettingsTable;
   cost_rates: CostRatesTable;
   app_feedback: AppFeedbackTable;
+  consult_feedback: ConsultFeedbackTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;
