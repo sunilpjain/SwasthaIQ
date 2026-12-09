@@ -1,4 +1,11 @@
-import { appVersionLabel, joinPcm, MAX_VOICE_CHUNKS, voiceClock, voiceSeconds } from './feedback-voice';
+import {
+  appVersionLabel,
+  joinPcm,
+  toggleArea,
+  MAX_VOICE_CHUNKS,
+  voiceClock,
+  voiceSeconds,
+} from './feedback-voice';
 
 describe('feedback voice note (DIG-78)', () => {
   it('joins base64 chunks into one buffer', () => {
@@ -16,5 +23,10 @@ describe('feedback voice note (DIG-78)', () => {
       '0.1.0 · dev · a1b2c3d4',
     );
     expect(appVersionLabel({ version: null, env: 'demo', updateId: null })).toBe('? · demo · built-in');
+  });
+
+  it('toggles an area chip', () => {
+    expect(toggleArea(['rx'], 'dictation')).toEqual(['rx', 'dictation']);
+    expect(toggleArea(['rx', 'dictation'], 'rx')).toEqual(['dictation']);
   });
 });

@@ -1,3 +1,4 @@
+import ConsultFeedbackCard from '../feedback/ConsultFeedbackCard';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 import { SourceBadge } from './FieldBox';
@@ -129,6 +130,7 @@ export function SignedBody({
   onPatient,
   onEditNote,
   onSummary,
+  feedbackVisitId,
 }: {
   /** Time of the sign, or of the edit for version 2 and later. */
   signedAt: string;
@@ -139,6 +141,8 @@ export function SignedBody({
   onEditNote?: () => void;
   /** DIG-73: the A4 summary of this version. */
   onSummary?: () => void;
+  /** DIG-92: the visit just signed, for the optional prototype feedback. */
+  feedbackVisitId?: string | null;
 }) {
   const edited = version > 1;
   return (
@@ -156,6 +160,7 @@ export function SignedBody({
             : 'The patient has moved to Done and the visit is in their history.'}
         </Text>
       </View>
+      {!edited && feedbackVisitId ? <ConsultFeedbackCard visitId={feedbackVisitId} /> : null}
       <Pressable style={styles.primary} onPress={onQueue} accessibilityRole="button">
         <Text style={styles.primaryText}>Back to the queue</Text>
       </Pressable>

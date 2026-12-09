@@ -23,3 +23,40 @@ export interface FeedbackResult {
   /** The voice note as text, or null. */
   transcript: string | null;
 }
+
+/**
+ * DIG-92: optional feedback right after Sign & save. One tap for "Everything worked"; otherwise
+ * the areas that didn't work and an optional note (typed or a voice note). One per visit; sending
+ * again replaces it.
+ */
+export const CONSULT_FEEDBACK_AREAS = [
+  'dictation',
+  'scan',
+  'labs',
+  'rx',
+  'summary',
+  'slow',
+  'other',
+] as const;
+export type ConsultFeedbackArea = (typeof CONSULT_FEEDBACK_AREAS)[number];
+
+export const CONSULT_FEEDBACK_AREA_LABEL: Record<ConsultFeedbackArea, string> = {
+  dictation: 'Dictation',
+  scan: 'Scan / OCR',
+  labs: 'Lab reports',
+  rx: 'Prescription',
+  summary: 'Summary / PDF',
+  slow: 'Slow / offline',
+  other: 'Other',
+};
+
+export type ConsultFeedbackOutcome = 'worked' | 'not_worked';
+
+/** POST /visits/:id/feedback answer. */
+export interface ConsultFeedbackResult {
+  visitId: string;
+  outcome: ConsultFeedbackOutcome;
+  areas: ConsultFeedbackArea[];
+  voiceStatus: FeedbackVoiceStatus;
+  transcript: string | null;
+}

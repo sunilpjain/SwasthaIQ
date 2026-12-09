@@ -572,6 +572,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
           version={savedVersion}
           onEditNote={editAgain}
           onSummary={() => router.push({ pathname: '/summary', params: { visitId } })}
+          feedbackVisitId={visitId}
           onQueue={() => router.navigate('/')}
           onPatient={() => router.navigate({ pathname: '/patient', params: { id: p.id } })}
         />

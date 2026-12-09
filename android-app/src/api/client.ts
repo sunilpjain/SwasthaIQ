@@ -1,5 +1,8 @@
 import type {
   AddedPatient,
+  ConsultFeedbackArea,
+  ConsultFeedbackOutcome,
+  ConsultFeedbackResult,
   FeedbackResult,
   AppointmentInput,
   NewPatientInput,
@@ -262,6 +265,23 @@ export class ApiClient {
     if (input.note) form.append('note', input.note);
     if (input.voice) form.append('voice', input.voice, 'voice.pcm');
     return this.request('POST', '/feedback', true, form, 60_000);
+  }
+  /** DIG-92: the optional "worked / didn't work" answer after Sign & save; a resend replaces it. */
+  sendConsultFeedback(
+    visitId: string,
+    input: {
+      outcome: ConsultFeedbackOutcome;
+      areas: ConsultFeedbackArea[];
+      note: string | null;
+      voice: Blob | null;
+    },
+  ): Promise<ConsultFeedbackResult> {
+    const form = new FormData();
+    form.append('outcome', input.outcome);
+    if (input.areas.length) form.append('areas', input.areas.join(','));
+    if (input.note) form.append('note', input.note);
+    if (input.voice) form.append('voice', input.voice, 'voice.pcm');
+    return this.request('POST', `/visits/${encodeURIComponent(visitId)}/feedback`, true, form, 60_000);
   }
   /** DIG-94: photos on this visit, oldest first (view one with reportFile). */
   visitPhotos(visitId: string): Promise<VisitPhoto[]> {

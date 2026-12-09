@@ -34,3 +34,8 @@ export function voiceClock(chunks: number): string {
 export function appVersionLabel(o: { version: string | null; env: string; updateId: string | null }): string {
   return `${o.version ?? '?'} · ${o.env} · ${o.updateId ? o.updateId.slice(0, 8) : 'built-in'}`;
 }
+
+/** DIG-92: tap an area chip on or off. */
+export function toggleArea<T>(areas: T[], a: T): T[] {
+  return areas.includes(a) ? areas.filter((x) => x !== a) : [...areas, a];
+}
