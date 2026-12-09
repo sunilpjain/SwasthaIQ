@@ -115,6 +115,8 @@ export class AdminViewsService {
         return { ...base, ...(await this.engines(s)) };
       case 'cost':
         return { ...base, ...(await this.cost(s)) };
+      case 'feedback':
+        return { ...base, ...(await this.feedback(s)) };
       case 'errors':
         return { ...base, ...(await this.errors(s)) };
       case 'audit': {
@@ -957,6 +959,72 @@ export class AdminViewsService {
         },
       ],
       notes,
+    };
+  }
+
+  // ---------------------------------------------------------------- Feedback (DIG-78)
+
+  private async feedback(s: Scope): Promise<Pick<AdminViewData, 'tiles' | 'tables' | 'notes'>> {
+    const rows = (
+      await sql<{
+        created_at: Date;
+        user_id: string;
+        screen: string;
+        app_version: string;
+        note: string | null;
+        voice_status: string;
+        voice_seconds: string | null;
+        transcript: string | null;
+      }>`
+        SELECT created_at, user_id, screen, app_version, note, voice_status, voice_seconds, transcript
+        FROM app_feedback
+        WHERE user_id = ANY(${s.ids}::uuid[]) AND ${this.inRange(s, 'created_at')}
+        ORDER BY created_at DESC LIMIT ${AUDIT_LIMIT}`.execute(this.db)
+    ).rows;
+    const VOICE: Record<string, string | null> = {
+      none: null,
+      empty: '(nothing heard)',
+      failed: '(could not be turned into text)',
+    };
+    const voiced = rows.filter((r) => r.voice_status !== 'none').length;
+    const doctors = new Set(rows.map((r) => r.user_id)).size;
+    return {
+      tiles: [
+        { label: 'Feedback', value: rows.length, kind: 'number' },
+        { label: 'With a voice note', value: voiced, kind: 'number' },
+        { label: 'Doctors', value: doctors, kind: 'number' },
+      ],
+      tables: [
+        {
+          id: 'feedback',
+          title: 'Feedback, newest first',
+          note: 'From the Feedback button in the app. Voice notes are shown as text; the audio is not kept.',
+          columns: [
+            col('at', 'When', 'datetime'),
+            col('doctor', 'Doctor', 'text'),
+            col('screen', 'Screen', 'text'),
+            col('note', 'Typed note', 'text'),
+            col('voice', 'Voice note', 'text'),
+            col('seconds', 'Voice seconds', 'seconds'),
+            col('version', 'App version', 'text'),
+          ],
+          rows: rows.map((r) => ({
+            at: new Date(r.created_at).toISOString(),
+            doctor: this.name(s, r.user_id),
+            screen: r.screen,
+            note: r.note,
+            voice: r.transcript ?? VOICE[r.voice_status] ?? null,
+            seconds: r.voice_seconds === null ? null : Number(r.voice_seconds),
+            version: r.app_version,
+          })),
+        },
+      ],
+      notes: [
+        'The after-consult "worked / didn\'t work" answers arrive here with DIG-92.',
+        ...(rows.length === AUDIT_LIMIT
+          ? [`Showing the newest ${AUDIT_LIMIT}; narrow the dates for older ones.`]
+          : []),
+      ],
     };
   }
 

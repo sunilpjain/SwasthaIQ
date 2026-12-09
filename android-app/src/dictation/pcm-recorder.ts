@@ -24,14 +24,19 @@ const native = requireOptionalNativeModule<PcmRecorderNative>('PcmRecorder');
 /** False on an app build made before dictation (DIG-56): the doctor needs the new APK. */
 export const recorderAvailable = native !== null;
 
+/** True while something (a dictation) is already recording: there is one microphone. */
+export function recorderBusy(): boolean {
+  return native?.isRecording() ?? false;
+}
+
 /** Asks for the microphone on first use, with the reason. */
 export async function askMicPermission(): Promise<boolean> {
   const permission = PermissionsAndroid.PERMISSIONS.RECORD_AUDIO;
   if (await PermissionsAndroid.check(permission)) return true;
   const res = await PermissionsAndroid.request(permission, {
-    title: 'Use the microphone for dictation?',
+    title: 'Use the microphone?',
     message:
-      'SwasthyaIQ records your voice only while you dictate, to write the consult note. ' +
+      'SwasthyaIQ records your voice only while you dictate or record a feedback note. ' +
       'The audio is sent securely for transcription and is not kept.',
     buttonPositive: 'Allow',
     buttonNegative: 'Not now',

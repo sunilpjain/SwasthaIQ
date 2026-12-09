@@ -128,6 +128,7 @@ export async function startApp(
     speech: o.speech,
     structurer: o.structurer,
     ocrReaders: o.ocrReaders,
+    feedbackPaceMs: 0,
   });
   await app.init();
   return {

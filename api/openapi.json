@@ -1062,6 +1062,25 @@
           "photos"
         ]
       }
+    },
+    "/feedback": {
+      "post": {
+        "operationId": "FeedbackController_add",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "feedback"
+        ]
+      }
     }
   },
   "info": {

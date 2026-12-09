@@ -16,7 +16,7 @@ import ControlsPage from './ControlsPage';
 import CostPage from './CostPage';
 
 /** DIG-75: the dashboard tabs; the chosen one is kept in the address (?view=…). */
-const TABS: { id: 'overview' | 'feedback' | 'controls' | AdminView; label: string }[] = [
+const TABS: { id: 'overview' | 'controls' | AdminView; label: string }[] = [
   { id: 'overview', label: 'Overview' },
   { id: 'activity', label: 'Activity' },
   { id: 'capture', label: 'Capture modes' },
@@ -28,18 +28,6 @@ const TABS: { id: 'overview' | 'feedback' | 'controls' | AdminView; label: strin
   { id: 'audit', label: 'Audit log' },
   { id: 'controls', label: 'Controls' },
 ];
-
-function FeedbackPage() {
-  return (
-    <section>
-      <h2>Feedback</h2>
-      <p className="notice">
-        Doctors' feedback arrives with the in-app feedback button (DIG-78) and the after-consult "worked /
-        didn't work" question (DIG-92). It will show here, with CSV export, once those are built.
-      </p>
-    </section>
-  );
-}
 
 const settings = resolveSettings(
   window.location.hostname,
@@ -160,8 +148,6 @@ function Shell({
           <ControlsPage />
         ) : tab.id === 'overview' ? (
           <OverviewPage />
-        ) : tab.id === 'feedback' ? (
-          <FeedbackPage />
         ) : tab.id === 'cost' ? (
           <CostPage />
         ) : (

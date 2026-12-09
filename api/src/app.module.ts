@@ -4,6 +4,8 @@ import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AdminViewsService } from './admin/admin-views.service';
 import { CostRatesService } from './usage/cost-rates.service';
+import { FeedbackController } from './feedback/feedback.controller';
+import { FeedbackService, FEEDBACK_FRAME_PACE_MS } from './feedback/feedback.service';
 import { AuditInterceptor } from './audit/audit.interceptor';
 import { AuditService } from './audit/audit.service';
 import { AuthGuard } from './auth/auth.guard';
@@ -70,6 +72,8 @@ export interface AppDeps {
   structurer?: NoteStructurer;
   /** DIG-63: OCR engines for scanned pages (Textract and Claude vision on AWS). */
   ocrReaders?: OcrReader[];
+  /** DIG-78: pause between voice-note frames sent to the speech engine (tests use 0). */
+  feedbackPaceMs?: number;
 }
 
 /**
@@ -98,6 +102,7 @@ export class AppModule {
         ProposalsController,
         DictationsController,
         PhotosController,
+        FeedbackController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -139,6 +144,8 @@ export class AppModule {
         AdminService,
         AdminViewsService,
         CostRatesService,
+        FeedbackService,
+        { provide: 'FEEDBACK_FRAME_PACE_MS', useValue: deps.feedbackPaceMs ?? FEEDBACK_FRAME_PACE_MS },
         QueueResetScheduler,
         RealtimeGateway,
         { provide: APP_GUARD, useClass: AuthGuard },
