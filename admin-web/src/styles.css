@@ -317,3 +317,7 @@ td.actions {
   gap: 8px;
   justify-content: flex-end;
 }
+input.rate {
+  width: 9em;
+  text-align: right;
+}

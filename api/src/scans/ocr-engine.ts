@@ -17,6 +17,9 @@ export interface OcrResult {
   /** For usage_events: pages (Textract) or tokens (vision). */
   units: number;
   unitType: 'pages' | 'tokens';
+  /** Token split for an LLM reader (DIG-77: input and output have different prices). */
+  inputTokens?: number;
+  outputTokens?: number;
   costInr: number;
   model: string;
   ms: number;

@@ -15,7 +15,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { CurrentUser, Roles, type AuthUser } from '../auth/auth.decorators';
 import { Audit } from '../audit/audit.interceptor';
 import { AuditService } from '../audit/audit.service';
-import type { AdminViewData, OcrEngineConfig } from '@swasthyaiq/shared';
+import type { AdminViewData, CostRate, OcrEngineConfig } from '@swasthyaiq/shared';
+import { CostRatesService } from '../usage/cost-rates.service';
 import { SettingsService } from '../settings/settings.service';
 import { AdminService } from './admin.service';
 import { AdminViewsService } from './admin-views.service';
@@ -28,13 +29,14 @@ import { AdminViewsService } from './admin-views.service';
 export class AdminController {
   constructor(
     private readonly admin: AdminService,
+    private readonly costRates: CostRatesService,
     private readonly audit: AuditService,
     private readonly settings: SettingsService,
     private readonly views: AdminViewsService,
   ) {}
 
   /**
-   * DIG-75: one dashboard view (activity, capture, labs-rx, engines, errors, audit) for IST days
+   * DIG-75: one dashboard view (activity, capture, labs-rx, engines, cost, errors, audit) for IST days
    * from–to and, optionally, one doctor (user ID) and, for the audit log, one patient token.
    */
   @Get('views/:view')
@@ -58,6 +60,18 @@ export class AdminController {
   @Audit('settings.ocr_engine')
   setOcrEngine(@CurrentUser() admin: AuthUser, @Body('engine') engine: unknown): Promise<OcrEngineConfig> {
     return this.settings.setOcrEngine(admin, engine);
+  }
+
+  /** DIG-77: the rate table that prices AI units, and the fixed AWS cost per month. */
+  @Get('cost-rates')
+  listCostRates(): Promise<CostRate[]> {
+    return this.costRates.list();
+  }
+
+  @Put('cost-rates')
+  @Audit('settings.cost_rates')
+  setCostRates(@CurrentUser() admin: AuthUser, @Body() body: unknown): Promise<CostRate[]> {
+    return this.costRates.update(admin, body);
   }
 
   @Get('users')

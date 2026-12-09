@@ -335,6 +335,9 @@ export class ScansService {
           pages: pages.length,
           lines: r.lines.length,
           ms: r.ms,
+          ...(r.inputTokens === undefined
+            ? {}
+            : { inputTokens: r.inputTokens, outputTokens: r.outputTokens ?? 0 }),
         },
         { units: r.units, unitType: r.unitType, costInr: r.costInr },
       );

@@ -270,6 +270,17 @@ export interface AppSettingsTable {
   updated_at: Timestamp;
 }
 
+export interface CostRatesTable {
+  id: string;
+  label: string;
+  per: string;
+  currency: 'INR' | 'USD';
+  price: ColumnType<string, string | number, string | number>;
+  sort: number;
+  updated_by: string | null;
+  updated_at: Timestamp;
+}
+
 export interface LabReportsTable {
   id: Generated<string>;
   patient_id: string;
@@ -411,6 +422,7 @@ export interface Database {
   attachments: AttachmentsTable;
   scan_reads: ScanReadsTable;
   app_settings: AppSettingsTable;
+  cost_rates: CostRatesTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;

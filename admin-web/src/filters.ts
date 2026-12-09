@@ -23,6 +23,8 @@ export const PRESETS = [
   { id: 'today', label: 'Today', days: 1 },
   { id: '7d', label: 'Last 7 days', days: 7 },
   { id: '30d', label: 'Last 30 days', days: 30 },
+  /** DIG-77: from the 1st of this month (IST), for the cost check. */
+  { id: 'month', label: 'This month', days: null },
 ] as const;
 export type PresetId = (typeof PRESETS)[number]['id'];
 
@@ -49,6 +51,7 @@ function daysBetween(from: string, to: string): number {
 export function presetRange(id: PresetId, now: Date): { from: string; to: string } {
   const days = PRESETS.find((p) => p.id === id)!.days;
   const to = istDay(now);
+  if (days === null) return { from: `${to.slice(0, 8)}01`, to };
   return { from: addDays(to, -(days - 1)), to };
 }
 
