@@ -12,6 +12,10 @@ export function formatCell(kind: AdminCellKind, v: AdminCell): string {
       return `${typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : v} min`;
     case 'seconds':
       return `${typeof v === 'number' ? v.toLocaleString('en-IN', { maximumFractionDigits: 1 }) : v} s`;
+    case 'inr':
+      return typeof v === 'number'
+        ? `₹${v.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+        : v;
     case 'datetime':
       return new Date(String(v)).toLocaleString('en-IN', {
         timeZone: 'Asia/Kolkata',

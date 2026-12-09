@@ -121,6 +121,8 @@ export class VisionOcrReader implements OcrReader {
       lines,
       units: input + output,
       unitType: 'tokens',
+      inputTokens: input,
+      outputTokens: output,
       costInr: tokenCostInr(VISION_OCR_MODEL, input, output),
       model: VISION_OCR_MODEL,
       ms: Date.now() - started,

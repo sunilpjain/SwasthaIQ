@@ -392,7 +392,7 @@ describe('admin dashboard views (DIG-75)', () => {
 
   it('never sends patient names or note text', async () => {
     const names = await t.db.selectFrom('patients').select('full_name').execute();
-    for (const name of ['activity', 'capture', 'labs-rx', 'engines', 'errors', 'audit']) {
+    for (const name of ['activity', 'capture', 'labs-rx', 'engines', 'cost', 'errors', 'audit']) {
       const body = JSON.stringify(await view(name));
       for (const { full_name } of names) expect(body).not.toContain(full_name);
       expect(body).not.toContain('synthetic words');

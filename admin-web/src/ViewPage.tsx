@@ -12,10 +12,13 @@ export default function ViewPage({
   view,
   patient,
   onPatient,
+  reloadKey = 0,
 }: {
   view: AdminView;
   patient?: string | null;
   onPatient?: (token: string | null) => void;
+  /** Bump to load again after a change elsewhere on the page (DIG-77 rates). */
+  reloadKey?: number;
 }) {
   const { get, filters } = useAdmin();
   const [load, setLoad] = useState<Load>({ status: 'loading' });
@@ -35,7 +38,7 @@ export default function ViewPage({
     return () => {
       live = false;
     };
-  }, [get, view, filters, patient]);
+  }, [get, view, filters, patient, reloadKey]);
 
   return (
     <>

@@ -3,6 +3,8 @@ import { sql, type RawBuilder } from 'kysely';
 import type { AdminCell, AdminColumn, AdminTable, AdminView, AdminViewData } from '@swasthyaiq/shared';
 import { ADMIN_VIEWS } from '@swasthyaiq/shared';
 import { DB, type Db } from '../db/database';
+import { AI_EVENT_TYPES, fixedShare, priceUsage, type UsageGroup } from '../usage/cost-pricing';
+import { CostRatesService } from '../usage/cost-rates.service';
 
 /**
  * DIG-75: the admin dashboard views. Numbers, ids, codes and fixed labels only: no patient names,
@@ -92,7 +94,10 @@ export function weekOf(day: string): string {
 
 @Injectable()
 export class AdminViewsService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly costRates: CostRatesService,
+  ) {}
 
   async view(view: string, q: ViewQuery): Promise<AdminViewData> {
     if (!(ADMIN_VIEWS as readonly string[]).includes(view))
@@ -108,6 +113,8 @@ export class AdminViewsService {
         return { ...base, ...(await this.labsRx(s)) };
       case 'engines':
         return { ...base, ...(await this.engines(s)) };
+      case 'cost':
+        return { ...base, ...(await this.cost(s)) };
       case 'errors':
         return { ...base, ...(await this.errors(s)) };
       case 'audit': {
@@ -800,6 +807,156 @@ export class AdminViewsService {
       notes: [
         'Amazon Transcribe as a second speech engine arrives with DIG-58; until then only Sarvam is listed.',
       ],
+    };
+  }
+
+  // ---------------------------------------------------------------- Cost (DIG-77)
+
+  private async cost(s: Scope): Promise<Pick<AdminViewData, 'tiles' | 'tables' | 'notes'>> {
+    const ids = s.ids;
+    const [rates, usage, consults] = await Promise.all([
+      this.costRates.rates(),
+      sql<{
+        day: string;
+        event_type: string;
+        model: string | null;
+        from_scan: boolean;
+        calls: string;
+        units: string;
+        input: string | null;
+        output: string | null;
+        legacy_calls: string;
+        legacy_cost: string | null;
+      }>`
+        SELECT ${this.day('at')} AS day, event_type, meta->>'model' AS model, (meta ? 'scanId') AS from_scan,
+               count(*) AS calls, coalesce(sum(units), 0) AS units,
+               sum((meta->>'inputTokens')::numeric) AS input, sum((meta->>'outputTokens')::numeric) AS output,
+               count(*) FILTER (WHERE unit_type = 'tokens' AND NOT meta ? 'inputTokens') AS legacy_calls,
+               sum(cost_inr) FILTER (WHERE unit_type = 'tokens' AND NOT meta ? 'inputTokens') AS legacy_cost
+        FROM usage_events
+        WHERE (event_type = ANY(${AI_EVENT_TYPES}::text[]) OR event_type LIKE 'stt.%')
+          AND user_id = ANY(${ids}::uuid[]) AND ${this.inRange(s, 'at')}
+        GROUP BY 1, 2, 3, 4`.execute(this.db),
+      sql<{ day: string; n: string }>`
+        SELECT ${this.day('signed_at')} AS day, count(*) AS n FROM visits
+        WHERE NOT is_seed AND status = 'signed' AND doctor_id = ANY(${ids}::uuid[])
+          AND ${this.inRange(s, 'signed_at')}
+        GROUP BY 1`.execute(this.db),
+    ]);
+
+    const groups: UsageGroup[] = usage.rows.map((r) => ({
+      day: r.day,
+      eventType: r.event_type,
+      model: r.model,
+      fromScan: r.from_scan,
+      calls: n(r.calls),
+      units: n(r.units),
+      inputTokens: n(r.input),
+      outputTokens: n(r.output),
+      legacyCalls: n(r.legacy_calls),
+      legacyCostInr: n(r.legacy_cost),
+    }));
+    const priced = priceUsage(groups, rates);
+    const days = Math.round((Date.parse(s.to) - Date.parse(s.from)) / 86_400_000) + 1;
+    // The fixed AWS cost is the clinic's, not one doctor's: left out when a doctor is chosen.
+    const fixed = s.doctor ? null : fixedShare(rates.aws_fixed_month, days);
+    const consultsByDay = new Map(consults.rows.map((r) => [r.day, n(r.n)]));
+    const totalConsults = [...consultsByDay.values()].reduce((a, b) => a + b, 0);
+    const perConsult = (rupees: number, count: number): number | null =>
+      count ? Math.round((rupees / count) * 100) / 100 : null;
+    const total = priced.aiRupees + (fixed ?? 0);
+    const dayKeys = [...new Set([...priced.days.map((d) => d.day), ...consultsByDay.keys()])]
+      .sort()
+      .reverse();
+    const aiByDay = new Map(priced.days.map((d) => [d.day, d.rupees]));
+    const dailyFixed = fixed === null ? null : fixedShare(rates.aws_fixed_month, 1);
+
+    const notes = [
+      `Prices come from the rate table below as it is now, for the whole period. Fixed AWS is ₹${rates.aws_fixed_month.toLocaleString('en-IN')} a month, shared out by day (₹${fixedShare(rates.aws_fixed_month, 1)} a day).`,
+      'A consult is a visit signed in the period. The target is under ₹5 of AI per consult.',
+      'Monthly check: pick This month, then compare Textract, Claude (Bedrock) and fixed AWS with AWS Cost Explorer for the account (Sarvam bills separately). Benchmarks run from a laptop are not recorded here.',
+    ];
+    if (s.doctor)
+      notes.push('Fixed AWS cost is left out when one doctor is chosen; it belongs to the clinic.');
+    if (priced.unpriced.length)
+      notes.push(`No rate yet for: ${priced.unpriced.join('; ')}. These count as ₹0.`);
+    if (groups.some((g) => g.legacyCalls))
+      notes.push(
+        'Some page reads from before DIG-77 recorded only a token total; they use the cost stored at the time.',
+      );
+
+    return {
+      tiles: [
+        { label: 'AI spend', value: priced.aiRupees, kind: 'inr', hint: 'Speech, page reading, Claude' },
+        {
+          label: 'Fixed AWS share',
+          value: fixed,
+          kind: 'inr',
+          hint: s.doctor ? 'All doctors only' : `${days} day${days === 1 ? '' : 's'}`,
+        },
+        { label: 'Signed consults', value: totalConsults, kind: 'number' },
+        {
+          label: 'AI per consult',
+          value: perConsult(priced.aiRupees, totalConsults),
+          kind: 'inr',
+          hint: 'Target under ₹5',
+        },
+        {
+          label: 'All-in per consult',
+          value: perConsult(total, totalConsults),
+          kind: 'inr',
+          hint: s.doctor ? 'AI only (one doctor)' : 'AI and fixed AWS',
+        },
+      ],
+      tables: [
+        {
+          id: 'items',
+          title: 'Spend by item',
+          note: 'Quantity is audio minutes, pages or tokens (input and output together).',
+          columns: [
+            col('item', 'Item', 'text'),
+            col('engine', 'Engine', 'text'),
+            col('calls', 'Calls'),
+            col('quantity', 'Quantity'),
+            col('unit', 'Unit', 'text'),
+            col('rupees', 'Rupees', 'inr'),
+            col('share', 'Share', 'percent'),
+          ],
+          rows: [
+            ...priced.items.map((i) => ({ ...i, share: share(i.rupees ?? 0, total) })),
+            ...(fixed === null
+              ? []
+              : [
+                  {
+                    item: 'Fixed AWS',
+                    engine: 'Server, database, storage, network',
+                    calls: null,
+                    quantity: days,
+                    unit: 'days',
+                    rupees: fixed,
+                    share: share(fixed, total),
+                  },
+                ]),
+          ],
+        },
+        {
+          id: 'days',
+          title: 'By day',
+          columns: [
+            col('day', 'Day', 'day'),
+            col('ai', 'AI spend', 'inr'),
+            col('fixed', 'Fixed AWS', 'inr'),
+            col('consults', 'Signed consults'),
+            col('aiPerConsult', 'AI per consult', 'inr'),
+          ],
+          rows: dayKeys.map((day) => {
+            const aiDay = aiByDay.get(day) ?? 0;
+            const c = consultsByDay.get(day) ?? 0;
+            return { day, ai: aiDay, fixed: dailyFixed, consults: c, aiPerConsult: perConsult(aiDay, c) };
+          }),
+        },
+      ],
+      notes,
     };
   }
 

@@ -62,10 +62,19 @@ export interface AdminUserRow {
  * DIG-75: the dashboard views. Each one is a few headline numbers plus tables, for the date range
  * (IST days) and doctor chosen in the filters; every table can be downloaded as CSV.
  */
-export const ADMIN_VIEWS = ['activity', 'capture', 'labs-rx', 'engines', 'errors', 'audit'] as const;
+export const ADMIN_VIEWS = ['activity', 'capture', 'labs-rx', 'engines', 'cost', 'errors', 'audit'] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
-export type AdminCellKind = 'text' | 'number' | 'percent' | 'minutes' | 'seconds' | 'datetime' | 'day';
+export type AdminCellKind =
+  | 'text'
+  | 'number'
+  | 'percent'
+  | 'minutes'
+  | 'seconds'
+  | 'datetime'
+  | 'day'
+  /** Rupees (DIG-77). */
+  | 'inr';
 export type AdminCell = string | number | null;
 
 export interface AdminColumn {
@@ -102,6 +111,41 @@ export interface AdminViewData {
   tables: AdminTable[];
   /** Plain notes, e.g. a part that arrives with a later story. */
   notes: string[];
+}
+
+/**
+ * DIG-77: the rate table that turns recorded units (audio seconds, pages, tokens) into rupees, plus
+ * the fixed AWS cost per month shared out by day. The admin edits the prices; the cost view always
+ * prices with the rates as they are now.
+ */
+export const COST_RATE_IDS = [
+  'usd_inr',
+  'sarvam_stt',
+  'textract_page',
+  'opus5_input',
+  'opus5_output',
+  'aws_fixed_month',
+] as const;
+export type CostRateId = (typeof COST_RATE_IDS)[number];
+
+/** Upper bound for any one price, to catch a typo (₹ or US$). */
+export const COST_RATE_MAX = 1_000_000;
+
+export interface CostRate {
+  id: CostRateId;
+  label: string;
+  /** What one price buys, e.g. "audio minute", "page", "million tokens", "month". */
+  per: string;
+  currency: 'INR' | 'USD';
+  price: number;
+  updatedAt: string;
+  /** Username of whoever changed it last; null for the starting value. */
+  updatedBy: string | null;
+}
+
+/** PUT /admin/cost-rates: only the prices that change. */
+export interface CostRatesUpdate {
+  rates: { id: CostRateId; price: number }[];
 }
 
 /** GET /admin/stats: whole-database counts. */

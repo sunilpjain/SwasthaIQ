@@ -13,6 +13,7 @@ import { useFilters } from './useFilters';
 import { useQueryParam } from './useQueryParam';
 import ViewPage from './ViewPage';
 import ControlsPage from './ControlsPage';
+import CostPage from './CostPage';
 
 /** DIG-75: the dashboard tabs; the chosen one is kept in the address (?view=…). */
 const TABS: { id: 'overview' | 'feedback' | 'controls' | AdminView; label: string }[] = [
@@ -21,6 +22,7 @@ const TABS: { id: 'overview' | 'feedback' | 'controls' | AdminView; label: strin
   { id: 'capture', label: 'Capture modes' },
   { id: 'labs-rx', label: 'Labs & Rx' },
   { id: 'engines', label: 'Engines' },
+  { id: 'cost', label: 'Cost' },
   { id: 'feedback', label: 'Feedback' },
   { id: 'errors', label: 'Errors' },
   { id: 'audit', label: 'Audit log' },
@@ -160,6 +162,8 @@ function Shell({
           <OverviewPage />
         ) : tab.id === 'feedback' ? (
           <FeedbackPage />
+        ) : tab.id === 'cost' ? (
+          <CostPage />
         ) : (
           <ViewPage view={tab.id} {...(tab.id === 'audit' ? { patient, onPatient: setPatient } : {})} />
         )}
