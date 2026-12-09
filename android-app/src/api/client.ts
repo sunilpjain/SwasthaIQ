@@ -1,5 +1,6 @@
 import type {
   AddedPatient,
+  FeedbackResult,
   AppointmentInput,
   NewPatientInput,
   AllergyList,
@@ -244,6 +245,23 @@ export class ApiClient {
     form.append('clientUploadId', input.clientUploadId);
     for (const f of input.files) form.append('files', f.data, f.name);
     return this.request('POST', `/visits/${encodeURIComponent(visitId)}/scans`, true, form, 120_000);
+  }
+  /**
+   * DIG-78: feedback from any screen: a typed note, a voice note (16 kHz PCM; turned into text on
+   * the server, audio not kept), or both.
+   */
+  sendFeedback(input: {
+    screen: string;
+    appVersion: string;
+    note: string | null;
+    voice: Blob | null;
+  }): Promise<FeedbackResult> {
+    const form = new FormData();
+    form.append('screen', input.screen);
+    form.append('appVersion', input.appVersion);
+    if (input.note) form.append('note', input.note);
+    if (input.voice) form.append('voice', input.voice, 'voice.pcm');
+    return this.request('POST', '/feedback', true, form, 60_000);
   }
   /** DIG-94: photos on this visit, oldest first (view one with reportFile). */
   visitPhotos(visitId: string): Promise<VisitPhoto[]> {

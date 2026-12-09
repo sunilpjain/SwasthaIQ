@@ -270,6 +270,18 @@ export interface AppSettingsTable {
   updated_at: Timestamp;
 }
 
+export interface AppFeedbackTable {
+  id: Generated<string>;
+  user_id: string;
+  screen: string;
+  app_version: string;
+  note: string | null;
+  voice_status: 'none' | 'done' | 'empty' | 'failed';
+  voice_seconds: ColumnType<string | null, string | number | null, string | number | null>;
+  transcript: string | null;
+  created_at: Timestamp;
+}
+
 export interface CostRatesTable {
   id: string;
   label: string;
@@ -423,6 +435,7 @@ export interface Database {
   scan_reads: ScanReadsTable;
   app_settings: AppSettingsTable;
   cost_rates: CostRatesTable;
+  app_feedback: AppFeedbackTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;

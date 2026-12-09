@@ -27,13 +27,19 @@ function Gate() {
   }
 }
 
+/** The prototype banner; the Feedback button only once signed in and unlocked (DIG-78). */
+function Banner() {
+  const { state } = useSession();
+  return <PrototypeBanner feedback={state.status === 'active'} />;
+}
+
 export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.surface }}>
         <StatusBar style="dark" />
-        <PrototypeBanner />
         <SessionProvider>
+          <Banner />
           <Gate />
         </SessionProvider>
       </SafeAreaView>

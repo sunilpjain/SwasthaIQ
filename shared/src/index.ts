@@ -62,7 +62,16 @@ export interface AdminUserRow {
  * DIG-75: the dashboard views. Each one is a few headline numbers plus tables, for the date range
  * (IST days) and doctor chosen in the filters; every table can be downloaded as CSV.
  */
-export const ADMIN_VIEWS = ['activity', 'capture', 'labs-rx', 'engines', 'cost', 'errors', 'audit'] as const;
+export const ADMIN_VIEWS = [
+  'activity',
+  'capture',
+  'labs-rx',
+  'engines',
+  'cost',
+  'feedback',
+  'errors',
+  'audit',
+] as const;
 export type AdminView = (typeof ADMIN_VIEWS)[number];
 
 export type AdminCellKind =
@@ -804,3 +813,4 @@ export * from './labs/reports';
 export * from './labs/lab-parse';
 export * from './dictation';
 export * from './added-patients';
+export * from './feedback';
