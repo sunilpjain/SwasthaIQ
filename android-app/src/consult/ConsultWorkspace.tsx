@@ -25,6 +25,7 @@ import {
   appendPhrase,
   FIELD,
   FOLLOW_UP_OPTIONS,
+  GASTRO_FIELD,
   followUpDate,
   followUpLabel,
   GENERAL_EXAM_CHIPS,
@@ -44,6 +45,7 @@ import DiagnosisSection from './DiagnosisSection';
 import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips from './PhraseChips';
 import PickChips from '../pick-lists/PickChips';
+import { phraseStats } from '../pick-lists/pick-lists';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
@@ -412,6 +414,16 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
     }
     try {
       const v = await api.signVisit(d.state.visitId, { overrides: overridesFor(rxWarnings) });
+      // DIG-107: count the phrases typed, on this phone only, for "Add to my list?".
+      phraseStats.record(d.state.visitId, {
+        complaints: [d.value(FIELD.complaint)],
+        procedures: [d.value(FIELD.procedures)],
+        allergies: [d.value(FIELD.allergies)],
+        family_social: [d.value(FIELD.familySocial)],
+        general_exam: [d.value(FIELD.generalExam)],
+        pa_findings: [d.value(GASTRO_FIELD.perAbdomen)],
+        rx_timing: d.state.rxLines.map((l) => l.timing ?? ''),
+      });
       d.markSigned();
       forgetDraft(p.id);
       if (d.state.rxLines.length) {
