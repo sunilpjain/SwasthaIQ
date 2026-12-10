@@ -1,6 +1,5 @@
-import { Text, View } from 'react-native';
-import Chip, { Chips, chipStyles } from './Chip';
-import { appendPhrase, hasPhrase } from '@swasthyaiq/shared';
+import { appendPhrase, asOptions, hasPhrase, type PickListId } from '@swasthyaiq/shared';
+import PickChips from '../pick-lists/PickChips';
 import type { DraftStore } from './draft-store';
 
 /**
@@ -10,6 +9,7 @@ import type { DraftStore } from './draft-store';
 export default function PhraseChips({
   d,
   field,
+  list,
   options,
   readOnly,
   label = 'Tap to add',
@@ -18,30 +18,28 @@ export default function PhraseChips({
 }: {
   d: DraftStore;
   field: string;
+  /** DIG-107: the doctor's own version of this list. */
+  list: PickListId;
+  /** The built-in options. */
   options: readonly string[];
   readOnly: boolean;
   label?: string;
   join?: (text: string, phrase: string) => string;
   onPick?: (phrase: string) => void;
 }) {
-  if (readOnly) return null;
   const text = d.value(field);
   return (
-    <View style={{ gap: 4 }}>
-      <Text style={chipStyles.chipLabel}>{label}</Text>
-      <Chips>
-        {options.map((o) => (
-          <Chip
-            key={o}
-            label={o}
-            selected={hasPhrase(text, o)}
-            onPress={() => {
-              d.setField(field, join(d.value(field), o));
-              onPick?.(o);
-            }}
-          />
-        ))}
-      </Chips>
-    </View>
+    <PickChips
+      list={list}
+      defaults={asOptions(options)}
+      label={label}
+      readOnly={readOnly}
+      hideWhenReadOnly
+      selected={(o) => hasPhrase(text, o.phrase)}
+      onPick={(o) => {
+        d.setField(field, join(d.value(field), o.phrase));
+        onPick?.(o.phrase);
+      }}
+    />
   );
 }

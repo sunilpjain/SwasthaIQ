@@ -678,6 +678,7 @@ export * from './note/rx-lines';
 export * from './note/rx-checks';
 export * from './note/summary';
 export * from './note/proposals';
+export * from './note/pick-lists';
 
 // ---------------------------------------------------------------- A4 summary (DIG-72/73)
 

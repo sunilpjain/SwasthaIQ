@@ -36,13 +36,14 @@ import {
 } from '@swasthyaiq/shared';
 import { isSameDayEdit } from './amend';
 import { forgetDraft, getDraft, keepDraft } from './draft-registry';
-import { buildReview, signErrorCode } from '@swasthyaiq/shared';
+import { asOptions, buildReview, signErrorCode } from '@swasthyaiq/shared';
 import { ReviewBody, SignedBody, type SignState } from './ReviewBody';
 import { DraftStore, saveStatusLine, type DraftState } from './draft-store';
 import Chip from './Chip';
 import DiagnosisSection from './DiagnosisSection';
 import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips from './PhraseChips';
+import PickChips from '../pick-lists/PickChips';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
@@ -744,12 +745,14 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     <PhraseChips
                       d={d}
                       field={FIELD.complaint}
+                      list="complaints"
                       options={COMPLAINT_CHIPS[specialty]}
                       readOnly={readOnly}
                     />
                     <PhraseChips
                       d={d}
                       field={FIELD.complaint}
+                      list="duration"
                       options={DURATION_CHIPS}
                       readOnly={readOnly}
                       label="Duration"
@@ -774,6 +777,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     <PhraseChips
                       d={d}
                       field={FIELD.procedures}
+                      list="procedures"
                       options={PROCEDURE_CHIPS[specialty]}
                       readOnly={readOnly}
                     />
@@ -784,6 +788,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     <PhraseChips
                       d={d}
                       field={FIELD.allergies}
+                      list="allergies"
                       options={ALLERGY_CHIPS}
                       readOnly={readOnly}
                       onPick={(a) => void addAllergy(a)}
@@ -792,6 +797,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     <PhraseChips
                       d={d}
                       field={FIELD.familySocial}
+                      list="family_social"
                       options={FAMILY_SOCIAL_CHIPS}
                       readOnly={readOnly}
                     />
@@ -824,18 +830,14 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                   ) : (
                     <>
                       <Card id="general" title="General examination">
-                        <Text style={styles.chipLabel}>Tap to add</Text>
-                        <View style={styles.chips}>
-                          {GENERAL_EXAM_CHIPS.map((c) => (
-                            <Chip
-                              key={c}
-                              label={c}
-                              selected={hasPhrase(generalExam, c)}
-                              disabled={readOnly}
-                              onPress={() => d.setField(FIELD.generalExam, appendPhrase(generalExam, c))}
-                            />
-                          ))}
-                        </View>
+                        <PickChips
+                          list="general_exam"
+                          defaults={asOptions(GENERAL_EXAM_CHIPS)}
+                          label="Tap to add"
+                          readOnly={readOnly}
+                          selected={(o) => hasPhrase(generalExam, o.phrase)}
+                          onPick={(o) => d.setField(FIELD.generalExam, appendPhrase(generalExam, o.phrase))}
+                        />
                         {text(FIELD.generalExam, 'General examination notes')}
                       </Card>
 

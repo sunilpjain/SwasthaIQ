@@ -1,7 +1,13 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { sql, type RawBuilder } from 'kysely';
 import type { AdminCell, AdminColumn, AdminTable, AdminView, AdminViewData } from '@swasthyaiq/shared';
-import { ADMIN_VIEWS, CONSULT_FEEDBACK_AREAS, CONSULT_FEEDBACK_AREA_LABEL } from '@swasthyaiq/shared';
+import {
+  ADMIN_VIEWS,
+  CONSULT_FEEDBACK_AREAS,
+  CONSULT_FEEDBACK_AREA_LABEL,
+  PICK_LIST_LABEL,
+  type PickListId,
+} from '@swasthyaiq/shared';
 import { DB, type Db } from '../db/database';
 import { AI_EVENT_TYPES, fixedShare, priceUsage, type UsageGroup } from '../usage/cost-pricing';
 import { CostRatesService } from '../usage/cost-rates.service';
@@ -999,6 +1005,14 @@ export class AdminViewsService {
         WHERE doctor_id = ANY(${s.ids}::uuid[]) AND ${this.inRange(s, 'updated_at')}
         ORDER BY updated_at DESC`.execute(this.db)
     ).rows;
+    // DIG-107: the doctors' own tap-to-add lists as they are now (not limited to the dates).
+    const lists = await this.db
+      .selectFrom('doctor_pick_lists')
+      .select(['user_id', 'list_id', 'hidden', 'added', 'updated_at'])
+      .where('user_id', 'in', s.ids.length ? s.ids : ['00000000-0000-0000-0000-000000000000'])
+      .orderBy('user_id')
+      .orderBy('list_id')
+      .execute();
     const VOICE: Record<string, string | null> = {
       none: null,
       empty: '(nothing heard)',
@@ -1069,6 +1083,27 @@ export class AdminViewsService {
                 .join(', '),
               note: c.note,
               voice: c.transcript ?? VOICE[c.voice_status] ?? null,
+            })),
+        },
+        {
+          id: 'pick-lists',
+          title: "Doctors' own tap-to-add lists",
+          note: 'Options each doctor removed from or added to the built-in lists in the consult, as they are now. Use it to change the lists for everyone. Reordering alone is not shown.',
+          columns: [
+            col('doctor', 'Doctor', 'text'),
+            col('list', 'List', 'text'),
+            col('added', 'Added', 'text'),
+            col('removed', 'Removed', 'text'),
+            col('changed', 'Last changed', 'datetime'),
+          ],
+          rows: lists
+            .filter((l) => l.hidden.length || l.added.length)
+            .map((l) => ({
+              doctor: this.name(s, l.user_id),
+              list: PICK_LIST_LABEL[l.list_id as PickListId] ?? l.list_id,
+              added: l.added.join('; ') || null,
+              removed: l.hidden.join('; ') || null,
+              changed: new Date(l.updated_at).toISOString(),
             })),
         },
         {

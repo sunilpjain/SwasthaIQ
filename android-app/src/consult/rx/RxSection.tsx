@@ -3,8 +3,10 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import type { Medicine, MedicineCatalogue, MedicineFavourite, RxLine, RxLineInput } from '@swasthyaiq/shared';
 import type { RxWarning } from '@swasthyaiq/shared';
+import { asOptions } from '@swasthyaiq/shared';
 import { api } from '../../auth/SessionProvider';
 import { colors, MIN_TAP, radius, spacing, type } from '../../theme/tokens';
+import PickChips from '../../pick-lists/PickChips';
 import Chip, { Chips } from '../Chip';
 import {
   addLines,
@@ -292,30 +294,31 @@ function LineEditor({
         </>
       ) : null}
       {input('Dose', l.dose, (v) => onChange({ dose: v }))}
-      <Text style={styles.label}>Frequency (morning-noon-evening-night)</Text>
-      <Chips>
-        {FREQUENCY_CHIPS.map((f) => (
-          <Chip key={f} label={f} selected={l.frequency === f} onPress={() => onChange({ frequency: f })} />
-        ))}
-      </Chips>
+      <PickChips
+        list="rx_frequency"
+        defaults={asOptions(FREQUENCY_CHIPS)}
+        label="Frequency (morning-noon-evening-night)"
+        readOnly={false}
+        selected={(o) => l.frequency === o.phrase}
+        onPick={(o) => onChange({ frequency: o.phrase })}
+      />
       {input('Frequency (or type)', l.frequency, (v) => onChange({ frequency: v }))}
-      <Text style={styles.label}>Timing</Text>
-      <Chips>
-        {TIMING_CHIPS.map((t) => (
-          <Chip
-            key={t}
-            label={t}
-            selected={l.timing === t}
-            onPress={() => onChange({ timing: l.timing === t ? null : t })}
-          />
-        ))}
-      </Chips>
-      <Text style={styles.label}>Duration</Text>
-      <Chips>
-        {RX_DURATION_CHIPS.map((d) => (
-          <Chip key={d} label={d} selected={l.duration === d} onPress={() => onChange({ duration: d })} />
-        ))}
-      </Chips>
+      <PickChips
+        list="rx_timing"
+        defaults={asOptions(TIMING_CHIPS)}
+        label="Timing"
+        readOnly={false}
+        selected={(o) => l.timing === o.phrase}
+        onPick={(o) => onChange({ timing: l.timing === o.phrase ? null : o.phrase })}
+      />
+      <PickChips
+        list="rx_duration"
+        defaults={asOptions(RX_DURATION_CHIPS)}
+        label="Duration"
+        readOnly={false}
+        selected={(o) => l.duration === o.phrase}
+        onPick={(o) => onChange({ duration: o.phrase })}
+      />
       {input('Duration (or type)', l.duration, (v) => onChange({ duration: v }))}
       {input(
         'Taper (optional)',

@@ -4,6 +4,9 @@ import type {
   ConsultFeedbackOutcome,
   ConsultFeedbackResult,
   FeedbackResult,
+  PickListCustom,
+  PickListId,
+  PickListUpdate,
   AppointmentInput,
   NewPatientInput,
   AllergyList,
@@ -265,6 +268,14 @@ export class ApiClient {
     if (input.note) form.append('note', input.note);
     if (input.voice) form.append('voice', input.voice, 'voice.pcm');
     return this.request('POST', '/feedback', true, form, 60_000);
+  }
+  /** DIG-107: the doctor's own tap-to-add lists (only the ones changed). */
+  pickLists(): Promise<PickListCustom[]> {
+    return this.request('GET', '/me/pick-lists');
+  }
+  /** DIG-107: saves one list; the server keeps the newest change and answers with it. */
+  savePickList(list: PickListId, u: PickListUpdate): Promise<PickListCustom> {
+    return this.request('PUT', `/me/pick-lists/${encodeURIComponent(list)}`, true, u);
   }
   /** DIG-92: the optional "worked / didn't work" answer after Sign & save; a resend replaces it. */
   sendConsultFeedback(

@@ -4,6 +4,8 @@ import { AdminController } from './admin/admin.controller';
 import { AdminService } from './admin/admin.service';
 import { AdminViewsService } from './admin/admin-views.service';
 import { CostRatesService } from './usage/cost-rates.service';
+import { PickListsController } from './pick-lists/pick-lists.controller';
+import { PickListsService } from './pick-lists/pick-lists.service';
 import { ConsultFeedbackController, FeedbackController } from './feedback/feedback.controller';
 import { ConsultFeedbackService } from './feedback/consult-feedback.service';
 import { FeedbackService } from './feedback/feedback.service';
@@ -106,6 +108,7 @@ export class AppModule {
         PhotosController,
         FeedbackController,
         ConsultFeedbackController,
+        PickListsController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -150,6 +153,7 @@ export class AppModule {
         FeedbackService,
         VoiceNoteService,
         ConsultFeedbackService,
+        PickListsService,
         { provide: 'FEEDBACK_FRAME_PACE_MS', useValue: deps.feedbackPaceMs ?? FEEDBACK_FRAME_PACE_MS },
         QueueResetScheduler,
         RealtimeGateway,
