@@ -11,7 +11,7 @@ import {
 } from '@swasthyaiq/shared';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 import { moveOption } from './edit-list';
-import { pickListStore } from './pick-lists';
+import { phraseStats, pickListStore, useSuggestions } from './pick-lists';
 
 /**
  * DIG-107: the doctor edits one tap-to-add list: remove, add, move up / down, restore the
@@ -33,6 +33,8 @@ export default function PickListEditor({
   const [error, setError] = useState<string | null>(null);
   const builtIn = new Set(defaults.map((d) => d.label.toLowerCase()));
   const own = items.filter((o) => !builtIn.has(o.label.toLowerCase())).length;
+  // Phrases the doctor types often that aren't in the list being edited (DIG-107).
+  const often = useSuggestions(list, items);
 
   function add() {
     const problem =
@@ -105,6 +107,37 @@ export default function PickListEditor({
               </View>
             ))}
           </ScrollView>
+          {often.length ? (
+            <View style={styles.often}>
+              <Text style={styles.oftenTitle}>Phrases you type often</Text>
+              {often.map((p) => (
+                <View key={p} style={styles.row}>
+                  <Text style={styles.label} numberOfLines={2}>
+                    {p}
+                  </Text>
+                  <Pressable
+                    style={styles.small}
+                    onPress={() => {
+                      if (own >= PICK_OWN_MAX) return setError(`At most ${PICK_OWN_MAX} of your own options`);
+                      setItems([...items, { label: p, phrase: p }]);
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Add ${p}`}
+                  >
+                    <Text style={styles.buttonText}>Add</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.small}
+                    onPress={() => phraseStats.dismiss(list, p)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Not now: ${p}`}
+                  >
+                    <Text style={styles.notNowText}>Not now</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+          ) : null}
           <View style={styles.addRow}>
             <TextInput
               style={styles.input}
@@ -201,6 +234,10 @@ const styles = StyleSheet.create({
   iconText: { fontSize: 20, color: colors.primary },
   disabled: { opacity: 0.3 },
   addRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  often: { gap: spacing.xs },
+  oftenTitle: { ...type.labelLarge, color: colors.onSurface },
+  small: { minHeight: MIN_TAP, paddingHorizontal: spacing.sm, justifyContent: 'center' },
+  notNowText: { ...type.label, color: colors.onSurfaceVariant },
   input: {
     ...type.body,
     flex: 1,
