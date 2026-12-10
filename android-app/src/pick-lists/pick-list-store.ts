@@ -103,12 +103,22 @@ export class PickListStore {
           this.pending.delete(list);
           continue;
         }
-        const stored = await this.api.savePickList(list, {
-          hidden: c.hidden,
-          added: c.added,
-          order: c.order,
-          updatedAt: c.updatedAt,
-        });
+        let stored: PickListCustom | null = null;
+        try {
+          stored = await this.api.savePickList(list, {
+            hidden: c.hidden,
+            added: c.added,
+            order: c.order,
+            updatedAt: c.updatedAt,
+          });
+        } catch (e) {
+          // Only a change the server refuses as invalid is dropped (so it can't block the
+          // others); anything else (offline, server not updated yet, busy) waits for the next sync.
+          if (!(e instanceof ApiError && e.status === 400)) throw e;
+          this.lists.delete(list);
+          this.pending.delete(list);
+          continue;
+        }
         // Another change on this phone while this one was in flight stays pending.
         if (this.lists.get(list)?.updatedAt === c.updatedAt) {
           this.lists.set(list, stored);
@@ -120,16 +130,11 @@ export class PickListStore {
       for (const c of server) if (!this.pending.has(c.list)) this.lists.set(c.list, c);
       for (const list of [...this.lists.keys()])
         if (!fromServer.has(list) && !this.pending.has(list)) this.lists.delete(list);
-      this.changed();
-      await this.persist();
-    } catch (e) {
-      // Offline or the server is busy: try again on the next sync. A refused change (4xx) is
-      // dropped so it can't block the others.
-      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 401) {
-        this.pending.clear();
-        await this.persist();
-      }
+    } catch {
+      // Offline, or the server can't take it yet: everything stays as it is on the phone.
     }
+    this.changed();
+    await this.persist();
   }
 
   private async persist(): Promise<void> {

@@ -4,14 +4,20 @@ import { PickListStore, type PickListSnapshot, type PickListStorage } from './pi
 
 class FakeApi {
   online = true;
+  /** A server without the DIG-107 routes yet answers 404. */
+  missing = false;
+  refuse = false;
   server = new Map<PickListId, PickListCustom>();
   saves = 0;
   async pickLists() {
     if (!this.online) throw new ApiError(0, 'network', 'offline');
+    if (this.missing) throw new ApiError(404, 'not_found', 'Cannot GET');
     return [...this.server.values()];
   }
   async savePickList(list: PickListId, u: PickListUpdate) {
     if (!this.online) throw new ApiError(0, 'network', 'offline');
+    if (this.missing) throw new ApiError(404, 'not_found', 'Cannot PUT');
+    if (this.refuse) throw new ApiError(400, 'invalid_body', 'bad');
     this.saves += 1;
     const cur = this.server.get(list);
     if (!cur || cur.updatedAt <= u.updatedAt) this.server.set(list, { list, ...u });
@@ -96,5 +102,29 @@ describe('own tap-to-add lists on the phone (DIG-107)', () => {
     s.clear();
     expect(s.get('allergies')).toBeNull();
     expect(storage.snap).toBeNull();
+  });
+
+  it('keeps changes while the server does not have the lists yet (404), then sends them', async () => {
+    const api = new FakeApi();
+    api.missing = true;
+    const s = new PickListStore(api, new MemoryStorage(), now);
+    await s.start();
+    await s.set('complaints', change);
+    expect(s.isPending('complaints')).toBe(true);
+    expect(s.get('complaints')).toMatchObject({ added: ['Bloating'] });
+    api.missing = false;
+    await s.sync();
+    expect(s.isPending('complaints')).toBe(false);
+    expect(api.server.get('complaints')).toMatchObject({ added: ['Bloating'] });
+  });
+
+  it('drops only a change the server refuses as invalid', async () => {
+    const api = new FakeApi();
+    const s = new PickListStore(api, new MemoryStorage(), now);
+    await s.start();
+    api.refuse = true;
+    await s.set('duration', { hidden: [], added: ['x'], order: [] });
+    expect(s.isPending('duration')).toBe(false);
+    expect(s.get('duration')).toBeNull();
   });
 });
