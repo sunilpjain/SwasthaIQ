@@ -7,6 +7,7 @@ import { clearReportFiles } from '../reports/report-files';
 import { clearReportUploads } from '../reports/reports';
 import { clearPdfs } from '../summary/pdf-files';
 import { clearUsage } from '../usage/usage';
+import { pickListStore } from '../pick-lists/pick-lists';
 import { env } from '../config/env';
 import { CognitoClient } from './cognito';
 import { deviceBiometrics, secureStore } from './device';
@@ -21,6 +22,7 @@ export const session = new SessionManager({
   wipe: async () => {
     clearDrafts();
     clearUsage();
+    pickListStore.clear(); // one doctor's own tap-to-add lists (DIG-107)
     clearReportUploads(); // queued reports hold patient documents (DIG-65)
     try {
       clearPdfs(); // saved A4 summaries hold patient data (DIG-73)

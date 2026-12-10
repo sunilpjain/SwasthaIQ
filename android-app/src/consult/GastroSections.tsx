@@ -1,5 +1,6 @@
 import { Text } from 'react-native';
 import Card from '../patient/Card';
+import PickChips from '../pick-lists/PickChips';
 import Chip, { Chips, chipStyles } from './Chip';
 import { appendPhrase, hasPhrase } from '@swasthyaiq/shared';
 import type { DraftStore } from './draft-store';
@@ -33,30 +34,22 @@ export function GastroExamCard({ d, readOnly }: Props) {
 
   return (
     <Card id="pa" title="Systemic examination — P/A">
-      <Text style={chipStyles.chipLabel}>Tenderness</Text>
-      <Chips>
-        {TENDERNESS_CHIPS.map((c) => (
-          <Chip
-            key={c.label}
-            label={c.label}
-            selected={hasPhrase(pa, c.phrase)}
-            disabled={readOnly}
-            onPress={() => add(c.phrase)}
-          />
-        ))}
-      </Chips>
-      <Text style={chipStyles.chipLabel}>Findings</Text>
-      <Chips>
-        {FINDING_CHIPS.map((c) => (
-          <Chip
-            key={c.label}
-            label={c.label}
-            selected={hasPhrase(pa, c.phrase)}
-            disabled={readOnly}
-            onPress={() => add(c.phrase)}
-          />
-        ))}
-      </Chips>
+      <PickChips
+        list="pa_tenderness"
+        defaults={TENDERNESS_CHIPS}
+        label="Tenderness"
+        readOnly={readOnly}
+        selected={(o) => hasPhrase(pa, o.phrase)}
+        onPick={(o) => add(o.phrase)}
+      />
+      <PickChips
+        list="pa_findings"
+        defaults={FINDING_CHIPS}
+        label="Findings"
+        readOnly={readOnly}
+        selected={(o) => hasPhrase(pa, o.phrase)}
+        onPick={(o) => add(o.phrase)}
+      />
       <Text style={chipStyles.chipLabel}>Alarm features</Text>
       <Chips>
         {[...ALARM_FEATURES, NO_ALARM_FEATURES].map((a) => (

@@ -1100,6 +1100,44 @@
           "visits"
         ]
       }
+    },
+    "/me/pick-lists": {
+      "get": {
+        "operationId": "PickListsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic"
+        ]
+      }
+    },
+    "/me/pick-lists/{list}": {
+      "put": {
+        "operationId": "PickListsController_save",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "clinic"
+        ]
+      }
     }
   },
   "info": {

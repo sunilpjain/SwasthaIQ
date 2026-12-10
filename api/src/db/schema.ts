@@ -295,6 +295,16 @@ export interface ConsultFeedbackTable {
   updated_at: Timestamp;
 }
 
+export interface DoctorPickListsTable {
+  user_id: string;
+  list_id: string;
+  hidden: string[];
+  added: string[];
+  order_labels: string[];
+  client_updated_at: ColumnType<Date, Date | string, Date | string>;
+  updated_at: Timestamp;
+}
+
 export interface CostRatesTable {
   id: string;
   label: string;
@@ -450,6 +460,7 @@ export interface Database {
   cost_rates: CostRatesTable;
   app_feedback: AppFeedbackTable;
   consult_feedback: ConsultFeedbackTable;
+  doctor_pick_lists: DoctorPickListsTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;
