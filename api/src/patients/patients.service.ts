@@ -23,7 +23,7 @@ import type {
   TrendOption,
   VisitSummary,
 } from '@swasthyaiq/shared';
-import { painScore } from '@swasthyaiq/shared';
+import { growthNumber, painScore, type GrowthVisit } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
@@ -145,17 +145,27 @@ export class PatientsService {
       .executeTakeFirst();
     if (!p) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
 
-    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows, recovery, pregnancy] =
-      await Promise.all([
-        this.visitSummaries(patientId),
-        this.conditions(patientId),
-        this.signedPrescriptions(patientId),
-        this.latestLabs(patientId),
-        this.pendingTests(patientId),
-        this.painRows(patientId),
-        this.recovery.progress(patientId),
-        this.pregnancies.on(patientId, istToday(new Date())),
-      ]);
+    const [
+      allVisits,
+      conditions,
+      prescriptions,
+      latestLabs,
+      pendingTests,
+      painRows,
+      recovery,
+      pregnancy,
+      growth,
+    ] = await Promise.all([
+      this.visitSummaries(patientId),
+      this.conditions(patientId),
+      this.signedPrescriptions(patientId),
+      this.latestLabs(patientId),
+      this.pendingTests(patientId),
+      this.painRows(patientId),
+      this.recovery.progress(patientId),
+      this.pregnancies.on(patientId, istToday(new Date())),
+      toPatient(p).ageYears <= 18 ? this.growth(patientId) : Promise.resolve([]),
+    ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
     const currentMedicines: PrescriptionSummary[] = [];
@@ -175,6 +185,7 @@ export class PatientsService {
       pain: painSummary(painRows),
       recovery,
       pregnancy,
+      growth,
     };
   }
 
@@ -282,6 +293,46 @@ export class PatientsService {
         visitId: null,
       })),
     };
+  }
+
+  /**
+   * DIG-119: growth readings from signed visits (any doctor), oldest first. A visit with none is
+   * left out; a value that isn't a plain number is left out too.
+   */
+  async growth(patientId: string): Promise<GrowthVisit[]> {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.id as visit_id', 'visits.visit_date', 'consult_fields.key', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', 'vitals')
+      .where('consult_fields.key', 'in', ['weight_kg', 'length_cm', 'height_cm', 'head_circ_cm'])
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    const byVisit = new Map<string, GrowthVisit>();
+    const prop = {
+      weight_kg: 'weightKg',
+      length_cm: 'lengthCm',
+      height_cm: 'heightCm',
+      head_circ_cm: 'headCm',
+    } as const;
+    for (const r of rows) {
+      const n = growthNumber(r.value);
+      if (n === null) continue;
+      const v = byVisit.get(r.visit_id) ?? {
+        visitId: r.visit_id,
+        date: r.visit_date,
+        weightKg: null,
+        lengthCm: null,
+        heightCm: null,
+        headCm: null,
+      };
+      v[prop[r.key as keyof typeof prop]] = n;
+      byVisit.set(r.visit_id, v);
+    }
+    return [...byVisit.values()];
   }
 
   /** DIG-123: pain scores from signed visits (any doctor), oldest first; text that isn't 0–10 is left out. */

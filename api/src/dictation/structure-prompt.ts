@@ -5,6 +5,7 @@ import {
   EXAM_ROWS,
   EYE_FIELD,
   FIELD,
+  GROWTH_FIELD,
   GASTRO_FIELD,
   INVESTIGATION_CHIPS,
   IOP_METHODS,
@@ -136,6 +137,13 @@ const GENERAL: FieldSpec[] = [
 
 const SPECS: Record<ConsultLayout, FieldSpec[]> = { gastro: GASTRO, eye: EYE, general: GENERAL };
 
+/** DIG-119: paediatrics, right after the weight. */
+const GROWTH: FieldSpec[] = [
+  { key: GROWTH_FIELD.length, hint: 'Length lying down in cm, digits only (children under 2)' },
+  { key: GROWTH_FIELD.height, hint: 'Height standing in cm, digits only (children 2 and over)' },
+  { key: GROWTH_FIELD.head, hint: 'Head circumference in cm, digits only' },
+];
+
 /** DIG-123: for the specialties with a pain score; asked for right after the vitals. */
 const PAIN: FieldSpec[] = [
   {
@@ -155,7 +163,11 @@ const PAIN: FieldSpec[] = [
 ];
 
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
-  const specs = SPECS[SPECIALTY[specialty].layout];
+  let specs = SPECS[SPECIALTY[specialty].layout];
+  if (SPECIALTY[specialty].growth) {
+    const afterWeight = specs.findIndex((s) => s.key === FIELD.weight) + 1;
+    specs = [...specs.slice(0, afterWeight), ...GROWTH, ...specs.slice(afterWeight)];
+  }
   if (!SPECIALTY[specialty].painScore) return specs;
   const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;
   return [...specs.slice(0, afterVitals), ...PAIN, ...specs.slice(afterVitals)];

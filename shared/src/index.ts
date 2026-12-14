@@ -8,6 +8,7 @@ import type { BodySide, EyeSide } from './note/body-side';
 import type { RecoveryProgress } from './note/recovery';
 import type { Pregnancy, PregnancyState } from './note/pregnancy';
 import type { PregnancyRuleId } from './note/pregnancy-rx';
+import type { GrowthVisit } from './growth/growth';
 
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
@@ -586,6 +587,11 @@ export interface PatientDetail {
   pendingTests: PendingTest[];
   /** DIG-123: the newest pain score from a signed visit (any doctor), and the one before it. */
   pain: PainSummary | null;
+  /**
+   * DIG-119: weight, length / height and head circumference from signed visits (any doctor), oldest
+   * first; empty for patients over 18. Centiles are worked out in shared/src/growth.
+   */
+  growth: GrowthVisit[];
 }
 
 export interface PainSummary {
@@ -860,5 +866,9 @@ export * from './dictation';
 export * from './added-patients';
 export * from './specialty';
 export * from './age';
+export * from './growth/growth';
+export { lmsZ, normalCdf, type LmsRow } from './growth/lms';
+export { WHO_SOURCE } from './growth/who-lms';
+export { IAP_SOURCE } from './growth/iap';
 export * from './feedback';
 export * from './crash';
