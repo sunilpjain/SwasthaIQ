@@ -1,4 +1,5 @@
 import type { AllergyClass, Medicine, RxLineInput, RxOverride, RxWarningKind } from '../index';
+import { pregnancyRxWarning, type PregnancyContext } from './pregnancy-rx';
 
 /**
  * Advisory prescription checks (DIG-71). Deterministic rules with test tables, never AI.
@@ -66,6 +67,8 @@ export interface CheckInput {
   allergies: string[];
   /** The other doctor's current prescription lines, with that doctor's label ("Dr. Saiyam"). */
   otherRx: { by: string; lines: Pick<RxLineInput, 'medicineId' | 'medicineGeneric'>[] }[];
+  /** DIG-126: pregnant (with weeks) or breastfeeding on the visit day; null or left out = neither. */
+  pregnancy?: PregnancyContext;
 }
 
 export function checkRx(input: CheckInput): RxWarning[] {
@@ -115,6 +118,17 @@ export function checkRx(input: CheckInput): RxWarning[] {
           text: `${name}: listed as an allergy.`,
         });
       }
+    }
+  }
+
+  // DIG-126: pregnancy and breastfeeding, for every specialty. A typed line is matched to the
+  // catalogue by its generic name.
+  if (input.pregnancy) {
+    for (const l of input.lines) {
+      const base = genericBase(l.medicineGeneric);
+      const m = med(l) ?? input.catalogue.find((c) => c.generic === base);
+      const w = m ? pregnancyRxWarning(m.pregnancyRule, input.pregnancy) : null;
+      if (w) out.push({ rxLineId: l.id, kind: 'pregnancy', rule: w.rule, text: w.text });
     }
   }
 

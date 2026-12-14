@@ -7,6 +7,7 @@
 import type { BodySide, EyeSide } from './note/body-side';
 import type { RecoveryProgress } from './note/recovery';
 import type { Pregnancy, PregnancyState } from './note/pregnancy';
+import type { PregnancyRuleId } from './note/pregnancy-rx';
 
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
@@ -432,7 +433,8 @@ export interface SignProblem {
 }
 
 /** Advisory Rx warnings (DIG-71). They never block; signing past one is logged as an override. */
-export const RX_WARNING_KINDS = ['allergy', 'duplicate'] as const;
+/** DIG-126 adds 'pregnancy' (pregnancy and breastfeeding; the rule id says which). */
+export const RX_WARNING_KINDS = ['allergy', 'duplicate', 'pregnancy'] as const;
 export type RxWarningKind = (typeof RX_WARNING_KINDS)[number];
 
 /**
@@ -666,6 +668,8 @@ export interface Medicine {
   /** Therapeutic class, used by the duplicate check, e.g. "ppi", "prostaglandin". */
   therapeuticClass: string;
   allergyClasses: AllergyClass[];
+  /** DIG-126: the pregnancy and breastfeeding rule (shared/src/note/pregnancy-rx.ts). */
+  pregnancyRule: PregnancyRuleId;
   defaults: MedicineDefaults;
 }
 
@@ -707,6 +711,7 @@ export * from './note/pain-fields';
 export * from './note/body-side';
 export * from './note/recovery';
 export * from './note/pregnancy';
+export * from './note/pregnancy-rx';
 export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';

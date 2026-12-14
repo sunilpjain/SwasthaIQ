@@ -18,6 +18,7 @@ const med = (id: string, generic: string, route: 'oral' | 'eye' = 'oral'): Medic
   route,
   therapeuticClass: 'x',
   allergyClasses: [],
+  pregnancyRule: 'safe',
   defaults: { dose: '1', frequency: '1-0-0-0', timing: null, duration: '5 days' },
 });
 const CATALOGUE = [

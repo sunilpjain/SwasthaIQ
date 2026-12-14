@@ -105,6 +105,7 @@ describe('A4 PDF (DIG-72)', () => {
       route: 'eye',
       therapeuticClass: 'lubricant',
       allergyClasses: [],
+      pregnancyRule: 'safe',
       defaults: { dose: '1 drop', frequency: '1-1-1-1', timing: 'with meals', duration: '1 week' },
     };
     const devLine = localInstruction({ ...lineFromMedicine(drop, 'l'), eye: 'RE' }, 'gu');

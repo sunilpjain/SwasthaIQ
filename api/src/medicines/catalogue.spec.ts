@@ -1,4 +1,4 @@
-import { ALLERGY_CLASSES } from '@swasthyaiq/shared';
+import { ALLERGY_CLASSES, PREGNANCY_RULE_IDS } from '@swasthyaiq/shared';
 import { MEDICINES, ORDER_SETS } from './catalogue';
 
 const FREQUENCY = /^([0-9½]-){3}[0-9½]$|^SOS$|× a day$|through the day$/;
@@ -49,5 +49,19 @@ describe('medicine catalogue (DIG-69)', () => {
       expect.arrayContaining(['dorzolamide', 'brinzolamide', 'acetazolamide']),
     );
     expect(tagged('nsaid')).toEqual(expect.arrayContaining(['diclofenac', 'nepafenac', 'ketorolac']));
+  });
+
+  it('gives every medicine a pregnancy rule, eye drops by their own route (DIG-126)', () => {
+    for (const m of MEDICINES) expect(PREGNANCY_RULE_IDS).toContain(m.pregnancyRule);
+    const rule = (id: string) => MEDICINES.find((m) => m.id === id)?.pregnancyRule;
+    expect(rule('diclofenac-50-tab')).toBe('nsaid');
+    expect(rule('ketorolac-05-drops')).toBe('nsaid-eye');
+    expect(rule('doxycycline-100-cap')).toBe('tetracycline');
+    expect(rule('ciprofloxacin-500-tab')).toBe('fluoroquinolone');
+    expect(rule('moxifloxacin-05-drops')).toBe('safe');
+    expect(rule('latanoprost-0005-drops')).toBe('prostaglandin');
+    expect(rule('brimonidine-02-drops')).toBe('brimonidine');
+    expect(rule('acetazolamide-250-tab')).toBe('acetazolamide');
+    expect(rule('paracetamol-650-tab')).toBe('safe');
   });
 });

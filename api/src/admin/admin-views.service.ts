@@ -98,6 +98,13 @@ export function weekOf(day: string): string {
   return new Date(t - dow * 86_400_000).toISOString().slice(0, 10);
 }
 
+/** DIG-126: the rule id says pregnancy or breastfeeding. */
+const OVERRIDE_KIND: Record<string, string> = {
+  allergy: 'Allergy',
+  duplicate: 'Duplicate',
+  pregnancy: 'Pregnancy / breastfeeding',
+};
+
 @Injectable()
 export class AdminViewsService {
   constructor(
@@ -593,7 +600,7 @@ export class AdminViewsService {
     }));
     const overrideRows = overrides.rows.map((r) => ({
       doctor: this.name(s, r.user_id),
-      kind: r.kind === 'allergy' ? 'Allergy' : 'Duplicate',
+      kind: OVERRIDE_KIND[r.kind] ?? r.kind,
       rule: r.rule,
       count: n(r.n),
     }));
@@ -641,7 +648,7 @@ export class AdminViewsService {
         {
           id: 'overrides',
           title: 'Safety warnings overridden',
-          note: 'Allergy and duplicate warnings the doctor kept the medicine through. Warnings never block.',
+          note: 'Allergy, duplicate and pregnancy warnings the doctor kept the medicine through. Warnings never block.',
           columns: [
             col('doctor', 'Doctor', 'text'),
             col('kind', 'Warning', 'text'),

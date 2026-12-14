@@ -1,4 +1,12 @@
-import type { AllergyClass, Medicine, MedicineDefaults, OrderSet, Specialty } from '@swasthyaiq/shared';
+import type {
+  AllergyClass,
+  Medicine,
+  MedicineDefaults,
+  MedicineRoute,
+  OrderSet,
+  PregnancyRuleId,
+  Specialty,
+} from '@swasthyaiq/shared';
 
 /**
  * Medicine catalogue and order sets (DIG-69). DRAFT for the doctors to confirm.
@@ -33,6 +41,59 @@ type Row = [
   taper?: string,
 ];
 
+/**
+ * DIG-126: the pregnancy and breastfeeding rule for each medicine, by route and therapeutic class,
+ * then by id where one medicine differs from its class. DRAFT for the gynaecologist to check.
+ * Rules and their wording are in shared/src/note/pregnancy-rx.ts.
+ */
+const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>> = {
+  oral: {
+    ppi: 'safe',
+    prokinetic: 'no-data',
+    antiemetic: 'first-trimester',
+    antispasmodic: 'antispasmodic',
+    laxative: 'safe',
+    'bile-acid': 'first-trimester',
+    'gut-antibiotic': 'no-data',
+    'liver-support': 'no-data',
+    'pancreatic-enzyme': 'safe',
+    'mucosal-protectant': 'safe',
+    penicillin: 'safe',
+    cephalosporin: 'safe',
+    fluoroquinolone: 'fluoroquinolone',
+    nitroimidazole: 'nitroimidazole',
+    analgesic: 'safe',
+    nsaid: 'nsaid',
+    opioid: 'opioid',
+    rehydration: 'safe',
+    tetracycline: 'tetracycline',
+    'carbonic-anhydrase-inhibitor': 'acetazolamide',
+  },
+  // Eye drops and ointments: little reaches the blood, so most are safe.
+  eye: {
+    fluoroquinolone: 'safe',
+    aminoglycoside: 'safe',
+    antibiotic: 'safe',
+    steroid: 'safe',
+    'antibiotic-steroid': 'safe',
+    nsaid: 'nsaid-eye',
+    'beta-blocker': 'beta-blocker-eye',
+    prostaglandin: 'prostaglandin',
+    'alpha-agonist': 'brimonidine',
+    'carbonic-anhydrase-inhibitor': 'no-data',
+    lubricant: 'safe',
+    'anti-allergy': 'safe',
+    cycloplegic: 'no-data',
+    antiviral: 'safe',
+  },
+};
+
+export function pregnancyRuleFor(route: MedicineRoute, therapeuticClass: string): PregnancyRuleId {
+  const rule = PREGNANCY_BY_CLASS[route][therapeuticClass];
+  if (!rule) throw new Error(`No pregnancy rule for ${route} ${therapeuticClass}`);
+  return rule;
+}
+
 function build(specialty: Specialty, rows: Row[]): Medicine[] {
   return rows.map(
     ([
@@ -50,15 +111,17 @@ function build(specialty: Specialty, rows: Row[]): Medicine[] {
     ]) => {
       const defaults: MedicineDefaults = { dose, frequency, timing, duration };
       if (taper) defaults.taper = taper;
+      const route: MedicineRoute = /eye/i.test(form) ? 'eye' : 'oral';
       return {
         id,
         specialty,
         generic,
         strength,
         form,
-        route: /eye/i.test(form) ? 'eye' : 'oral',
+        route,
         therapeuticClass,
         allergyClasses,
+        pregnancyRule: pregnancyRuleFor(route, therapeuticClass),
         defaults,
       };
     },

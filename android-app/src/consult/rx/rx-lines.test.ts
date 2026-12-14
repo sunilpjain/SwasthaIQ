@@ -23,6 +23,7 @@ const med = (o: Partial<Medicine>): Medicine => ({
   route: 'oral',
   therapeuticClass: 'ppi',
   allergyClasses: [],
+  pregnancyRule: 'safe',
   defaults: { dose: '1', frequency: '1-0-0-0', timing: '30 min before breakfast', duration: '4 weeks' },
   ...o,
 });
