@@ -51,7 +51,7 @@ export class SummaryService {
     const [patient, doctor, pregnancy] = await Promise.all([
       this.db
         .selectFrom('patients')
-        .select(['full_name', 'age_years', 'sex', 'allergies'])
+        .select(['full_name', 'age_years', 'date_of_birth', 'sex', 'allergies'])
         .where('id', '=', visit.patientId)
         .executeTakeFirstOrThrow(),
       this.db
@@ -67,6 +67,7 @@ export class SummaryService {
       {
         fullName: patient.full_name,
         ageYears: patient.age_years,
+        dateOfBirth: patient.date_of_birth,
         sex: patient.sex,
         allergies: patient.allergies,
         pregnancy: pregnancyLine(pregnancy, visit.visitDate),

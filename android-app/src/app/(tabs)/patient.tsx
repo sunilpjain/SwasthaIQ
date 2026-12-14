@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  ageSex,
   followUpDate,
   painChangeLine,
   recoveryLine,
@@ -201,7 +202,7 @@ export default function PatientScreen() {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.name} accessibilityRole="header">
-              {p.fullName} · {p.ageYears} {p.sex}
+              {p.fullName} · {ageSex(p)}
             </Text>
             {subtitle ? <Text style={styles.headerSub}>{subtitle}</Text> : null}
           </View>

@@ -21,6 +21,7 @@ function entry(o: Partial<QueueEntry> & { name: string; phone?: string; mine?: b
       token: 'X',
       fullName: o.name,
       ageYears: 47,
+      dateOfBirth: null,
       sex: 'M',
       guardianName: null,
       phone: o.phone ?? '90000 10001',

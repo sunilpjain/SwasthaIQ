@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ADDED_PATIENT_LIMITS,
   ADDED_PATIENT_SEXES,
+  dobFromTyped,
   newPatientProblems,
   normalisePhone,
   SEX_LABEL,
@@ -23,7 +24,7 @@ import {
 } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api } from '../auth/SessionProvider';
-import { addedSubtitle, timeChoices, todayLine } from '../patients/add-patient-view';
+import { addedSubtitle, timeChoices, todayLine, typedDate } from '../patients/add-patient-view';
 import { queueStore } from '../queue/queue-instance';
 import { istTime } from '../queue/queue-view';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
@@ -178,9 +179,12 @@ function NewPatientForm(p: { onAdded: () => void; onBooked: () => Promise<void>;
   const [fullName, setFullName] = useState('');
   const [sex, setSex] = useState<Sex | null>(null);
   const [age, setAge] = useState('');
+  // DIG-116: a child's date of birth gives the age in months; adults can just give years.
+  const [byDob, setByDob] = useState(false);
+  const [dob, setDob] = useState('');
   const [phone, setPhone] = useState('');
   const [tried, setTried] = useState(false);
-  const problems = newPatientProblems({ fullName, sex, age, phone });
+  const problems = newPatientProblems({ fullName, sex, age, dob: byDob ? dob : null, phone });
   const show = (k: keyof typeof problems) => (tried ? problems[k] : undefined);
 
   return (
@@ -205,18 +209,37 @@ function NewPatientForm(p: { onAdded: () => void; onBooked: () => Promise<void>;
           ))}
         </View>
       </Field>
+      <View style={styles.chips}>
+        <Chip label="Age in years" selected={!byDob} onPress={() => setByDob(false)} />
+        <Chip label="Date of birth" selected={byDob} onPress={() => setByDob(true)} />
+      </View>
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
-        <View style={{ flex: 1 }}>
-          <Field label="Age (years)" error={show('age')}>
-            <TextInput
-              style={styles.input}
-              value={age}
-              onChangeText={(v) => setAge(v.replace(/\D/g, ''))}
-              keyboardType="number-pad"
-              maxLength={3}
-              accessibilityLabel="Age in years"
-            />
-          </Field>
+        <View style={{ flex: byDob ? 1.4 : 1 }}>
+          {byDob ? (
+            <Field label="Date of birth" error={show('dob')}>
+              <TextInput
+                style={styles.input}
+                value={dob}
+                onChangeText={(v) => setDob(typedDate(v))}
+                keyboardType="number-pad"
+                maxLength={10}
+                placeholder="DD/MM/YYYY"
+                placeholderTextColor={colors.onSurfaceVariant}
+                accessibilityLabel="Date of birth, day month year"
+              />
+            </Field>
+          ) : (
+            <Field label="Age (years)" error={show('age')}>
+              <TextInput
+                style={styles.input}
+                value={age}
+                onChangeText={(v) => setAge(v.replace(/\D/g, ''))}
+                keyboardType="number-pad"
+                maxLength={3}
+                accessibilityLabel="Age in years"
+              />
+            </Field>
+          )}
         </View>
         <View style={{ flex: 2 }}>
           <Field label="Phone (optional)" error={show('phone')}>
@@ -243,7 +266,7 @@ function NewPatientForm(p: { onAdded: () => void; onBooked: () => Promise<void>;
           const added = await api.addPatient({
             fullName: fullName.trim(),
             sex,
-            ageYears: Number(age),
+            ...(byDob ? { dateOfBirth: dobFromTyped(dob) } : { ageYears: Number(age) }),
             phone: phone.trim() ? normalisePhone(phone) : null,
           });
           p.onAdded();

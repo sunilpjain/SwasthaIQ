@@ -1,5 +1,5 @@
 import type { AddedPatient } from '@swasthyaiq/shared';
-import { IST_OFFSET_MS } from '@swasthyaiq/shared';
+import { ageSex, IST_OFFSET_MS } from '@swasthyaiq/shared';
 import { istTime, STATUS_LABEL } from '../queue/queue-view';
 
 const SLOT_MS = 15 * 60 * 1000;
@@ -22,13 +22,17 @@ export function timeChoices(now: Date, count = 6): string[] {
 /** "N3 · 47 M · ···1223" under the name in search results (last 4 phone digits only). */
 export function addedSubtitle(a: AddedPatient): string {
   const p = a.patient;
-  return [p.token, `${p.ageYears} ${p.sex}`, p.phone ? `···${p.phone.slice(-4)}` : null]
-    .filter(Boolean)
-    .join(' · ');
+  return [p.token, ageSex(p), p.phone ? `···${p.phone.slice(-4)}` : null].filter(Boolean).join(' · ');
 }
 
 /** "In today’s queue · Not arrived · 10:15 am", or null when not booked today. */
 export function todayLine(a: AddedPatient): string | null {
   if (!a.today) return null;
   return `In today’s queue · ${STATUS_LABEL[a.today.status]} · ${istTime(a.today.appointmentAt)}`;
+}
+
+/** DIG-116: digits typed for a date of birth, shown as DD/MM/YYYY ("0103" → "01/03"). */
+export function typedDate(text: string): string {
+  const d = text.replace(/\D/g, '').slice(0, 8);
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join('/');
 }
