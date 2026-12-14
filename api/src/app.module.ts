@@ -56,6 +56,7 @@ import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
 import { AddedPatientsService } from './patients/added-patients.service';
 import { RecoveryService } from './patients/recovery.service';
+import { PregnancyService } from './patients/pregnancy.service';
 import { DiagnosesController } from './visits/diagnoses.controller';
 import { ProposalsController } from './visits/proposals.controller';
 import { ProposalsService } from './visits/proposals.service';
@@ -149,6 +150,7 @@ export class AppModule {
         PatientsService,
         AddedPatientsService,
         RecoveryService,
+        PregnancyService,
         VisitsService,
         MedicinesService,
         SummaryService,

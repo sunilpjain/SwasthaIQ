@@ -27,9 +27,16 @@ import { painScore } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
-import { currentDiagnosis, currentDiagnosisCode, currentVersion, editedAt } from '../visits/visits.service';
+import {
+  currentDiagnosis,
+  currentDiagnosisCode,
+  currentVersion,
+  editedAt,
+  istToday,
+} from '../visits/visits.service';
 import { assertUuid, isReviewer, isUuid, PATIENT_COLS, toPatient } from './patient-row';
 import { RecoveryService } from './recovery.service';
+import { PregnancyService } from './pregnancy.service';
 
 type RxRow = {
   id: string;
@@ -96,6 +103,7 @@ export class PatientsService {
   constructor(
     @Inject(DB) private readonly db: Db,
     private readonly recovery: RecoveryService,
+    private readonly pregnancies: PregnancyService,
   ) {}
 
   async searchPatients(user: AuthUser, q: string): Promise<Patient[]> {
@@ -137,7 +145,7 @@ export class PatientsService {
       .executeTakeFirst();
     if (!p) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
 
-    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows, recovery] =
+    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows, recovery, pregnancy] =
       await Promise.all([
         this.visitSummaries(patientId),
         this.conditions(patientId),
@@ -146,6 +154,7 @@ export class PatientsService {
         this.pendingTests(patientId),
         this.painRows(patientId),
         this.recovery.progress(patientId),
+        this.pregnancies.on(patientId, istToday(new Date())),
       ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
@@ -165,6 +174,7 @@ export class PatientsService {
       pendingTests,
       pain: painSummary(painRows),
       recovery,
+      pregnancy,
     };
   }
 

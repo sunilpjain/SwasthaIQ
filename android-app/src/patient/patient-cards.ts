@@ -1,4 +1,12 @@
-import { painChangeLine, recoveryLine, type PatientDetail } from '@swasthyaiq/shared';
+import {
+  gpla,
+  painChangeLine,
+  pregnancyBanner,
+  recoveryLine,
+  riskText,
+  shortDate,
+  type PatientDetail,
+} from '@swasthyaiq/shared';
 import type { CardInfo } from '../ui/accordion';
 import { labText } from './summary-view';
 
@@ -8,7 +16,9 @@ export function patientCards(
   medicineCount: number,
   lastVisit: string | null,
   /** Cards only some specialties see: pain (DIG-123), recovery (DIG-124). */
-  show: { pain?: boolean; recovery?: boolean } = {},
+  show: { pain?: boolean; recovery?: boolean; pregnancy?: boolean } = {},
+  /** ISO date today (IST), for the weeks of pregnancy. */
+  today = '',
 ): CardInfo[] {
   const open = d.conditions.filter((c) => c.status !== 'resolved');
   const flagged = d.latestLabs.filter((l) => l.flag);
@@ -26,6 +36,7 @@ export function patientCards(
       attention: false,
     },
     { id: 'last-visit', summary: lastVisit, attention: false },
+    ...(show.pregnancy ? [{ id: 'pregnancy', summary: pregnancySummary(d, today), attention: false }] : []),
     ...(show.recovery
       ? [
           {
@@ -61,4 +72,16 @@ export function patientCards(
       attention: flagged.length > 0,
     },
   ];
+}
+
+/** DIG-125: "Pregnant · 24 w 3 d · EDD 12 Mar 2027 · G2 P1 L1 A0 · Anaemia" (gynaecology card). */
+export function pregnancySummary(d: PatientDetail, today: string): string | null {
+  if (!d.pregnancy) return null;
+  const p = d.pregnancy.pregnancy;
+  if (d.pregnancy.state === 'breastfeeding') {
+    return `Breastfeeding · delivered ${shortDate(p.endedOn!, true)} · until ${shortDate(p.breastfeedingUntil!, true)}`;
+  }
+  return [pregnancyBanner(d.pregnancy, today), `EDD ${shortDate(p.edd, true)}`, gpla(p), riskText(p)]
+    .filter(Boolean)
+    .join(' · ');
 }

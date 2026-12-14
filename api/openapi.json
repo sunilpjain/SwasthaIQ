@@ -279,6 +279,82 @@
         ]
       }
     },
+    "/patients/{id}/pregnancies": {
+      "post": {
+        "operationId": "PatientsController_recordPregnancy",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{id}/pregnancies/{pregnancyId}": {
+      "put": {
+        "operationId": "PatientsController_updatePregnancy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{id}/pregnancies/{pregnancyId}/end": {
+      "post": {
+        "operationId": "PatientsController_endPregnancy",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/patients/{id}/pregnancies/{pregnancyId}/stop-breastfeeding": {
+      "post": {
+        "operationId": "PatientsController_stopBreastfeeding",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "patients"
+        ]
+      }
+    },
     "/patients/{id}/allergies": {
       "post": {
         "operationId": "PatientsController_addAllergy",

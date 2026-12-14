@@ -74,6 +74,7 @@ import {
 } from './pick-lists';
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
 import PainCard from './PainSection';
+import PregnancyBadge from '../patient/PregnancyBadge';
 import RecoveryCard from './RecoverySection';
 import { SideTagChips } from './SideControls';
 import { addEyeTag, addLineTag, eyeLineEnd, SIDE_TAGS, tagLineEnd, type EyeSide } from '@swasthyaiq/shared';
@@ -580,6 +581,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
           {p.allergies.length ? `Allergy: ${p.allergies.join(', ')}` : 'No known allergies'}
           {entry ? ` · Appt ${istTime(entry.appointmentAt)}` : ''}
         </Text>
+        <PregnancyBadge status={load.patient.pregnancy} indent={MIN_TAP + spacing.sm} />
       </View>
 
       {mode === 'review' ? (

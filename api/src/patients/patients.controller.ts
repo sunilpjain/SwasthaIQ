@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   AddedPatient,
@@ -6,6 +6,7 @@ import type {
   Patient,
   PatientCondition,
   PatientDetail,
+  Pregnancy,
   RecoveryPlan,
   RecoveryProgress,
   Trend,
@@ -18,6 +19,7 @@ import { AddedPatientsService } from './added-patients.service';
 import { parseAllergyInput, parseConditionInput, parseConditionUpdate } from './condition-input';
 import { PatientsService } from './patients.service';
 import { parseRecoveryPlanInput, RecoveryService } from './recovery.service';
+import { parsePregnancyEnd, parsePregnancyInput, PregnancyService } from './pregnancy.service';
 import { istToday } from '../visits/visits.service';
 
 /** Patient search, summary, history and conditions (DIG-40). Doctor role only. */
@@ -30,6 +32,7 @@ export class PatientsController {
     private readonly patients: PatientsService,
     private readonly added: AddedPatientsService,
     private readonly recovery: RecoveryService,
+    private readonly pregnancies: PregnancyService,
   ) {}
 
   @Get()
@@ -111,6 +114,49 @@ export class PatientsController {
     @Param('planId', new ParseUUIDPipe()) planId: string,
   ): Promise<RecoveryPlan> {
     return this.recovery.close(id, planId);
+  }
+
+  /** DIG-125: record a pregnancy (female patients; one ongoing at a time). */
+  @Post(':id/pregnancies')
+  @Audit('pregnancy.record')
+  recordPregnancy(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<Pregnancy> {
+    return this.pregnancies.record(user, id, parsePregnancyInput(body, istToday(new Date())));
+  }
+
+  /** DIG-125: correct the ongoing pregnancy (dates, counts, risk flags). */
+  @Put(':id/pregnancies/:pregnancyId')
+  @Audit('pregnancy.update')
+  updatePregnancy(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('pregnancyId', new ParseUUIDPipe()) pregnancyId: string,
+    @Body() body: unknown,
+  ): Promise<Pregnancy> {
+    return this.pregnancies.update(id, pregnancyId, parsePregnancyInput(body, istToday(new Date())));
+  }
+
+  /** DIG-125: end it with an outcome; a delivery marks the patient breastfeeding for 6 months. */
+  @Post(':id/pregnancies/:pregnancyId/end')
+  @Audit('pregnancy.end')
+  endPregnancy(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('pregnancyId', new ParseUUIDPipe()) pregnancyId: string,
+    @Body() body: unknown,
+  ): Promise<Pregnancy> {
+    return this.pregnancies.end(id, pregnancyId, parsePregnancyEnd(body, istToday(new Date())));
+  }
+
+  /** DIG-125: the doctor ends breastfeeding sooner than 6 months. */
+  @Post(':id/pregnancies/:pregnancyId/stop-breastfeeding')
+  @Audit('pregnancy.stop_breastfeeding')
+  stopBreastfeeding(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('pregnancyId', new ParseUUIDPipe()) pregnancyId: string,
+  ): Promise<Pregnancy> {
+    return this.pregnancies.stopBreastfeeding(id, pregnancyId);
   }
 
   /** DIG-99: add an allergy picked or typed in the consult to the patient's list. */

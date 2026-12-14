@@ -6,6 +6,7 @@
 
 import type { BodySide, EyeSide } from './note/body-side';
 import type { RecoveryProgress } from './note/recovery';
+import type { Pregnancy, PregnancyState } from './note/pregnancy';
 
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
@@ -568,6 +569,11 @@ export interface PatientDetail {
   lastRx: PrescriptionSummary | null;
   /** Each doctor's latest signed prescription: what the patient should be taking now. */
   currentMedicines: PrescriptionSummary[];
+  /**
+   * DIG-125: pregnant or breastfeeding today, for every doctor's banner; the gynaecology card
+   * uses the same record. Null when neither.
+   */
+  pregnancy: { state: PregnancyState; pregnancy: Pregnancy } | null;
   /** DIG-124: the open recovery plan (orthopaedics), with progress from signed visits. */
   recovery: RecoveryProgress | null;
   /** Latest confirmed value of each lab test, by test code. */
@@ -700,6 +706,7 @@ export * from './note/gastro-fields';
 export * from './note/pain-fields';
 export * from './note/body-side';
 export * from './note/recovery';
+export * from './note/pregnancy';
 export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';
