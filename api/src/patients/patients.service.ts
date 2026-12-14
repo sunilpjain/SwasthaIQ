@@ -23,7 +23,15 @@ import type {
   TrendOption,
   VisitSummary,
 } from '@swasthyaiq/shared';
-import { growthNumber, painScore, type GrowthVisit } from '@swasthyaiq/shared';
+import {
+  DEVELOPMENT_SECTION,
+  devMilestone,
+  growthNumber,
+  painScore,
+  parseDevMark,
+  type DevelopmentEntry,
+  type GrowthVisit,
+} from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
@@ -159,6 +167,7 @@ export class PatientsService {
       pregnancy,
       growth,
       immunisations,
+      development,
     ] = await Promise.all([
       this.visitSummaries(patientId),
       this.conditions(patientId),
@@ -170,6 +179,7 @@ export class PatientsService {
       this.pregnancies.on(patientId, istToday(new Date())),
       child ? this.growth(patientId) : Promise.resolve([]),
       child ? this.immunisations.list(patientId) : Promise.resolve([]),
+      child ? this.development(patientId) : Promise.resolve([]),
     ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
@@ -192,6 +202,7 @@ export class PatientsService {
       pregnancy,
       growth,
       immunisations,
+      development,
     };
   }
 
@@ -339,6 +350,24 @@ export class PatientsService {
       byVisit.set(r.visit_id, v);
     }
     return [...byVisit.values()];
+  }
+
+  /** DIG-121: milestone marks from signed visits (section "development"), oldest first. */
+  async development(patientId: string): Promise<DevelopmentEntry[]> {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.visit_date', 'consult_fields.key', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', DEVELOPMENT_SECTION)
+      .where('consult_fields.value', '!=', '')
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    return rows
+      .filter((r) => devMilestone(r.key) && parseDevMark(r.value))
+      .map((r) => ({ milestoneId: r.key, value: r.value.trim().toLowerCase(), visitDate: r.visit_date }));
   }
 
   /** DIG-123: pain scores from signed visits (any doctor), oldest first; text that isn't 0–10 is left out. */

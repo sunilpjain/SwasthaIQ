@@ -7,6 +7,7 @@ import { GASTRO_FIELD } from './gastro-fields';
 import { painLine } from './pain-fields';
 import { sideLabel } from './body-side';
 import { milestoneFor, RECOVERY_FIELD, tidyRom } from './recovery';
+import { DEVELOPMENT_SECTION, developmentNoteLines } from '../development/milestones';
 import { glassesTable, glassesWarnings } from './glasses';
 import { linesMissingEye } from './rx-checks';
 import { lineSig, lineTitle } from './rx-lines';
@@ -80,6 +81,15 @@ function recoveryLines(f: Record<string, NoteField>): ReviewLine[] {
     status.length ? { text: status.join(' · ') } : null,
     reached.length ? { text: `Reached: ${reached.join(', ')}` } : null,
   );
+}
+
+/** DIG-121: "Achieved: Walks alone (14 m)" and "Not yet: Runs". */
+function developmentLines(f: Record<string, NoteField>): ReviewLine[] {
+  const prefix = `${DEVELOPMENT_SECTION}.`;
+  const values: Record<string, string> = {};
+  for (const [k, field] of Object.entries(f))
+    if (k.startsWith(prefix)) values[k.slice(prefix.length)] = field.value;
+  return developmentNoteLines(values).map((text) => ({ text }));
 }
 
 export function diagnosisLine(d: Diagnosis): string {
@@ -180,6 +190,7 @@ export function buildReview(input: ReviewInput): Review {
   add('Pain', pain ? [{ text: pain }] : []);
   // DIG-124: what was recorded against the recovery plan at this visit.
   add('Recovery', recoveryLines(f));
+  add('Development', developmentLines(f));
 
   add(
     'Diagnosis (ICD-10)',
