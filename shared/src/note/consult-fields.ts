@@ -57,6 +57,25 @@ export function appendPhrase(text: string, phrase: string): string {
   return `${t}${sep}${next}`;
 }
 
+/**
+ * Takes a chip's phrase back out (tapping a selected chip, e.g. one tapped by mistake). Only a
+ * phrase that stands on its own between commas, semicolons, full stops or lines is removed; one
+ * the doctor has written into a longer sentence is left alone.
+ */
+export function removePhrase(text: string, phrase: string): string {
+  const escaped = phrase.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const re = new RegExp(`(^|[,;.\\n])[ \\t]*${escaped}[ \\t]*(?=[,;.\\n]|$)`, 'i');
+  const m = re.exec(text);
+  if (!m) return text;
+  const atStart = m.index === 0 && m[1] === '';
+  let out = text.slice(0, m.index) + text.slice(m.index + m[0].length);
+  if (atStart) {
+    out = out.replace(/^[\s,;.]+/, '');
+    out = out.charAt(0).toUpperCase() + out.slice(1);
+  }
+  return out;
+}
+
 /** True when the phrase is already in the text (whole words, any case). */
 export function hasPhrase(text: string, phrase: string): boolean {
   const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

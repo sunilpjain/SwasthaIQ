@@ -2,6 +2,8 @@ import { appendPhrase } from '@swasthyaiq/shared';
 import {
   ALLERGY_CHIPS,
   appendDuration,
+  endsWithDuration,
+  toggleDuration,
   COMPLAINT_CHIPS,
   FAMILY_SOCIAL_CHIPS,
   NO_KNOWN_ALLERGIES,
@@ -33,5 +35,17 @@ describe('pick-lists (DIG-99)', () => {
       expect(new Set(list.map((x) => x.toLowerCase())).size).toBe(list.length);
     }
     expect(ALLERGY_CHIPS[0]).toBe(NO_KNOWN_ALLERGIES);
+  });
+});
+
+describe('chips: tap again to take back (DIG-86)', () => {
+  it('takes back a duration only when it was the last one added', () => {
+    let t = toggleDuration('Epigastric pain', 'for 2 weeks');
+    expect(t).toBe('Epigastric pain for 2 weeks');
+    expect(endsWithDuration(t, 'for 2 weeks')).toBe(true);
+    expect(toggleDuration(t, 'for 2 weeks')).toBe('Epigastric pain');
+    t = `${t}, vomiting`;
+    expect(endsWithDuration(t, 'for 2 weeks')).toBe(false);
+    expect(toggleDuration(t, 'for 2 weeks')).toBe('Epigastric pain for 2 weeks, vomiting for 2 weeks');
   });
 });

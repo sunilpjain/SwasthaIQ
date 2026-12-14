@@ -118,3 +118,21 @@ export function appendDuration(text: string, duration: string): string {
   const t = text.trimEnd();
   return t ? `${t} ${duration}` : duration;
 }
+
+/** True when the text ends with this duration, i.e. it was the last one added. */
+export function endsWithDuration(text: string, duration: string): boolean {
+  const t = text.trimEnd().toLowerCase();
+  const d = duration.toLowerCase();
+  return t === d || t.endsWith(` ${d}`);
+}
+
+/**
+ * Duration chips (DIG-86): a tap adds the duration after the last complaint; tapping the same chip
+ * again takes back that last one. The same duration can rightly appear for two complaints, so only
+ * the one at the end is ever taken back.
+ */
+export function toggleDuration(text: string, duration: string): string {
+  if (!endsWithDuration(text, duration)) return appendDuration(text, duration);
+  const t = text.trimEnd();
+  return t.slice(0, t.length - duration.length).trimEnd();
+}

@@ -13,6 +13,7 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import type { QueueEntry } from '@swasthyaiq/shared';
 import { api, useSession } from '../../auth/SessionProvider';
+import { SPECIALTY_OPD } from '../../consult/specialty';
 import ProfileMenu from '../../components/ProfileMenu';
 import { openConsult } from '../../queue/open-consult';
 import { queueStore as store } from '../../queue/queue-instance';
@@ -118,25 +119,32 @@ export default function QueueScreen() {
   return (
     <View style={styles.screen}>
       <View style={styles.header}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle} accessibilityRole="header">
-            Queue · Today
-          </Text>
-          <Text style={styles.headerSub}>
-            {istDayLabel(new Date())}
-            {me ? ` · ${me.displayName}` : ''}
-          </Text>
+        {/* DIG-86: title and buttons on the top row; the doctor's name gets a line of its own, so a
+            long name never squeezes the buttons. */}
+        <View style={styles.headerTop}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.headerTitle} accessibilityRole="header">
+              Queue · Today
+            </Text>
+            <Text style={styles.headerSub}>{istDayLabel(new Date())}</Text>
+          </View>
+          {/* DIG-106: add a sample patient, or book one added earlier, into today's queue. */}
+          <Pressable
+            style={styles.addButton}
+            onPress={() => router.push('/add-patient')}
+            accessibilityRole="button"
+            accessibilityLabel="Add a patient for today"
+          >
+            <Text style={styles.addText}>＋ Patient</Text>
+          </Pressable>
+          <ProfileMenu variant="kebab" items={[{ label: 'Reset queue…', onPress: confirmReset }]} />
         </View>
-        {/* DIG-106: add a sample patient, or book one added earlier, into today's queue. */}
-        <Pressable
-          style={styles.addButton}
-          onPress={() => router.push('/add-patient')}
-          accessibilityRole="button"
-          accessibilityLabel="Add a patient for today"
-        >
-          <Text style={styles.addText}>＋ Patient</Text>
-        </Pressable>
-        <ProfileMenu variant="kebab" items={[{ label: 'Reset queue…', onPress: confirmReset }]} />
+        {me ? (
+          <Text style={styles.headerDoctor}>
+            {me.displayName}
+            {me.specialty ? ` · ${SPECIALTY_OPD[me.specialty]}` : ''}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.controls}>
@@ -269,14 +277,14 @@ function Empty(p: { glyph: string; title: string; body: string; action?: string;
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.surface },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
     backgroundColor: colors.primary,
     paddingLeft: spacing.md,
     paddingVertical: 6,
   },
+  headerTop: { flexDirection: 'row', alignItems: 'flex-start' },
   headerTitle: { ...type.titleLarge, color: colors.onPrimary },
   headerSub: { ...type.label, color: colors.onPrimary },
+  headerDoctor: { ...type.label, color: colors.onPrimary, paddingRight: spacing.md, marginTop: 2 },
   addButton: {
     minHeight: MIN_TAP,
     paddingHorizontal: spacing.md,
