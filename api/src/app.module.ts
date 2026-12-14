@@ -5,6 +5,9 @@ import { AdminService } from './admin/admin.service';
 import { AdminViewsService } from './admin/admin-views.service';
 import { CostRatesService } from './usage/cost-rates.service';
 import { PickListsController } from './pick-lists/pick-lists.controller';
+import { CrashReportsController } from './crash/crash-reports.controller';
+import { CrashReportsService } from './crash/crash-reports.service';
+import { ServerErrorsInterceptor } from './crash/server-errors.interceptor';
 import { PickListsService } from './pick-lists/pick-lists.service';
 import { ConsultFeedbackController, FeedbackController } from './feedback/feedback.controller';
 import { ConsultFeedbackService } from './feedback/consult-feedback.service';
@@ -109,6 +112,7 @@ export class AppModule {
         FeedbackController,
         ConsultFeedbackController,
         PickListsController,
+        CrashReportsController,
       ],
       providers: [
         { provide: DB, useValue: deps.db },
@@ -154,11 +158,13 @@ export class AppModule {
         VoiceNoteService,
         ConsultFeedbackService,
         PickListsService,
+        CrashReportsService,
         { provide: 'FEEDBACK_FRAME_PACE_MS', useValue: deps.feedbackPaceMs ?? FEEDBACK_FRAME_PACE_MS },
         QueueResetScheduler,
         RealtimeGateway,
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_INTERCEPTOR, useClass: AuditInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: ServerErrorsInterceptor },
       ],
     };
   }

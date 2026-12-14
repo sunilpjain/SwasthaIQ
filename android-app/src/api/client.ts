@@ -1,6 +1,7 @@
 import type {
   AddedPatient,
   ConsultFeedbackArea,
+  CrashReportBatch,
   ConsultFeedbackOutcome,
   ConsultFeedbackResult,
   FeedbackResult,
@@ -200,6 +201,10 @@ export class ApiClient {
   /** DIG-42: the app's usage events (ids and numbers only). */
   sendUsageEvents(batch: AppEventBatch): Promise<{ recorded: number }> {
     return this.request('POST', '/usage-events', true, batch);
+  }
+  /** DIG-45: crash, error and freeze reports (scrubbed; no patient data). */
+  sendCrashReports(batch: CrashReportBatch): Promise<{ recorded: number }> {
+    return this.request('POST', '/crash-reports', true, batch);
   }
   /** DIG-49: what can be shown as a trend for this patient (labs, IOP). */
   trends(patientId: string): Promise<TrendOption[]> {

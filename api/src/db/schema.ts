@@ -305,6 +305,23 @@ export interface DoctorPickListsTable {
   updated_at: Timestamp;
 }
 
+export interface CrashReportsTable {
+  id: string;
+  source: 'app' | 'api';
+  kind: 'crash' | 'error' | 'freeze';
+  user_id: string | null;
+  session_id: string | null;
+  at: ColumnType<Date, Date | string, Date | string>;
+  screen: string;
+  app_version: string | null;
+  name: string;
+  message: string;
+  frames: string[];
+  freeze_ms: number | null;
+  status_code: number | null;
+  received_at: Generated<Date>;
+}
+
 export interface CostRatesTable {
   id: string;
   label: string;
@@ -461,6 +478,7 @@ export interface Database {
   app_feedback: AppFeedbackTable;
   consult_feedback: ConsultFeedbackTable;
   doctor_pick_lists: DoctorPickListsTable;
+  crash_reports: CrashReportsTable;
   lab_reports: LabReportsTable;
   field_proposals: FieldProposalsTable;
   dictations: DictationsTable;

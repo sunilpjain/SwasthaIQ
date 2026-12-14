@@ -769,6 +769,8 @@ export const APP_EVENT_TYPES = [
   'language.detected',
   'lab.corrected',
   'app.error',
+  /** DIG-45: one per app session (opened, or back after 30 minutes away), for the crash-free rate. */
+  'app.session',
 ] as const;
 export type AppEventType = (typeof APP_EVENT_TYPES)[number];
 
@@ -815,3 +817,4 @@ export * from './labs/lab-parse';
 export * from './dictation';
 export * from './added-patients';
 export * from './feedback';
+export * from './crash';
