@@ -37,6 +37,7 @@ import {
 import { assertUuid, isReviewer, isUuid, PATIENT_COLS, toPatient } from './patient-row';
 import { RecoveryService } from './recovery.service';
 import { PregnancyService } from './pregnancy.service';
+import { ImmunisationService } from './immunisation.service';
 
 type RxRow = {
   id: string;
@@ -104,6 +105,7 @@ export class PatientsService {
     @Inject(DB) private readonly db: Db,
     private readonly recovery: RecoveryService,
     private readonly pregnancies: PregnancyService,
+    private readonly immunisations: ImmunisationService,
   ) {}
 
   async searchPatients(user: AuthUser, q: string): Promise<Patient[]> {
@@ -145,6 +147,7 @@ export class PatientsService {
       .executeTakeFirst();
     if (!p) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
 
+    const child = toPatient(p).ageYears <= 18;
     const [
       allVisits,
       conditions,
@@ -155,6 +158,7 @@ export class PatientsService {
       recovery,
       pregnancy,
       growth,
+      immunisations,
     ] = await Promise.all([
       this.visitSummaries(patientId),
       this.conditions(patientId),
@@ -164,7 +168,8 @@ export class PatientsService {
       this.painRows(patientId),
       this.recovery.progress(patientId),
       this.pregnancies.on(patientId, istToday(new Date())),
-      toPatient(p).ageYears <= 18 ? this.growth(patientId) : Promise.resolve([]),
+      child ? this.growth(patientId) : Promise.resolve([]),
+      child ? this.immunisations.list(patientId) : Promise.resolve([]),
     ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
@@ -186,6 +191,7 @@ export class PatientsService {
       recovery,
       pregnancy,
       growth,
+      immunisations,
     };
   }
 

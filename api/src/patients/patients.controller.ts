@@ -1,8 +1,21 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type {
   AddedPatient,
   AllergyList,
+  ImmunisationRecord,
   Patient,
   PatientCondition,
   PatientDetail,
@@ -20,6 +33,11 @@ import { parseAllergyInput, parseConditionInput, parseConditionUpdate } from './
 import { PatientsService } from './patients.service';
 import { parseRecoveryPlanInput, RecoveryService } from './recovery.service';
 import { parsePregnancyEnd, parsePregnancyInput, PregnancyService } from './pregnancy.service';
+import {
+  ImmunisationService,
+  parseImmunisationCorrection,
+  parseImmunisationInput,
+} from './immunisation.service';
 import { istToday } from '../visits/visits.service';
 
 /** Patient search, summary, history and conditions (DIG-40). Doctor role only. */
@@ -33,6 +51,7 @@ export class PatientsController {
     private readonly added: AddedPatientsService,
     private readonly recovery: RecoveryService,
     private readonly pregnancies: PregnancyService,
+    private readonly immunisations: ImmunisationService,
   ) {}
 
   @Get()
@@ -157,6 +176,62 @@ export class PatientsController {
     @Param('pregnancyId', new ParseUUIDPipe()) pregnancyId: string,
   ): Promise<Pregnancy> {
     return this.pregnancies.stopBreastfeeding(id, pregnancyId);
+  }
+
+  /** DIG-120: every vaccine record, corrections included; the app works out given / due / overdue. */
+  @Get(':id/immunisations')
+  listImmunisations(@Param('id', new ParseUUIDPipe()) id: string): Promise<ImmunisationRecord[]> {
+    return this.immunisations.list(id);
+  }
+
+  /** DIG-120: record a dose given here (optionally in the open visit) or elsewhere. */
+  @Post(':id/immunisations')
+  @Audit('immunisation.record')
+  recordImmunisation(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<ImmunisationRecord> {
+    return this.immunisations.record(user, id, parseImmunisationInput(body, istToday(new Date())));
+  }
+
+  /** DIG-120: change a dose that is not locked (its visit not signed yet). */
+  @Put(':id/immunisations/:recordId')
+  @Audit('immunisation.update')
+  updateImmunisation(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('recordId', new ParseUUIDPipe()) recordId: string,
+    @Body() body: unknown,
+  ): Promise<ImmunisationRecord> {
+    return this.immunisations.update(id, recordId, parseImmunisationInput(body, istToday(new Date())));
+  }
+
+  /** DIG-120: delete a dose recorded by mistake, while it is not locked. */
+  @Delete(':id/immunisations/:recordId')
+  @HttpCode(204)
+  @Audit('immunisation.delete')
+  async deleteImmunisation(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('recordId', new ParseUUIDPipe()) recordId: string,
+  ): Promise<void> {
+    await this.immunisations.remove(id, recordId);
+  }
+
+  /** DIG-120: correct a dose recorded in a signed visit: a new dated record with the reason. */
+  @Post(':id/immunisations/:recordId/correct')
+  @Audit('immunisation.correct')
+  correctImmunisation(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('recordId', new ParseUUIDPipe()) recordId: string,
+    @Body() body: unknown,
+  ): Promise<ImmunisationRecord> {
+    return this.immunisations.correct(
+      user,
+      id,
+      recordId,
+      parseImmunisationCorrection(body, istToday(new Date())),
+    );
   }
 
   /** DIG-99: add an allergy picked or typed in the consult to the patient's list. */

@@ -6,12 +6,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  doseRows,
   pregnancyLine,
+  shortDate,
+  specialtyInfo,
+  vaccinesDueLines,
   type PrintCopyInput,
   type PrintSections,
   type SummaryDocument,
 } from '@swasthyaiq/shared';
 import { PregnancyService } from '../patients/pregnancy.service';
+import { ImmunisationService } from '../patients/immunisation.service';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
@@ -44,11 +49,12 @@ export class SummaryService {
     @Inject(FILES) private readonly files: FileStore,
     private readonly audit: AuditService,
     private readonly pregnancies: PregnancyService,
+    private readonly immunisations: ImmunisationService,
   ) {}
 
   async document(visitId: string): Promise<SummaryDocument> {
     const visit = await this.visits.detail(visitId);
-    const [patient, doctor, pregnancy] = await Promise.all([
+    const [patient, doctor, pregnancy, doses] = await Promise.all([
       this.db
         .selectFrom('patients')
         .select(['full_name', 'age_years', 'date_of_birth', 'sex', 'allergies'])
@@ -61,7 +67,20 @@ export class SummaryService {
         .executeTakeFirstOrThrow(),
       // DIG-125: as it was on the visit day, so a reprint later says the same.
       this.pregnancies.on(visit.patientId, visit.visitDate),
+      this.immunisations.list(visit.patientId),
     ]);
+    // DIG-120: paediatrics, with a date of birth: what was due or overdue on the visit day.
+    const vaccinesDue =
+      specialtyInfo(doctor.specialty).immunisation && patient.date_of_birth
+        ? vaccinesDueLines(
+            doseRows(
+              { sex: patient.sex, dateOfBirth: patient.date_of_birth },
+              doses.filter((d) => d.givenOn <= visit.visitDate),
+              visit.visitDate,
+            ),
+            (d) => shortDate(d, true),
+          )
+        : [];
     return buildSummaryDocument(
       visit,
       {
@@ -71,6 +90,7 @@ export class SummaryService {
         sex: patient.sex,
         allergies: patient.allergies,
         pregnancy: pregnancyLine(pregnancy, visit.visitDate),
+        vaccinesDue,
       },
       {
         displayName: doctor.display_name,

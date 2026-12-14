@@ -49,6 +49,8 @@ export interface SpecialtyInfo {
   pregnancyCard: boolean;
   /** DIG-119: length / height and head circumference in the consult, and the Growth card with centiles. */
   growth: boolean;
+  /** DIG-120: the IAP immunisation record, the Immunisation card and the "Vaccines due" print section. */
+  immunisation: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -66,6 +68,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: false,
     growth: false,
+    immunisation: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -81,6 +84,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: false,
     growth: false,
+    immunisation: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -96,6 +100,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: false,
     growth: false,
+    immunisation: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -111,6 +116,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: false,
     growth: true,
+    immunisation: true,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -126,6 +132,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: true,
     pregnancyCard: false,
     growth: false,
+    immunisation: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -141,6 +148,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: false,
     growth: false,
+    immunisation: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -156,6 +164,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     recovery: false,
     pregnancyCard: true,
     growth: false,
+    immunisation: false,
   },
 };
 
