@@ -1142,7 +1142,7 @@ export class AdminViewsService {
 
   private async errors(s: Scope): Promise<Pick<AdminViewData, 'tiles' | 'tables' | 'notes'>> {
     const ids = s.ids;
-    const [app, server] = await Promise.all([
+    const [app, server, sessions, crashes, apiErrors] = await Promise.all([
       sql<{ day: string; user_id: string; code: string | null; screen: string | null; n: string }>`
         SELECT ${this.day('at')} AS day, user_id, meta->>'code' AS code, meta->>'screen' AS screen, count(*) AS n
         FROM usage_events
@@ -1174,6 +1174,34 @@ export class AdminViewsService {
         WHERE status_code >= 500 AND user_id = ANY(${ids}::uuid[]) AND ${this.inRange(s, 'at')}
         GROUP BY 1, 2
         ORDER BY 3 DESC, 1, 2`.execute(this.db),
+      // DIG-45: sessions, and crash reports from the phones.
+      sql<{ n: string }>`
+        SELECT count(*) AS n FROM usage_events
+        WHERE event_type = 'app.session' AND user_id = ANY(${ids}::uuid[]) AND ${this.inRange(s, 'at')}`.execute(
+        this.db,
+      ),
+      sql<{
+        at: Date;
+        user_id: string | null;
+        kind: string;
+        session_id: string | null;
+        screen: string;
+        app_version: string | null;
+        name: string;
+        message: string;
+        frames: string[];
+        freeze_ms: number | null;
+      }>`
+        SELECT at, user_id, kind, session_id, screen, app_version, name, message, frames, freeze_ms
+        FROM crash_reports
+        WHERE source = 'app' AND user_id = ANY(${ids}::uuid[]) AND ${this.inRange(s, 'at')}
+        ORDER BY at DESC LIMIT ${AUDIT_LIMIT}`.execute(this.db),
+      sql<{ route: string; name: string; status: number | null; n: string; last: Date }>`
+        SELECT screen AS route, name, max(status_code) AS status, count(*) AS n, max(at) AS last
+        FROM crash_reports
+        WHERE source = 'api' AND ${this.inRange(s, 'at')}
+          AND (user_id = ANY(${ids}::uuid[]) OR (${s.doctor === null} AND user_id IS NULL))
+        GROUP BY 1, 2 ORDER BY 4 DESC, 1`.execute(this.db),
     ]);
     const appRows = app.rows.map((r) => ({
       day: r.day,
@@ -1184,12 +1212,76 @@ export class AdminViewsService {
     }));
     const serverRows = server.rows.map((r) => ({ area: r.area, code: r.code, count: n(r.n) }));
     const total = (rows: { count: number }[]) => rows.reduce((a, r) => a + r.count, 0);
+    const sessionCount = n(sessions.rows[0]?.n);
+    const crashed = new Set(
+      crashes.rows.filter((c) => c.kind === 'crash').map((c) => c.session_id ?? c.at.toString()),
+    );
+    const count = (kind: string) => crashes.rows.filter((c) => c.kind === kind).length;
     return {
       tiles: [
-        { label: 'App errors', value: total(appRows), kind: 'number', hint: 'Reported by the phones' },
+        {
+          label: 'Crash-free sessions',
+          value: sessionCount ? Math.max(0, Math.round((1 - crashed.size / sessionCount) * 1000) / 10) : null,
+          kind: 'percent',
+          hint: `${sessionCount} app session${sessionCount === 1 ? '' : 's'}`,
+        },
+        { label: 'Crashes', value: count('crash'), kind: 'number', hint: 'The app had to stop' },
+        { label: 'Freezes', value: count('freeze'), kind: 'number', hint: 'No response for 5 s or more' },
+        {
+          label: 'App errors',
+          value: total(appRows) + count('error'),
+          kind: 'number',
+          hint: 'Reported by the phones',
+        },
         { label: 'Server-side failures', value: total(serverRows), kind: 'number' },
       ],
       tables: [
+        {
+          id: 'crashes',
+          title: 'Crashes, unhandled errors and freezes, newest first',
+          note: 'From the phones (DIG-45). Messages are scrubbed: quoted text and long numbers are taken out, so no patient data. Native crashes are in Play Console, Android vitals.',
+          columns: [
+            col('at', 'When', 'datetime'),
+            col('doctor', 'Doctor', 'text'),
+            col('kind', 'What', 'text'),
+            col('screen', 'Screen', 'text'),
+            col('name', 'Error', 'text'),
+            col('message', 'Message', 'text'),
+            col('where', 'Where in the code', 'text'),
+            col('seconds', 'Freeze (s)', 'seconds'),
+            col('version', 'App version', 'text'),
+          ],
+          rows: crashes.rows.map((c) => ({
+            at: new Date(c.at).toISOString(),
+            doctor: this.name(s, c.user_id),
+            kind: c.kind === 'crash' ? 'Crash' : c.kind === 'freeze' ? 'Freeze' : 'Error',
+            screen: c.screen,
+            name: c.kind === 'freeze' ? null : c.name,
+            message: c.message || null,
+            where: c.frames.slice(0, 2).join(' ← ') || null,
+            seconds: c.freeze_ms === null ? null : round1(c.freeze_ms / 1000),
+            version: c.app_version,
+          })),
+        },
+        {
+          id: 'api-errors',
+          title: 'Server errors (unhandled)',
+          note: 'Errors the server did not expect, by route; the route pattern and the error name only.',
+          columns: [
+            col('route', 'Route', 'text'),
+            col('name', 'Error', 'text'),
+            col('status', 'Answer', 'number'),
+            col('count', 'Times'),
+            col('last', 'Last', 'datetime'),
+          ],
+          rows: apiErrors.rows.map((r) => ({
+            route: r.route,
+            name: r.name,
+            status: r.status,
+            count: n(r.n),
+            last: new Date(r.last).toISOString(),
+          })),
+        },
         {
           id: 'app-errors',
           title: 'App errors',

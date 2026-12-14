@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Tabs } from 'expo-router';
 import { startReportUploads } from '../../reports/reports';
 import { startUsage } from '../../usage/usage';
+import { startCrashUploads } from '../../crash/crash';
 import { Text, type ColorValue } from 'react-native';
 import ProfileMenu from '../../components/ProfileMenu';
 import { colors, MIN_TAP } from '../../theme/tokens';
@@ -17,6 +18,8 @@ export default function TabsLayout() {
   useEffect(() => startUsage(), []);
   // DIG-65: upload queued reports while signed in (they wait offline).
   useEffect(() => startReportUploads(), []);
+  // DIG-45: send crash reports waiting on the phone while signed in.
+  useEffect(() => startCrashUploads(), []);
   return (
     <Tabs
       screenOptions={{

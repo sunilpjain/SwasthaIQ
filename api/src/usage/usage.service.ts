@@ -47,7 +47,8 @@ export class UsageService {
       .values(
         events.map(({ type, at, ...meta }) => ({
           user_id: userId,
-          event_type: `app.${type}`,
+          // Types such as "app.error" already carry the prefix (DIG-45 fix: they were stored as "app.app.error").
+          event_type: type.startsWith('app.') ? type : `app.${type}`,
           units: '0',
           unit_type: null,
           cost_inr: null,

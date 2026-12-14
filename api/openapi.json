@@ -1138,6 +1138,25 @@
           "clinic"
         ]
       }
+    },
+    "/crash-reports": {
+      "post": {
+        "operationId": "CrashReportsController_add",
+        "parameters": [],
+        "responses": {
+          "202": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "usage"
+        ]
+      }
     }
   },
   "info": {
