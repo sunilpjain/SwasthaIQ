@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import type {
   AllergyList,
+  BodySide,
   LatestLab,
   Patient,
   PatientCondition,
@@ -28,6 +29,7 @@ import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
 import { currentDiagnosis, currentDiagnosisCode, currentVersion, editedAt } from '../visits/visits.service';
 import { assertUuid, isReviewer, isUuid, PATIENT_COLS, toPatient } from './patient-row';
+import { RecoveryService } from './recovery.service';
 
 type RxRow = {
   id: string;
@@ -38,6 +40,7 @@ type RxRow = {
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;
+  side: BodySide | null;
   dose: string;
   frequency: string;
   timing: string | null;
@@ -57,6 +60,7 @@ export function toRxLine(l: RxRow): RxLine {
     medicineGeneric: l.medicine_generic,
     form: l.form,
     eye: l.eye,
+    side: l.side,
     dose: l.dose,
     frequency: l.frequency,
     timing: l.timing,
@@ -89,7 +93,10 @@ export function painSummary(rows: { visit_date: string; value: string }[]): Pain
 
 @Injectable()
 export class PatientsService {
-  constructor(@Inject(DB) private readonly db: Db) {}
+  constructor(
+    @Inject(DB) private readonly db: Db,
+    private readonly recovery: RecoveryService,
+  ) {}
 
   async searchPatients(user: AuthUser, q: string): Promise<Patient[]> {
     const term = q.trim();
@@ -130,14 +137,16 @@ export class PatientsService {
       .executeTakeFirst();
     if (!p) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
 
-    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows] = await Promise.all([
-      this.visitSummaries(patientId),
-      this.conditions(patientId),
-      this.signedPrescriptions(patientId),
-      this.latestLabs(patientId),
-      this.pendingTests(patientId),
-      this.painRows(patientId),
-    ]);
+    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows, recovery] =
+      await Promise.all([
+        this.visitSummaries(patientId),
+        this.conditions(patientId),
+        this.signedPrescriptions(patientId),
+        this.latestLabs(patientId),
+        this.pendingTests(patientId),
+        this.painRows(patientId),
+        this.recovery.progress(patientId),
+      ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
     const currentMedicines: PrescriptionSummary[] = [];
@@ -155,6 +164,7 @@ export class PatientsService {
       latestLabs,
       pendingTests,
       pain: painSummary(painRows),
+      recovery,
     };
   }
 

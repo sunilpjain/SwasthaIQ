@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import type { Medicine, MedicineCatalogue, MedicineFavourite, RxLine, RxLineInput } from '@swasthyaiq/shared';
-import type { RxWarning } from '@swasthyaiq/shared';
+import type { BodySide, RxWarning, SideStyle } from '@swasthyaiq/shared';
 import { asOptions } from '@swasthyaiq/shared';
 import { api } from '../../auth/SessionProvider';
 import { colors, MIN_TAP, radius, spacing, type } from '../../theme/tokens';
 import PickChips from '../../pick-lists/PickChips';
 import Chip, { Chips } from '../Chip';
+import { SideToggle } from '../SideControls';
 import {
   addLines,
   dateRange,
@@ -56,6 +57,7 @@ export default function RxSection({
   readOnly,
   warnings = [],
   onCatalogue,
+  sides = null,
 }: {
   lines: RxLineInput[];
   onChange: (list: RxLineInput[]) => void;
@@ -68,6 +70,8 @@ export default function RxSection({
   warnings?: RxWarning[];
   /** Called once the catalogue has loaded, so the screen can re-run the checks. */
   onCatalogue?: () => void;
+  /** DIG-124: 'body' adds an optional Left / Right / Both to every line. */
+  sides?: SideStyle | null;
 }) {
   const [catalogue, setCatalogue] = useState<MedicineCatalogue | null>(catalogueCache);
   const [favourites, setFavourites] = useState<MedicineFavourite[]>(favouritesCache ?? []);
@@ -231,7 +235,9 @@ export default function RxSection({
                   </Text>
                 ))}
             </Pressable>
-            {open === l.id && !readOnly ? <LineEditor line={l} onChange={(p) => update(l.id, p)} /> : null}
+            {open === l.id && !readOnly ? (
+              <LineEditor line={l} sides={sides} onChange={(p) => update(l.id, p)} />
+            ) : null}
             {open === l.id && !readOnly ? (
               <Pressable
                 style={styles.remove}
@@ -254,9 +260,11 @@ export default function RxSection({
 
 function LineEditor({
   line: l,
+  sides,
   onChange,
 }: {
   line: RxLineInput;
+  sides: SideStyle | null;
   onChange: (p: Partial<RxLineInput>) => void;
 }) {
   const [lang, setLang] = useState<LocalLanguage | null>(
@@ -292,6 +300,17 @@ function LineEditor({
             ))}
           </Chips>
         </>
+      ) : null}
+      {sides === 'body' ? (
+        <View style={styles.field}>
+          <Text style={styles.label}>Side (optional)</Text>
+          <SideToggle
+            sideStyle="body"
+            value={l.side ?? null}
+            disabled={false}
+            onChange={(v) => onChange({ side: v as BodySide | null })}
+          />
+        </View>
       ) : null}
       {input('Dose', l.dose, (v) => onChange({ dose: v }))}
       <PickChips

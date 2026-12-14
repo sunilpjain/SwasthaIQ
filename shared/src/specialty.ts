@@ -1,4 +1,5 @@
 import type { Specialty } from './index';
+import type { SideStyle } from './note/body-side';
 import type { PhotoType } from './labs/reports';
 
 /**
@@ -37,6 +38,10 @@ export interface SpecialtyInfo {
   icd10Group: Icd10Group | null;
   /** DIG-123: the 0–10 pain score card in the consult and on the patient summary. */
   painScore: boolean;
+  /** DIG-124: which side a diagnosis, procedure or Rx line can record (OD / OS / OU or left / right / both). */
+  sides: SideStyle | null;
+  /** DIG-124: recovery plans with milestones after surgery or injury. */
+  recovery: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -50,6 +55,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: 'gastro',
     painScore: false,
+    sides: null,
+    recovery: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -61,6 +68,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['fundus', 'slit_lamp', 'sketch', 'other'],
     icd10Group: 'eye',
     painScore: false,
+    sides: 'eye',
+    recovery: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -72,6 +81,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
     painScore: true,
+    sides: null,
+    recovery: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -83,6 +94,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
     painScore: false,
+    sides: null,
+    recovery: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -94,6 +107,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
     painScore: true,
+    sides: 'body',
+    recovery: true,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -105,6 +120,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
     painScore: true,
+    sides: 'body',
+    recovery: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -116,6 +133,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
     painScore: false,
+    sides: null,
+    recovery: false,
   },
 };
 

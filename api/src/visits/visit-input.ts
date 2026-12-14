@@ -4,6 +4,7 @@ import {
   DIAGNOSIS_CERTAINTIES,
   DIAGNOSIS_KINDS,
   DIAGNOSIS_ROLES,
+  BODY_SIDES,
   EYE_SIDES,
   EYES,
   ICD10_CODE_RE,
@@ -160,6 +161,7 @@ export function parseDiagnoses(v: unknown, path: string): Diagnosis[] {
       role: oneOf(d, 'role', p, DIAGNOSIS_ROLES) ?? (i === 0 ? 'primary' : 'comorbidity'),
       certainty: oneOf(d, 'certainty', p, DIAGNOSIS_CERTAINTIES) ?? 'final',
       eye: oneOf(d, 'eye', p, EYE_SIDES) ?? null,
+      side: oneOf(d, 'side', p, BODY_SIDES) ?? null,
       diagnosedOn:
         d.diagnosedOn === undefined || d.diagnosedOn === null
           ? null
@@ -217,6 +219,7 @@ export function parseRxLines(v: unknown, path: string): RxLineInput[] {
       medicineGeneric: str(l, 'medicineGeneric', p, LIMITS.rxTextChars).trim(),
       form: str(l, 'form', p, LIMITS.rxTextChars).trim(),
       eye: oneOf(l, 'eye', p, EYES) ?? null,
+      side: oneOf(l, 'side', p, BODY_SIDES) ?? null,
       dose: str(l, 'dose', p, LIMITS.rxTextChars, true).trim(),
       frequency: str(l, 'frequency', p, LIMITS.rxTextChars, true).trim(),
       timing: optText(l, 'timing', p, LIMITS.rxTextChars),

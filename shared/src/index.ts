@@ -4,6 +4,9 @@
  * Keep this file free of runtime dependencies so it works in Node and React Native.
  */
 
+import type { BodySide, EyeSide } from './note/body-side';
+import type { RecoveryProgress } from './note/recovery';
+
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
 export const APP_DISPLAY_NAME = 'SwasthyaIQ · Arihant';
@@ -230,6 +233,8 @@ export interface RxLine {
   medicineGeneric: string;
   form: string;
   eye: Eye | null;
+  /** DIG-124: the limb or joint a gel, patch or injection is for. Optional; never blocks signing. */
+  side?: BodySide | null;
   dose: string;
   frequency: string;
   timing: string | null;
@@ -307,9 +312,7 @@ export type DiagnosisRole = (typeof DIAGNOSIS_ROLES)[number];
 export const DIAGNOSIS_CERTAINTIES = ['provisional', 'final'] as const;
 export type DiagnosisCertainty = (typeof DIAGNOSIS_CERTAINTIES)[number];
 
-/** Eyes are always OD / OS / OU in the doctor's view (DIG-52), never RE / LE / BE. */
-export const EYE_SIDES = ['OD', 'OS', 'OU'] as const;
-export type EyeSide = (typeof EYE_SIDES)[number];
+// EYE_SIDES and BODY_SIDES live in note/body-side.ts (DIG-124) and are exported below.
 
 /** A diagnosis as sent by the app. The tags are optional (DIG-53); see RecordedDiagnosis for defaults. */
 export interface Diagnosis {
@@ -323,6 +326,8 @@ export interface Diagnosis {
   certainty?: DiagnosisCertainty;
   /** Eye diagnoses only. */
   eye?: EyeSide | null;
+  /** DIG-124: limb or joint diagnoses (specialties whose `sides` is 'body'). */
+  side?: BodySide | null;
   /** ISO date; default: the visit date. */
   diagnosedOn?: string | null;
 }
@@ -563,6 +568,8 @@ export interface PatientDetail {
   lastRx: PrescriptionSummary | null;
   /** Each doctor's latest signed prescription: what the patient should be taking now. */
   currentMedicines: PrescriptionSummary[];
+  /** DIG-124: the open recovery plan (orthopaedics), with progress from signed visits. */
+  recovery: RecoveryProgress | null;
   /** Latest confirmed value of each lab test, by test code. */
   latestLabs: LatestLab[];
   pendingTests: PendingTest[];
@@ -691,6 +698,8 @@ export * from './note/consult-fields';
 export * from './note/eye-fields';
 export * from './note/gastro-fields';
 export * from './note/pain-fields';
+export * from './note/body-side';
+export * from './note/recovery';
 export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';

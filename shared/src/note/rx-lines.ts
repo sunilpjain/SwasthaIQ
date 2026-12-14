@@ -1,4 +1,5 @@
 import type { Eye, Language, Medicine, OrderSet, RxLine, RxLineInput } from '../index';
+import { sideLabel } from './body-side';
 import { eyeLabel } from './eye-fields';
 
 /**
@@ -156,6 +157,7 @@ export function lineSig(l: RxLineInput): string {
     l.dose,
     l.frequency,
     l.route === 'eye' ? (eye ?? 'eye?') : l.route,
+    sideLabel(l.side),
     l.timing,
     l.duration,
     qty ? `Qty ${qty}` : null,

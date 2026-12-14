@@ -6,6 +6,8 @@ import type {
   Patient,
   PatientCondition,
   PatientDetail,
+  RecoveryPlan,
+  RecoveryProgress,
   Trend,
   TrendOption,
 } from '@swasthyaiq/shared';
@@ -15,6 +17,8 @@ import { parseAppointment, parseNewPatient } from './added-patient-input';
 import { AddedPatientsService } from './added-patients.service';
 import { parseAllergyInput, parseConditionInput, parseConditionUpdate } from './condition-input';
 import { PatientsService } from './patients.service';
+import { parseRecoveryPlanInput, RecoveryService } from './recovery.service';
+import { istToday } from '../visits/visits.service';
 
 /** Patient search, summary, history and conditions (DIG-40). Doctor role only. */
 @ApiTags('patients')
@@ -25,6 +29,7 @@ export class PatientsController {
   constructor(
     private readonly patients: PatientsService,
     private readonly added: AddedPatientsService,
+    private readonly recovery: RecoveryService,
   ) {}
 
   @Get()
@@ -85,6 +90,27 @@ export class PatientsController {
     @Body() body: unknown,
   ): Promise<PatientCondition> {
     return this.patients.addCondition(user, id, parseConditionInput(body));
+  }
+
+  /** DIG-124: start a recovery plan from a template (one open plan per patient). */
+  @Post(':id/recovery-plans')
+  @Audit('recovery.start')
+  startRecovery(
+    @CurrentUser() user: AuthUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() body: unknown,
+  ): Promise<RecoveryProgress> {
+    return this.recovery.start(user, id, parseRecoveryPlanInput(body, istToday(new Date())));
+  }
+
+  /** DIG-124: close the open plan when recovery is done (it stays in the record). */
+  @Post(':id/recovery-plans/:planId/close')
+  @Audit('recovery.close')
+  closeRecovery(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('planId', new ParseUUIDPipe()) planId: string,
+  ): Promise<RecoveryPlan> {
+    return this.recovery.close(id, planId);
   }
 
   /** DIG-99: add an allergy picked or typed in the consult to the patient's list. */

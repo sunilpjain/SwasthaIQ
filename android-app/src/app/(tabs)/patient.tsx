@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { painChangeLine, specialtyInfo, type PatientDetail } from '@swasthyaiq/shared';
+import { painChangeLine, recoveryLine, specialtyInfo, type PatientDetail } from '@swasthyaiq/shared';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
@@ -118,8 +118,13 @@ export default function PatientScreen() {
   const last = lastVisitLines(d, myId);
   const now = new Date();
   // DIG-103: what each folded card shows.
-  const showPain = me ? specialtyInfo(me.specialty).painScore : false;
-  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null, showPain);
+  const info = me ? specialtyInfo(me.specialty) : null;
+  const showPain = !!info?.painScore;
+  const showRecovery = !!info?.recovery;
+  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null, {
+    pain: showPain,
+    recovery: showRecovery,
+  });
   const lastTag = d.lastVisit ? versionTag(d.lastVisit, now, istTime) : null;
   // DIG-97: the signing doctor can edit a signed visit; it is saved as a new version.
   const editVisit = (visitId: string) => {
@@ -248,6 +253,25 @@ export default function PatientScreen() {
               <Text style={cardStyles.empty}>No previous visits. This is the patient’s first visit.</Text>
             )}
           </Card>
+
+          {showRecovery ? (
+            <Card id="recovery" title="Recovery">
+              {d.recovery ? (
+                <>
+                  <Text style={cardStyles.lineText}>{recoveryLine(d.recovery)}</Text>
+                  {d.recovery.milestones
+                    .filter((m) => m.state === 'behind')
+                    .map((m) => (
+                      <Text key={m.id} style={[cardStyles.lineText, { color: colors.warning }]}>
+                        Behind: {m.label} (week {m.week})
+                      </Text>
+                    ))}
+                </>
+              ) : (
+                <Text style={cardStyles.empty}>No recovery plan. Start one in the consult.</Text>
+              )}
+            </Card>
+          ) : null}
 
           {showPain ? (
             <Card

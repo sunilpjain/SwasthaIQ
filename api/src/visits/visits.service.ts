@@ -481,7 +481,7 @@ export class VisitsService {
         .execute(),
       this.db
         .selectFrom('visit_diagnoses')
-        .select(['kind', 'icd10_code', 'label', 'role', 'certainty', 'eye', 'diagnosed_on'])
+        .select(['kind', 'icd10_code', 'label', 'role', 'certainty', 'eye', 'side', 'diagnosed_on'])
         .where('visit_id', '=', visitId)
         .orderBy('position')
         .execute(),
@@ -562,6 +562,7 @@ export class VisitsService {
       medicineGeneric: l.medicine_generic,
       form: l.form,
       eye: l.eye,
+      side: l.side,
       dose: l.dose,
       frequency: l.frequency,
       timing: l.timing,
@@ -581,6 +582,7 @@ export class VisitsService {
           role: d.role,
           certainty: d.certainty,
           eye: d.eye,
+          side: d.side,
           diagnosedOn: d.diagnosed_on ?? v.visit_date,
         }))
       : v.diagnosis
@@ -620,6 +622,7 @@ export class VisitsService {
           role: d.role ?? (i === 0 ? 'primary' : 'comorbidity'),
           certainty: d.certainty ?? 'final',
           eye: d.eye ?? null,
+          side: d.side ?? null,
           diagnosedOn: d.diagnosedOn ?? v.visit_date,
         }));
       }
@@ -703,6 +706,7 @@ export class VisitsService {
                 role: d.role ?? (i === 0 ? 'primary' : 'comorbidity'),
                 certainty: d.certainty ?? 'final',
                 eye: d.eye ?? null,
+                side: d.side ?? null,
                 diagnosed_on: d.diagnosedOn ?? v.visit_date,
               })),
             )
@@ -820,6 +824,7 @@ export class VisitsService {
           medicine_generic: l.medicineGeneric,
           form: l.form,
           eye: l.eye,
+          side: l.side ?? null,
           dose: l.dose,
           frequency: l.frequency,
           timing: l.timing,

@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
 import {
-  EYE_SIDES,
+  SPECIALTY,
+  type BodySide,
   type Diagnosis,
   type DiagnosisFavourite,
   type EyeSide,
   type Specialty,
 } from '@swasthyaiq/shared';
+import { SideToggle, Toggle } from './SideControls';
 import { api } from '../auth/SessionProvider';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
 import { shortDate } from '../patient/summary-view';
@@ -44,6 +46,7 @@ export default function DiagnosisSection({
   /** DIG-100: offered, never added until tapped. */
   suggestions?: Suggestion[];
 }) {
+  const sides = SPECIALTY[specialty].sides;
   const [picking, setPicking] = useState(false);
 
   function update(i: number, patch: Partial<Diagnosis>) {
@@ -71,7 +74,7 @@ export default function DiagnosisSection({
       icd10Code: sg.code,
       label: sg.label,
       certainty: 'provisional',
-      eye: specialty === 'eye' ? (sg.eye ?? eyeFromTitle(sg.label)) : null,
+      eye: sides === 'eye' ? (sg.eye ?? eyeFromTitle(sg.label)) : null,
       diagnosedOn: today,
     });
   }
@@ -123,12 +126,14 @@ export default function DiagnosisSection({
               disabled={readOnly}
               onChange={(certainty) => update(i, { certainty })}
             />
-            {specialty === 'eye' ? (
-              <Toggle
-                options={EYE_SIDES.map((e) => [e, e] as [EyeSide, string])}
-                value={d.eye ?? null}
+            {sides ? (
+              <SideToggle
+                sideStyle={sides}
+                value={(sides === 'eye' ? d.eye : d.side) ?? null}
                 disabled={readOnly}
-                onChange={(eye) => update(i, { eye: d.eye === eye ? null : eye })}
+                onChange={(v) =>
+                  update(i, sides === 'eye' ? { eye: v as EyeSide | null } : { side: v as BodySide | null })
+                }
               />
             ) : null}
             <Text style={styles.date}>{shortDate(d.diagnosedOn ?? today)}</Text>
@@ -190,37 +195,6 @@ export default function DiagnosisSection({
           })
         }
       />
-    </View>
-  );
-}
-
-function Toggle<T extends string>({
-  options,
-  value,
-  onChange,
-  disabled,
-}: {
-  options: [T, string][];
-  value: T | null;
-  onChange: (v: T) => void;
-  disabled: boolean;
-}) {
-  return (
-    <View style={styles.toggle}>
-      {options.map(([v, label]) => (
-        <Pressable
-          key={v}
-          onPress={() => onChange(v)}
-          disabled={disabled}
-          style={[styles.toggleItem, value === v && styles.toggleOn]}
-          accessibilityRole="button"
-          accessibilityState={{ selected: value === v, disabled }}
-        >
-          <Text style={[styles.toggleText, value === v && { color: colors.onPrimaryContainer }]}>
-            {label}
-          </Text>
-        </Pressable>
-      ))}
     </View>
   );
 }
@@ -387,16 +361,6 @@ const styles = StyleSheet.create({
   },
   removeText: { fontSize: 18, color: colors.onSurfaceVariant },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' },
-  toggle: {
-    flexDirection: 'row',
-    borderWidth: 1,
-    borderColor: colors.outline,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-  },
-  toggleItem: { minHeight: MIN_TAP, paddingHorizontal: spacing.sm + 2, justifyContent: 'center' },
-  toggleOn: { backgroundColor: colors.primaryContainer },
-  toggleText: { ...type.label, color: colors.onSurface },
   date: { ...type.label, color: colors.onSurfaceVariant },
   addButton: {
     minHeight: MIN_TAP,

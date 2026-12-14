@@ -5,6 +5,8 @@ import type { NoteField } from './fields';
 import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fields';
 import { GASTRO_FIELD } from './gastro-fields';
 import { painLine } from './pain-fields';
+import { sideLabel } from './body-side';
+import { milestoneFor, RECOVERY_FIELD, tidyRom } from './recovery';
 import { glassesTable, glassesWarnings } from './glasses';
 import { linesMissingEye } from './rx-checks';
 import { lineSig, lineTitle } from './rx-lines';
@@ -64,9 +66,25 @@ function lines(...items: (ReviewLine | null)[]): ReviewLine[] {
   return items.filter((x): x is ReviewLine => x !== null);
 }
 
+/** "ROM 0–80° · Partial weight-bearing" and "Reached: Walking with walker, Stairs with support". */
+function recoveryLines(f: Record<string, NoteField>): ReviewLine[] {
+  const v = (k: string) => f[k]?.value.trim() ?? '';
+  const rom = v(RECOVERY_FIELD.rom);
+  const wb = v(RECOVERY_FIELD.weightBearing);
+  const reached = Object.keys(f)
+    .filter((k) => k.startsWith('recovery.ms_') && v(k))
+    .map((k) => milestoneFor(k.slice('recovery.'.length))?.label)
+    .filter((x): x is string => !!x);
+  const status = [rom ? `ROM ${tidyRom(rom)}°` : null, wb ? `${wb} weight-bearing` : null].filter(Boolean);
+  return lines(
+    status.length ? { text: status.join(' · ') } : null,
+    reached.length ? { text: `Reached: ${reached.join(', ')}` } : null,
+  );
+}
+
 export function diagnosisLine(d: Diagnosis): string {
   const code = d.kind === 'icd10' ? d.icd10Code : 'Misc';
-  const tags = [d.eye, ROLE[d.role ?? 'comorbidity'], CERTAINTY[d.certainty ?? 'final']]
+  const tags = [d.eye, sideLabel(d.side), ROLE[d.role ?? 'comorbidity'], CERTAINTY[d.certainty ?? 'final']]
     .filter(Boolean)
     .join(' · ');
   return `${code} ${d.label} — ${tags}`;
@@ -160,6 +178,8 @@ export function buildReview(input: ReviewInput): Review {
   // DIG-123: one line, whichever doctor recorded it.
   const pain = painLine(f);
   add('Pain', pain ? [{ text: pain }] : []);
+  // DIG-124: what was recorded against the recovery plan at this visit.
+  add('Recovery', recoveryLines(f));
 
   add(
     'Diagnosis (ICD-10)',
