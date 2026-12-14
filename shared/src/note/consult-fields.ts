@@ -19,6 +19,8 @@ export const FIELD = {
   spo2: 'vitals.spo2',
   rbs: 'vitals.rbs',
   generalExam: 'exam.general',
+  /** DIG-115: the one systemic examination box of the general layout (no gastro P/A card). */
+  systemicExam: 'exam.systemic',
   assessment: 'assessment.assessment',
   plan: 'plan.plan',
   advice: 'plan.advice',
@@ -82,6 +84,21 @@ export function hasPhrase(text: string, phrase: string): boolean {
   return new RegExp(`(^|[^a-z])${escaped}([^a-z]|$)`, 'i').test(text);
 }
 
+/** Common tests any OPD orders; the starting list for the specialties added in DIG-115. */
+function generalTests(): InvestigationOrder[] {
+  return [
+    { testName: 'CBC', testCode: 'HB' },
+    { testName: 'FBS', testCode: 'FBS' },
+    { testName: 'HbA1c', testCode: 'HBA1C' },
+    { testName: 'Serum creatinine', testCode: 'CREAT' },
+    { testName: 'LFT', testCode: 'ALT' },
+    { testName: 'TSH', testCode: 'TSH' },
+    { testName: 'Urine routine', testCode: 'U_PROTEIN' },
+    { testName: 'X-ray', testCode: null },
+    { testName: 'USG', testCode: null },
+  ];
+}
+
 /**
  * Common tests per specialty for the Plan → Investigations chips. A code means the result comes
  * back as a lab value with that code (so the patient summary can tell when it has arrived).
@@ -104,6 +121,12 @@ export const INVESTIGATION_CHIPS: Record<Specialty, InvestigationOrder[]> = {
     { testName: 'HbA1c', testCode: 'HBA1C' },
     { testName: 'FBS', testCode: 'FBS' },
   ],
+  // DIG-115: general placeholders until each doctor's own list (DIG-127).
+  general_medicine: generalTests(),
+  paediatrics: generalTests(),
+  orthopaedics: generalTests(),
+  pain: generalTests(),
+  gynaecology: generalTests(),
 };
 
 export function toggleInvestigation(

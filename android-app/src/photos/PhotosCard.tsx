@@ -4,8 +4,10 @@ import { useRouter } from 'expo-router';
 import {
   PHOTO_EYES,
   PHOTO_TYPE_LABEL,
+  SPECIALTY,
   type PhotoEye,
   type PhotoType,
+  type Specialty,
   type VisitPhoto,
 } from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
@@ -19,7 +21,7 @@ import { onReportUploaded, reportUploads } from '../reports/reports';
 import { Row } from '../reports/ReportsCard';
 import type { PickedFile } from '../reports/upload-queue';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
-import { photoLine, photoTitle, PHOTO_TYPE_ORDER } from './photo-label';
+import { photoLine, photoTitle } from './photo-label';
 
 /**
  * DIG-94: photos on a visit instead of drawing: fundus, slit-lamp, a photo of a paper sketch, or
@@ -56,7 +58,7 @@ export default function PhotosCard({
 }: {
   patientId: string;
   visitId: string;
-  specialty: 'eye' | 'gastro';
+  specialty: Specialty;
   /** The visit's own doctor, in the consult. */
   canAdd: boolean;
   /** Saves a new draft first, so the server knows the visit before the photo arrives. */
@@ -64,7 +66,9 @@ export default function PhotosCard({
   hideWhenEmpty?: boolean;
 }) {
   const router = useRouter();
-  const types = PHOTO_TYPE_ORDER[specialty];
+  // DIG-94: eye consults start on Fundus; the others mostly photograph a paper sketch.
+  const types = SPECIALTY[specialty].photoTypes;
+  const eyeSide = SPECIALTY[specialty].layout === 'eye';
   const [photoType, setPhotoType] = useState<PhotoType>(types[0] ?? 'other');
   const [eye, setEye] = useState<PhotoEye | null>(null);
   const [photos, setPhotos] = useState<VisitPhoto[] | null>(null);
@@ -115,7 +119,7 @@ export default function PhotosCard({
     }
     if (!files?.length) return;
     await ensureVisit?.().catch(() => false);
-    const photo = { photoType, eye: specialty === 'eye' ? eye : null };
+    const photo = { photoType, eye: eyeSide ? eye : null };
     try {
       // Each photo is its own upload, with the same type.
       for (const f of files) {
@@ -167,7 +171,7 @@ export default function PhotosCard({
               />
             ))}
           </Chips>
-          {specialty === 'eye' ? (
+          {eyeSide ? (
             <>
               <Text style={chipStyles.chipLabel}>Eye (optional)</Text>
               <Chips>

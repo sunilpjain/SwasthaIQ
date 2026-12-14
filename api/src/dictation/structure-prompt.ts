@@ -12,8 +12,11 @@ import {
   NO_ALARM_FEATURES,
   PLAN_TYPES,
   PURPOSES,
+  SPECIALTIES,
+  SPECIALTY,
   VISION_ROWS,
   eyeKey,
+  type ConsultLayout,
   type Specialty,
 } from '@swasthyaiq/shared';
 
@@ -112,15 +115,32 @@ const EYE: FieldSpec[] = [
   ...COMMON_PLAN,
 ];
 
+/** DIG-115: the general layout: general exam and one systemic examination box. */
+const GENERAL: FieldSpec[] = [
+  ...COMMON_HISTORY,
+  ...VITALS,
+  {
+    key: FIELD.generalExam,
+    hint: 'General examination: pallor, icterus, oedema, lymph nodes; "NAD" if said normal',
+  },
+  {
+    key: FIELD.systemicExam,
+    hint: 'Systemic and local examination findings (CVS, RS, P/A, CNS, the affected joint or part)',
+  },
+  ...COMMON_PLAN,
+];
+
+const SPECS: Record<ConsultLayout, FieldSpec[]> = { gastro: GASTRO, eye: EYE, general: GENERAL };
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
-  return specialty === 'eye' ? EYE : GASTRO;
+  return SPECS[SPECIALTY[specialty].layout];
 }
 
-/** The clinic's test names: the specialty's chips, then the lab test list. */
+/** The clinic's test names: the specialty's chips, then the other specialties', then the lab test list. */
 function clinicTests(specialty: Specialty): string {
   const names = [
     ...INVESTIGATION_CHIPS[specialty],
-    ...INVESTIGATION_CHIPS[specialty === 'eye' ? 'gastro' : 'eye'],
+    ...SPECIALTIES.filter((s) => s !== specialty).flatMap((s) => INVESTIGATION_CHIPS[s]),
   ].map((t) => t.testName);
   return [...new Set([...names, ...LAB_TESTS.map((t) => t.name)])].join(', ');
 }
@@ -154,7 +174,7 @@ export function structureSystem(specialty: Specialty, source: NoteSource = 'dict
     .map((f) => `- ${f.key}: ${f.hint}${f.options ? ` (one of: ${f.options.join(' | ')})` : ''}`)
     .join('\n');
   return [
-    `You write the consult note for an Indian ${specialty === 'eye' ? 'ophthalmology' : 'surgical gastroenterology'} clinic`,
+    `You write the consult note for an Indian ${SPECIALTY[specialty].promptName} clinic`,
     ...INTRO[source],
     '',
     'Rules:',

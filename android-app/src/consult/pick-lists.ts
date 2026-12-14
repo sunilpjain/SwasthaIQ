@@ -7,6 +7,37 @@ import type { Specialty } from '@swasthyaiq/shared';
  * not AI suggestions.
  */
 
+/** DIG-115: the starting complaints for the specialties added in Sprint 5, until DIG-127. */
+const GENERAL_COMPLAINTS = [
+  'Fever',
+  'Cough',
+  'Breathlessness',
+  'Chest pain',
+  'Headache',
+  'Giddiness',
+  'Body ache',
+  'Joint pain',
+  'Back pain',
+  'Weakness / fatigue',
+  'Abdominal pain',
+  'Vomiting',
+  'Loose motions',
+  'Burning urination',
+  'Swelling',
+  'Follow-up visit',
+];
+
+const GENERAL_PROCEDURES = [
+  'No previous surgery',
+  'Appendicectomy',
+  'Hernia repair',
+  'Caesarean section',
+  'Hysterectomy',
+  'Fracture fixation',
+  'Joint replacement',
+  'Cataract surgery',
+];
+
 export const COMPLAINT_CHIPS: Record<Specialty, string[]> = {
   gastro: [
     'Abdominal pain',
@@ -44,6 +75,12 @@ export const COMPLAINT_CHIPS: Record<Specialty, string[]> = {
     'Routine check-up',
     'Post-op review',
   ],
+  // DIG-115: general placeholders until each new doctor's own list (DIG-127).
+  general_medicine: GENERAL_COMPLAINTS,
+  paediatrics: GENERAL_COMPLAINTS,
+  orthopaedics: GENERAL_COMPLAINTS,
+  pain: GENERAL_COMPLAINTS,
+  gynaecology: GENERAL_COMPLAINTS,
 };
 
 /** Added after the last complaint: "Epigastric pain for 2 weeks". */
@@ -80,6 +117,11 @@ export const PROCEDURE_CHIPS: Record<Specialty, string[]> = {
     'Retinal laser (PRP)',
     'Intravitreal injection',
   ],
+  general_medicine: GENERAL_PROCEDURES,
+  paediatrics: GENERAL_PROCEDURES,
+  orthopaedics: GENERAL_PROCEDURES,
+  pain: GENERAL_PROCEDURES,
+  gynaecology: GENERAL_PROCEDURES,
 };
 
 export const FAMILY_SOCIAL_CHIPS = [

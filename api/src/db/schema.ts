@@ -1,5 +1,6 @@
 /** Kysely table types. Keep in step with migrations/*.sql. */
 import type { ColumnType, Generated } from 'kysely';
+import type { Specialty } from '@swasthyaiq/shared';
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 type DateCol = ColumnType<string, string, string>;
@@ -11,7 +12,7 @@ export interface UsersTable {
   cognito_sub: string | null;
   display_name: string;
   role: 'doctor' | 'admin';
-  specialty: 'gastro' | 'eye' | null;
+  specialty: Specialty | null;
   qualifications: string | null;
   registration_no: string | null;
   is_reviewer: Generated<boolean>;

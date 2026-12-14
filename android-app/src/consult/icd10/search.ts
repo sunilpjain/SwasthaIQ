@@ -1,4 +1,4 @@
-import type { DiagnosisFavourite, EyeSide, Specialty } from '@swasthyaiq/shared';
+import { SPECIALTY, type DiagnosisFavourite, type EyeSide, type Specialty } from '@swasthyaiq/shared';
 import data from './icd10-codes.json';
 
 /**
@@ -73,7 +73,8 @@ const GROUP_TITLE: Record<CodeGroup, string> = { g: 'Gastro', e: 'Eye', o: 'Othe
 
 /**
  * Picker results in sections: Favourites, Recent, the doctor's specialty, then the rest
- * (the other specialty and common co-morbidities). Each code appears once.
+ * (the other specialty and common co-morbidities). Each code appears once. A specialty with no
+ * group in the bundled list yet (DIG-115) gets one "ICD-10" section.
  */
 export function searchCodes(
   query: string,
@@ -107,7 +108,12 @@ export function searchCodes(
   add('Recent', matching(opts.recent.map((r) => findCode(r)).filter((c): c is Icd10Code => !!c)));
   if (!q) return sections;
 
-  const mine: CodeGroup = opts.specialty === 'eye' ? 'e' : 'g';
+  const group = SPECIALTY[opts.specialty].icd10Group;
+  if (!group) {
+    add('ICD-10', matching(CODES).slice(0, limit));
+    return sections;
+  }
+  const mine: CodeGroup = group === 'eye' ? 'e' : 'g';
   add(GROUP_TITLE[mine], matching(CODES.filter((c) => c.group === mine)).slice(0, limit));
   add(GROUP_TITLE.o, matching(CODES.filter((c) => c.group !== mine)).slice(0, limit));
   return sections;

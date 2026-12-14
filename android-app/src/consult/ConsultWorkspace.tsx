@@ -13,7 +13,14 @@ import {
 } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import type { InvestigationOrder, PatientDetail, Specialty, VisitDetail } from '@swasthyaiq/shared';
+import {
+  specialtyOrDefault,
+  SPECIALTY,
+  type InvestigationOrder,
+  type PatientDetail,
+  type Specialty,
+  type VisitDetail,
+} from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import Placeholder from '../components/Placeholder';
@@ -302,18 +309,17 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   });
   const field = (key: string) => state.fields[key];
   // DIG-103: what each folded card shows.
-  const cards =
-    part === 'history'
-      ? historyCards(me.specialty ?? 'gastro', state)
-      : orderCards(me.specialty ?? 'gastro', state, now);
+  // DIG-115: a doctor with no known specialty gets the general screens, never gastro.
+  const specialty: Specialty = specialtyOrDefault(me.specialty);
+  const layout = SPECIALTY[specialty].layout;
+  const cards = part === 'history' ? historyCards(specialty, state) : orderCards(specialty, state, now);
   const entry = queueStore.state.entries.find((e) => e.patient.id === p.id);
-  const specialty: Specialty = me.specialty ?? 'gastro';
   const tests = INVESTIGATION_CHIPS[specialty];
   const extraTests = state.investigations.filter(
     (t) => !tests.some((c) => c.testName.toLowerCase() === t.testName.toLowerCase()),
   );
   const generalExam = d.value(FIELD.generalExam);
-  const eye = specialty === 'eye';
+  const eye = layout === 'eye';
 
   const text = (key: string, label: string, placeholder?: string, cursor?: CursorRequest | null) => (
     <FieldBox
@@ -841,7 +847,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       <PhotosCard
                         patientId={p.id}
                         visitId={state.visitId}
-                        specialty={'eye'}
+                        specialty={specialty}
                         canAdd={!readOnly}
                         ensureVisit={() => d.ensureSaved()}
                       />
@@ -860,11 +866,21 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                         {text(FIELD.generalExam, 'General examination notes')}
                       </Card>
 
-                      <GastroExamCard d={d} readOnly={readOnly} />
+                      {layout === 'gastro' ? (
+                        <GastroExamCard d={d} readOnly={readOnly} />
+                      ) : (
+                        <Card id="systemic" title="Systemic examination">
+                          {text(
+                            FIELD.systemicExam,
+                            'Systemic and local examination',
+                            'e.g. CVS, RS: NAD. Right knee: effusion, tender medial joint line',
+                          )}
+                        </Card>
+                      )}
                       <PhotosCard
                         patientId={p.id}
                         visitId={state.visitId}
-                        specialty={'gastro'}
+                        specialty={specialty}
                         canAdd={!readOnly}
                         ensureVisit={() => d.ensureSaved()}
                       />
@@ -959,7 +975,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                         </Pressable>
                       </View>
                     ) : null}
-                    {!eye ? <GastroPlanChips d={d} readOnly={readOnly} /> : null}
+                    {layout === 'gastro' ? <GastroPlanChips d={d} readOnly={readOnly} /> : null}
                     {text(
                       FIELD.plan,
                       eye ? 'Action plan' : 'Plan',

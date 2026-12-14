@@ -2,7 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { buildReview, lineSig, lineTitle, type NoteField, type VisitDetail } from '@swasthyaiq/shared';
+import {
+  buildReview,
+  lineSig,
+  lineTitle,
+  specialtyOrDefault,
+  type NoteField,
+  type VisitDetail,
+} from '@swasthyaiq/shared';
 import { ApiError } from '../api/client';
 import { api, useSession } from '../auth/SessionProvider';
 import { canEdit } from '../consult/amend';
@@ -67,7 +74,7 @@ export default function VisitRecordScreen() {
   const fields: Record<string, NoteField> = {};
   for (const f of v.fields) fields[`${f.section}.${f.key}`] = f;
   const review = buildReview({
-    specialty: v.doctorSpecialty ?? 'gastro',
+    specialty: specialtyOrDefault(v.doctorSpecialty),
     fields,
     diagnoses: v.diagnoses,
     investigations: v.investigations,
@@ -178,7 +185,7 @@ export default function VisitRecordScreen() {
         <PhotosCard
           patientId={v.patientId}
           visitId={v.id}
-          specialty={v.doctorSpecialty === 'eye' ? 'eye' : 'gastro'}
+          specialty={specialtyOrDefault(v.doctorSpecialty)}
           canAdd={false}
           hideWhenEmpty
         />
