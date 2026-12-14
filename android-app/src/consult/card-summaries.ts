@@ -8,6 +8,8 @@ import {
   glassesTable,
   glassesWarnings,
   linesMissingEye,
+  PAIN_FIELD_KEYS,
+  painLine,
   SPECIALTY,
   VITALS,
   type Diagnosis,
@@ -116,11 +118,13 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
   }
   const general = card('general', [v(f, FIELD.generalExam)], [FIELD.generalExam], f);
   if (layout === 'general') {
-    // DIG-115: general exam and one systemic examination box.
+    // DIG-115: general exam and one systemic examination box; DIG-123: pain after the vitals.
+    const pain = SPECIALTY[specialty].painScore ? [card('pain', [painLine(f)], PAIN_FIELD_KEYS, f)] : [];
     return [
       complaint,
       history,
       vitals,
+      ...pain,
       general,
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
       { id: 'photos', summary: null, attention: false, filled: false },

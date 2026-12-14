@@ -566,6 +566,14 @@ export interface PatientDetail {
   /** Latest confirmed value of each lab test, by test code. */
   latestLabs: LatestLab[];
   pendingTests: PendingTest[];
+  /** DIG-123: the newest pain score from a signed visit (any doctor), and the one before it. */
+  pain: PainSummary | null;
+}
+
+export interface PainSummary {
+  score: number;
+  visitDate: string;
+  previous: number | null;
 }
 
 export interface HealthResponse {
@@ -682,6 +690,7 @@ export * from './note/fields';
 export * from './note/consult-fields';
 export * from './note/eye-fields';
 export * from './note/gastro-fields';
+export * from './note/pain-fields';
 export * from './note/glasses';
 export * from './note/rx-lines';
 export * from './note/rx-checks';

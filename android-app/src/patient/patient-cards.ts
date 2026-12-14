@@ -1,9 +1,15 @@
-import type { PatientDetail } from '@swasthyaiq/shared';
+import { painChangeLine, type PatientDetail } from '@swasthyaiq/shared';
 import type { CardInfo } from '../ui/accordion';
 import { labText } from './summary-view';
 
 /** One-line summaries of the patient summary cards (DIG-103). */
-export function patientCards(d: PatientDetail, medicineCount: number, lastVisit: string | null): CardInfo[] {
+export function patientCards(
+  d: PatientDetail,
+  medicineCount: number,
+  lastVisit: string | null,
+  /** DIG-123: only for doctors whose specialty records a pain score. */
+  showPain = false,
+): CardInfo[] {
   const open = d.conditions.filter((c) => c.status !== 'resolved');
   const flagged = d.latestLabs.filter((l) => l.flag);
   return [
@@ -20,6 +26,15 @@ export function patientCards(d: PatientDetail, medicineCount: number, lastVisit:
       attention: false,
     },
     { id: 'last-visit', summary: lastVisit, attention: false },
+    ...(showPain
+      ? [
+          {
+            id: 'pain',
+            summary: d.pain ? painChangeLine(d.pain.score, d.pain.previous) : null,
+            attention: false,
+          },
+        ]
+      : []),
     {
       id: 'labs',
       summary: d.latestLabs.length
