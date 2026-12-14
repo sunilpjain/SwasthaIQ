@@ -2,9 +2,11 @@ import { BadRequestException } from '@nestjs/common';
 import {
   ADDED_PATIENT_LIMITS,
   ADDED_PATIENT_SEXES,
+  ageYearsFrom,
+  dobProblem,
+  istToday,
   normalisePhone,
   type AppointmentInput,
-  type NewPatientInput,
   type Sex,
 } from '@swasthyaiq/shared';
 
@@ -17,8 +19,16 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-/** DIG-106: body of POST /patients. */
-export function parseNewPatient(body: unknown): Required<NewPatientInput> {
+export interface NewPatient {
+  fullName: string;
+  sex: Sex;
+  ageYears: number;
+  dateOfBirth: string | null;
+  phone: string | null;
+}
+
+/** DIG-106: body of POST /patients. DIG-116: age in years or a date of birth, exactly one. */
+export function parseNewPatient(body: unknown, today: string = istToday()): NewPatient {
   if (!isObject(body)) bad('body', 'must be a JSON object');
   const L = ADDED_PATIENT_LIMITS;
   if (typeof body.fullName !== 'string') bad('fullName', 'must be text');
@@ -29,16 +39,30 @@ export function parseNewPatient(body: unknown): Required<NewPatientInput> {
   if (typeof body.sex !== 'string' || !(ADDED_PATIENT_SEXES as readonly string[]).includes(body.sex)) {
     bad('sex', `must be one of ${ADDED_PATIENT_SEXES.join(', ')}`);
   }
-  const age = body.ageYears;
-  if (typeof age !== 'number' || !Number.isInteger(age) || age < L.ageMin || age > L.ageMax) {
-    bad('ageYears', `must be a whole number ${L.ageMin}–${L.ageMax}`);
+  const hasAge = body.ageYears !== undefined && body.ageYears !== null;
+  const hasDob = body.dateOfBirth !== undefined && body.dateOfBirth !== null && body.dateOfBirth !== '';
+  if (hasAge === hasDob) bad('ageYears', 'or dateOfBirth: send exactly one');
+  let age: number;
+  let dateOfBirth: string | null = null;
+  if (hasDob) {
+    if (typeof body.dateOfBirth !== 'string') bad('dateOfBirth', 'must be a date YYYY-MM-DD');
+    const problem = dobProblem(body.dateOfBirth, today);
+    if (problem) bad('dateOfBirth', problem === 'not a real date' ? 'must be a date YYYY-MM-DD' : problem);
+    dateOfBirth = body.dateOfBirth;
+    age = ageYearsFrom(dateOfBirth, today);
+  } else {
+    const a = body.ageYears;
+    if (typeof a !== 'number' || !Number.isInteger(a) || a < L.ageMin || a > L.ageMax) {
+      bad('ageYears', `must be a whole number ${L.ageMin}–${L.ageMax}`);
+    }
+    age = a;
   }
   let phone: string | null = null;
   if (body.phone !== undefined && body.phone !== null && body.phone !== '') {
     phone = typeof body.phone === 'string' ? normalisePhone(body.phone) : null;
     if (!phone) bad('phone', 'must be a 10-digit Indian mobile number');
   }
-  return { fullName, sex: body.sex as Sex, ageYears: age, phone };
+  return { fullName, sex: body.sex as Sex, ageYears: age, dateOfBirth, phone };
 }
 
 /** DIG-106: body of POST /patients/:id/appointment. */

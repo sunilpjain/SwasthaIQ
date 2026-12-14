@@ -169,7 +169,10 @@ export interface Patient {
   id: string;
   token: string; // G1–G6, E1–E6; N1, N2… for patients added in the app (DIG-106)
   fullName: string;
+  /** Whole years; worked out from dateOfBirth (today, India time) when there is one. */
   ageYears: number;
+  /** DIG-116: YYYY-MM-DD, when known. Show the age with ageLabel() / ageSex(). */
+  dateOfBirth: string | null;
   sex: Sex;
   guardianName: string | null;
   phone: string | null;
@@ -816,5 +819,6 @@ export * from './labs/reports';
 export * from './labs/lab-parse';
 export * from './dictation';
 export * from './added-patients';
+export * from './age';
 export * from './feedback';
 export * from './crash';

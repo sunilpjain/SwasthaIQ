@@ -1,4 +1,5 @@
 import {
+  ageSex,
   buildReview,
   dateRange,
   eyeLabel,
@@ -31,6 +32,7 @@ const slug = (title: string) =>
 export interface SummaryPatient {
   fullName: string;
   ageYears: number;
+  dateOfBirth: string | null;
   sex: Sex;
   allergies: string[];
 }
@@ -141,7 +143,8 @@ export function buildSummaryDocument(
     },
     patient: {
       name: patient.fullName,
-      ageSex: `${patient.ageYears} ${patient.sex}`,
+      // DIG-116: the age on the visit day, so a reprint years later still matches.
+      ageSex: ageSex(patient, visit.visitDate),
       date: shortDate(visit.visitDate, true),
     },
     sections,

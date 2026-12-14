@@ -3,6 +3,7 @@
  * them into today's queue. The same rules check the form in the app and the body in the API.
  */
 import type { Patient, QueueStatus, Sex } from './index';
+import { dobFromTyped, dobProblem } from './age';
 
 export const ADDED_PATIENT_SEXES = ['M', 'F', 'O'] as const satisfies readonly Sex[];
 export const SEX_LABEL: Record<Sex, string> = { M: 'Male', F: 'Female', O: 'Other' };
@@ -18,7 +19,10 @@ export function normalisePhone(raw: string): string | null {
 export interface NewPatientInput {
   fullName: string;
   sex: Sex;
-  ageYears: number;
+  /** Age in whole years, or (DIG-116) the date of birth: send exactly one. */
+  ageYears?: number | null;
+  /** YYYY-MM-DD. */
+  dateOfBirth?: string | null;
   /** Optional; 10-digit Indian mobile. */
   phone?: string | null;
 }
@@ -43,15 +47,24 @@ export function newPatientProblems(input: {
   fullName: string;
   sex: Sex | null;
   age: string;
+  /** DIG-116: when given (DD/MM/YYYY as typed), it is checked instead of the age. */
+  dob?: string | null;
   phone: string;
-}): Partial<Record<'fullName' | 'sex' | 'age' | 'phone', string>> {
-  const out: Partial<Record<'fullName' | 'sex' | 'age' | 'phone', string>> = {};
+  today?: string;
+}): Partial<Record<'fullName' | 'sex' | 'age' | 'dob' | 'phone', string>> {
+  const out: Partial<Record<'fullName' | 'sex' | 'age' | 'dob' | 'phone', string>> = {};
   const name = input.fullName.trim();
   if (name.length < ADDED_PATIENT_LIMITS.nameMin) out.fullName = 'Enter a name';
   else if (name.length > ADDED_PATIENT_LIMITS.nameMax) out.fullName = 'Name is too long';
   if (!input.sex) out.sex = 'Choose a gender';
-  const age = input.age.trim();
-  if (!/^\d{1,3}$/.test(age) || Number(age) > ADDED_PATIENT_LIMITS.ageMax) out.age = 'Age 0–120 years';
+  if (input.dob != null) {
+    const iso = dobFromTyped(input.dob);
+    const problem = iso ? dobProblem(iso, input.today) : 'not a date';
+    if (problem) out.dob = problem === 'not a date' ? 'Date as DD/MM/YYYY' : `Date of birth ${problem}`;
+  } else {
+    const age = input.age.trim();
+    if (!/^\d{1,3}$/.test(age) || Number(age) > ADDED_PATIENT_LIMITS.ageMax) out.age = 'Age 0–120 years';
+  }
   if (input.phone.trim() && !normalisePhone(input.phone)) out.phone = '10-digit mobile number';
   return out;
 }

@@ -36,7 +36,7 @@ import {
 } from '@swasthyaiq/shared';
 import { isSameDayEdit } from './amend';
 import { forgetDraft, getDraft, keepDraft } from './draft-registry';
-import { asOptions, buildReview, signErrorCode } from '@swasthyaiq/shared';
+import { ageSex, asOptions, buildReview, signErrorCode } from '@swasthyaiq/shared';
 import { ReviewBody, SignedBody, type SignState } from './ReviewBody';
 import { DraftStore, saveStatusLine, type DraftState } from './draft-store';
 import Chip from './Chip';
@@ -543,7 +543,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.name} accessibilityRole="header">
-              {p.fullName} · {p.ageYears} {p.sex}
+              {p.fullName} · {ageSex(p)}
             </Text>
             <Text style={styles.headerSub}>
               {mode === 'signed'

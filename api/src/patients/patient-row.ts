@@ -1,6 +1,6 @@
 import type { Db } from '../db/database';
 import { NotFoundException } from '@nestjs/common';
-import type { Patient } from '@swasthyaiq/shared';
+import { ageYearsFrom, istToday, type Patient } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +18,7 @@ export interface PatientRow {
   token: string;
   full_name: string;
   age_years: number;
+  date_of_birth: string | null;
   sex: 'M' | 'F' | 'O';
   guardian_name: string | null;
   phone: string | null;
@@ -31,7 +32,9 @@ export function toPatient(r: PatientRow): Patient {
     id: r.id,
     token: r.token,
     fullName: r.full_name,
-    ageYears: r.age_years,
+    // DIG-116: from the date of birth when there is one, so it stays right as the child grows.
+    ageYears: r.date_of_birth ? ageYearsFrom(r.date_of_birth, istToday()) : r.age_years,
+    dateOfBirth: r.date_of_birth,
     sex: r.sex,
     guardianName: r.guardian_name,
     phone: r.phone,
@@ -53,6 +56,7 @@ export const PATIENT_COLS = [
   'patients.token',
   'patients.full_name',
   'patients.age_years',
+  'patients.date_of_birth',
   'patients.sex',
   'patients.guardian_name',
   'patients.phone',
