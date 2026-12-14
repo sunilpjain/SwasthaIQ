@@ -1,8 +1,9 @@
 import { Text } from 'react-native';
 import Card from '../patient/Card';
 import PickChips from '../pick-lists/PickChips';
+import { togglePhrase } from './PhraseChips';
 import Chip, { Chips, chipStyles } from './Chip';
-import { appendPhrase, hasPhrase } from '@swasthyaiq/shared';
+import { hasPhrase } from '@swasthyaiq/shared';
 import type { DraftStore } from './draft-store';
 import FieldBox from './FieldBox';
 import {
@@ -30,7 +31,8 @@ export function GastroExamCard({ d, readOnly }: Props) {
   const pa = d.value(GASTRO_FIELD.perAbdomen);
   const alarms = parseList(d.value(GASTRO_FIELD.alarmFeatures));
   const other = d.value(GASTRO_FIELD.otherSystems);
-  const add = (phrase: string) => d.setField(GASTRO_FIELD.perAbdomen, appendPhrase(pa, phrase));
+  // DIG-86: tapping a selected chip takes its phrase back out.
+  const add = (phrase: string) => d.setField(GASTRO_FIELD.perAbdomen, togglePhrase(pa, phrase));
 
   return (
     <Card id="pa" title="Systemic examination — P/A">

@@ -22,7 +22,6 @@ import { firstToOpen, historyCards, orderCards } from './card-summaries';
 import { setCurrentConsult, useCurrentConsult } from './current-consult';
 import ProfileMenu from '../components/ProfileMenu';
 import {
-  appendPhrase,
   FIELD,
   FOLLOW_UP_OPTIONS,
   GASTRO_FIELD,
@@ -43,7 +42,7 @@ import { DraftStore, saveStatusLine, type DraftState } from './draft-store';
 import Chip from './Chip';
 import DiagnosisSection from './DiagnosisSection';
 import { suggestDiagnoses } from './icd10/suggestions';
-import PhraseChips from './PhraseChips';
+import PhraseChips, { togglePhrase } from './PhraseChips';
 import PickChips from '../pick-lists/PickChips';
 import { phraseStats } from '../pick-lists/pick-lists';
 import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
@@ -58,7 +57,8 @@ import { markConsultStart, markRxStart, sinceConsultStart, sinceRxStart, track }
 import { doctorLabel } from '../patient/summary-view';
 import {
   ALLERGY_CHIPS,
-  appendDuration,
+  endsWithDuration,
+  toggleDuration,
   COMPLAINT_CHIPS,
   DURATION_CHIPS,
   FAMILY_SOCIAL_CHIPS,
@@ -82,8 +82,6 @@ import Card, { cardStyles } from '../patient/Card';
 import { queueStore } from '../queue/queue-instance';
 import { istTime } from '../queue/queue-view';
 import { colors, MIN_TAP, radius, spacing, type } from '../theme/tokens';
-
-const SPECIALTY_OPD: Record<Specialty, string> = { gastro: 'Gastro OPD', eye: 'Eye OPD' };
 
 type Load =
   | { status: 'loading' }
@@ -504,6 +502,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
 
   const visitId = d.state.visitId;
 
+  /**
+   * DIG-86: back from Orders & Rx goes to the Consult tab (history and examination) of the same
+   * visit; back from the Consult tab goes to the patient summary.
+   */
+  const goBack = () => {
+    if (part === 'orders') router.navigate({ pathname: '/consult', params: { id: p.id, edit: edit ?? '' } });
+    else router.navigate({ pathname: '/patient', params: { id: p.id } });
+  };
+
   /** DIG-73: save what is typed, then show the draft's A4. */
   async function previewA4() {
     await d.flush();
@@ -527,10 +534,10 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Pressable
-            onPress={() => router.navigate({ pathname: '/patient', params: { id: p.id } })}
+            onPress={goBack}
             style={styles.back}
             accessibilityRole="button"
-            accessibilityLabel="Back to the patient summary"
+            accessibilityLabel={part === 'orders' ? 'Back to the consult' : 'Back to the patient summary'}
           >
             <Text style={styles.backText}>←</Text>
           </Pressable>
@@ -545,8 +552,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                   ? `Editing v${editing.version}`
                   : mode === 'edit'
                     ? PART_LABEL[part]
-                    : 'Review'}{' '}
-              · {me.displayName} · {SPECIALTY_OPD[specialty]}
+                    : 'Review'}
             </Text>
           </View>
           <ProfileMenu variant="kebab" />
@@ -768,7 +774,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       options={DURATION_CHIPS}
                       readOnly={readOnly}
                       label="Duration"
-                      join={appendDuration}
+                      isOn={endsWithDuration}
+                      toggle={toggleDuration}
                     />
                     {text(
                       FIELD.complaint,
@@ -848,7 +855,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                           label="Tap to add"
                           readOnly={readOnly}
                           selected={(o) => hasPhrase(generalExam, o.phrase)}
-                          onPick={(o) => d.setField(FIELD.generalExam, appendPhrase(generalExam, o.phrase))}
+                          onPick={(o) => d.setField(FIELD.generalExam, togglePhrase(generalExam, o.phrase))}
                         />
                         {text(FIELD.generalExam, 'General examination notes')}
                       </Card>

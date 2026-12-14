@@ -125,7 +125,11 @@ export default function PatientScreen() {
     setTimelineOpen(false);
     router.navigate({ pathname: '/consult', params: { id: p.id, edit: visitId } });
   };
-  const subtitle = [maskPhone(p.phone), entry?.doctorName].filter(Boolean).join(' · ');
+  // DIG-86: the doctor's name only when the patient is the other doctor's (opened from "All").
+  const otherDoctor = me && p.primaryDoctorId !== me.id ? entry?.doctorName : null;
+  const subtitle = [maskPhone(p.phone), otherDoctor ? `${otherDoctor}'s patient` : null]
+    .filter(Boolean)
+    .join(' · ');
 
   async function startConsult() {
     setStarting(true);
