@@ -76,6 +76,7 @@ import { GastroExamCard, GastroPlanChips } from './GastroSections';
 import PainCard from './PainSection';
 import IpssCard from './IpssSection';
 import UrologyCard from './UrologySection';
+import LesionsCard from './LesionsSection';
 import GrowthCard from './GrowthSection';
 import ImmunisationConsultCard from './ImmunisationSection';
 import DevelopmentCard from './DevelopmentSection';
@@ -953,6 +954,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       {SPECIALTY[specialty].urologyFindings ? (
                         <UrologyCard d={d} readOnly={readOnly} />
                       ) : null}
+                      {SPECIALTY[specialty].lesions ? <LesionsCard d={d} readOnly={readOnly} /> : null}
                       <PhotosCard
                         patientId={p.id}
                         visitId={state.visitId}

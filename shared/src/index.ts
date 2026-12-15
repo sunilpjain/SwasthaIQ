@@ -742,6 +742,7 @@ export * from './note/gastro-fields';
 export * from './note/pain-fields';
 export * from './note/ipss';
 export * from './note/urology-fields';
+export * from './note/lesions';
 export * from './note/body-side';
 export * from './note/recovery';
 export * from './note/pregnancy';

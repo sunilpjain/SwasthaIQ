@@ -14,6 +14,10 @@ import {
   URO_FIELD,
   URO_FIELD_KEYS,
   urologyLines,
+  LESIONS_FIELD,
+  lesionIncomplete,
+  lesionLines,
+  parseLesions,
   uroWarning,
   ipssLine,
   ipssResult,
@@ -166,6 +170,21 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
           },
         ]
       : [];
+    // DIG-133: one line per lesion; amber while a lesion lacks its morphology or site.
+    const lesionList = parseLesions(v(f, LESIONS_FIELD) ?? '');
+    const lesions = SPECIALTY[specialty].lesions
+      ? [
+          {
+            ...card(
+              'lesions',
+              lesionLines(f).map((l) => l.text),
+              [LESIONS_FIELD],
+              f,
+            ),
+            ...(lesionList.some(lesionIncomplete) ? { attention: true } : {}),
+          },
+        ]
+      : [];
     // DIG-130: amber while the IPSS is partly filled.
     const ipssPartial = ipssResult(f)?.total === null;
     const ipss = SPECIALTY[specialty].ipss
@@ -181,6 +200,7 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
       general,
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
       ...uro,
+      ...lesions,
       { id: 'photos', summary: null, attention: false, filled: false },
     ];
   }

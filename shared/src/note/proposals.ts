@@ -149,6 +149,7 @@ const LABELS: Record<string, string> = {
   'uro.voided_volume': 'Voided volume (ml)',
   'uro.pvr': 'Post-void residual (ml)',
   'uro.stones': 'Stones',
+  'derm.lesions': 'Lesions',
 };
 
 const words = (s: string) => {

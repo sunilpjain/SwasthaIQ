@@ -7,6 +7,7 @@ import { GASTRO_FIELD } from './gastro-fields';
 import { painLine } from './pain-fields';
 import { ipssLine } from './ipss';
 import { urologyLines } from './urology-fields';
+import { lesionLines } from './lesions';
 import { sideLabel } from './body-side';
 import { milestoneFor, RECOVERY_FIELD, tidyRom } from './recovery';
 import { DEVELOPMENT_SECTION, developmentNoteLines } from '../development/milestones';
@@ -195,6 +196,8 @@ export function buildReview(input: ReviewInput): Review {
   add('IPSS', ipss ? [{ text: ipss }] : []);
   // DIG-131: prostate, uroflowmetry and stones.
   add('Urology findings', urologyLines(f));
+  // DIG-133: one line per lesion.
+  add('Lesions', lesionLines(f));
   // DIG-124: what was recorded against the recovery plan at this visit.
   add('Recovery', recoveryLines(f));
   add('Development', developmentLines(f));

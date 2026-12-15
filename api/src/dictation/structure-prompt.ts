@@ -13,6 +13,12 @@ import {
   STONE_LOCATIONS,
   STONE_SIDES,
   URO_FIELD,
+  BODY_SITE_LABEL,
+  DISTRIBUTIONS,
+  LESION_COLOURS,
+  LESIONS_FIELD,
+  MORPHOLOGY,
+  PHOTO_SIDE_LABEL,
   GASTRO_FIELD,
   INVESTIGATION_CHIPS,
   IOP_METHODS,
@@ -210,6 +216,19 @@ const URO: FieldSpec[] = [
   },
 ];
 
+/** DIG-133: lesion descriptions, after the systemic examination. Unknown words go last as the note. */
+const LESIONS: FieldSpec[] = [
+  {
+    key: LESIONS_FIELD,
+    hint:
+      'Skin lesions, one line per lesion: "Morphology · Colour · Distribution · Site · Side · size cm · note", ' +
+      'leaving out parts not said; several words in one part joined by ", ". ' +
+      `Morphology from ${MORPHOLOGY.join(', ')}; colour from ${LESION_COLOURS.join(', ')}; ` +
+      `distribution from ${DISTRIBUTIONS.join(', ')}; site one of ${Object.values(BODY_SITE_LABEL).join(', ')}; ` +
+      `side one of ${Object.values(PHOTO_SIDE_LABEL).join(', ')}`,
+  },
+];
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   const hint = EXAM_HINT[specialty];
   let specs = SPECS[SPECIALTY[specialty].layout].map((s) =>
@@ -222,6 +241,10 @@ export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   if (SPECIALTY[specialty].urologyFindings) {
     const afterExam = specs.findIndex((s) => s.key === FIELD.systemicExam) + 1;
     specs = [...specs.slice(0, afterExam), ...URO, ...specs.slice(afterExam)];
+  }
+  if (SPECIALTY[specialty].lesions) {
+    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicExam) + 1;
+    specs = [...specs.slice(0, afterExam), ...LESIONS, ...specs.slice(afterExam)];
   }
   if (SPECIALTY[specialty].ipss) {
     const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;
