@@ -25,7 +25,7 @@ describe('more specialties (DIG-115)', () => {
     await setSpecialty('gastro');
   });
 
-  it('a doctor of a new specialty signs in and gets the whole catalogue to search', async () => {
+  it('a doctor of a new specialty signs in and gets their own list first', async () => {
     await setSpecialty('orthopaedics');
     const tok = await t.tokenFor('saiyam');
     const me = (await http().get('/me').set('Authorization', `Bearer ${tok}`).expect(200))
@@ -33,9 +33,16 @@ describe('more specialties (DIG-115)', () => {
     expect(me.specialty).toBe('orthopaedics');
     const cat = (await http().get('/medicines').set('Authorization', `Bearer ${tok}`).expect(200))
       .body as MedicineCatalogue;
-    // No orthopaedic list yet (DIG-127): every medicine is offered for search, no order sets.
-    expect(cat.medicines.length).toBeGreaterThan(0);
-    expect(cat.orderSets).toEqual([]);
+    // DIG-127: the orthopaedic list and order sets first; every other medicine for search, once.
+    expect(cat.medicines[0]?.specialty).toBe('orthopaedics');
+    expect(cat.medicines.find((m) => m.generic === 'paracetamol' && m.strength === '650 mg')?.specialty).toBe(
+      'orthopaedics',
+    );
+    expect(cat.orderSets.map((o) => o.name)).toEqual([
+      'Acute low back pain',
+      'Knee osteoarthritis',
+      'After fracture fixation',
+    ]);
     await setSpecialty('gastro');
   });
 

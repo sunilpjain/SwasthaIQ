@@ -25,7 +25,14 @@ describe('medicine catalogue (DIG-69)', () => {
   it('lists the doctor’s specialty first, with only their order sets', async () => {
     const gastro = (await get('/medicines', saiyam).expect(200)).body as MedicineCatalogue;
     expect(gastro.note).toMatch(/not a validated formulary/);
-    expect(gastro.medicines).toHaveLength(124); // DIG-129: with urology and dermatology; DIG-122: paediatrics
+    // Every specialty's list (DIG-129, DIG-122, DIG-127), each medicine once: the doctor's own
+    // copy where it is on several lists.
+    expect(gastro.medicines).toHaveLength(193);
+    const names = gastro.medicines.map((m) => `${m.generic} ${m.strength} ${m.form}`.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
+    expect(
+      gastro.medicines.find((m) => m.generic === 'paracetamol' && m.strength === '650 mg')?.specialty,
+    ).toBe('gastro');
     expect(gastro.medicines[0]?.specialty).toBe('gastro');
     expect(gastro.orderSets.map((o) => o.name)).toEqual(['GERD', 'IBS', 'Post-lap cholecystectomy']);
     const eye = (await get('/medicines', samradnyee).expect(200)).body as MedicineCatalogue;

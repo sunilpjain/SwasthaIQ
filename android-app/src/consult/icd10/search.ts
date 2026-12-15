@@ -9,10 +9,11 @@ import data from './icd10-codes.json';
 
 /**
  * Offline ICD-10 search for the diagnosis picker (DIG-53), over the list bundled in the app
- * (scripts/build-icd10.mjs: CMS ICD-10-CM 2026, gastro, eye, urology, skin and common co-morbidity codes).
+ * (scripts/build-icd10.mjs: CMS ICD-10-CM 2026, a group per specialty; DIG-127 adds five).
  */
 
-export type CodeGroup = 'g' | 'e' | 'u' | 'd' | 'o';
+/** 'o' only names the last section ("Other ICD-10"); no code is in it. */
+export type CodeGroup = 'g' | 'e' | 'u' | 'd' | 'w' | 'p' | 'm' | 'c' | 'n' | 'o';
 export interface Icd10Code {
   code: string;
   title: string;
@@ -80,9 +81,24 @@ const GROUP_TITLE: Record<CodeGroup, string> = {
   e: 'Eye',
   u: 'Urology',
   d: 'Skin',
+  w: 'Obstetrics & gynaecology',
+  p: 'Pain',
+  m: 'Orthopaedics',
+  c: 'Paediatrics',
+  n: 'Medicine',
   o: 'Other ICD-10',
 };
-const GROUP_CODE: Record<Icd10Group, CodeGroup> = { gastro: 'g', eye: 'e', urology: 'u', skin: 'd' };
+const GROUP_CODE: Record<Icd10Group, CodeGroup> = {
+  gastro: 'g',
+  eye: 'e',
+  urology: 'u',
+  skin: 'd',
+  obgyn: 'w',
+  pain: 'p',
+  ortho: 'm',
+  child: 'c',
+  medicine: 'n',
+};
 
 /**
  * Picker results in sections: Favourites, Recent, the doctor's specialty, then the rest

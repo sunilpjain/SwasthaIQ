@@ -181,11 +181,16 @@ const PAIN: FieldSpec[] = [
 const EXAM_HINT: Record<Specialty, string | null> = {
   gastro: null,
   eye: null,
-  general_medicine: null,
-  paediatrics: null,
-  orthopaedics: null,
-  pain: null,
-  gynaecology: null,
+  // DIG-127: DRAFT wording for each new doctor to confirm.
+  general_medicine:
+    'Systemic examination: CVS (heart sounds, murmurs), RS (air entry, crepitations, wheeze), abdomen (tenderness, liver, spleen), CNS (consciousness, focal deficit), oedema',
+  paediatrics:
+    'Systemic examination of the child: activity and hydration, chest (air entry, crepitations, wheeze, chest indrawing), CVS, abdomen, ENT (ears, throat), skin rash, fontanelle in infants',
+  orthopaedics:
+    'Local examination of the limb or spine, with the side: swelling, deformity, tenderness, range of movement, special tests (e.g. McMurray, Lachman, SLR), distal pulses and sensation',
+  pain: 'Pain examination, with the side: site of maximum tenderness, trigger points, range of movement, SLR, neurological signs (power, reflexes, sensation), allodynia',
+  gynaecology:
+    'Obstetric or gynaecological examination: per abdomen (fundal height in weeks, lie, presentation, fetal heart rate), per speculum and per vaginum findings, breast only if said',
   urology:
     'Urological examination: abdomen and loins (renal angle tenderness, palpable kidney or bladder), external genitalia, scrotum and testes, DRE (prostate size, consistency, nodules, median sulcus)',
   dermatology:

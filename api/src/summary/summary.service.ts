@@ -125,11 +125,13 @@ export class SummaryService {
   /** DIG-104: a doctor's default sections left off printouts. */
   async printSections(user: AuthUser): Promise<PrintSections> {
     const row = await this.db
-      .selectFrom('print_preferences')
-      .select('hidden_sections')
-      .where('user_id', '=', user.id)
+      .selectFrom('users')
+      .leftJoin('print_preferences', 'print_preferences.user_id', 'users.id')
+      .select(['print_preferences.hidden_sections', 'users.specialty'])
+      .where('users.id', '=', user.id)
       .executeTakeFirst();
-    return { hidden: row?.hidden_sections ?? [] };
+    // DIG-127: the specialty's default until the doctor saves their own.
+    return { hidden: row?.hidden_sections ?? [...specialtyInfo(row?.specialty).printHidden] };
   }
 
   async savePrintSections(user: AuthUser, input: PrintSections): Promise<PrintSections> {
@@ -147,11 +149,13 @@ export class SummaryService {
   private async defaultHidden(visitId: string): Promise<string[]> {
     const row = await this.db
       .selectFrom('visits')
+      .innerJoin('users', 'users.id', 'visits.doctor_id')
       .leftJoin('print_preferences', 'print_preferences.user_id', 'visits.doctor_id')
-      .select('print_preferences.hidden_sections')
+      .select(['print_preferences.hidden_sections', 'users.specialty'])
       .where('visits.id', '=', visitId)
       .executeTakeFirst();
-    return row?.hidden_sections ?? [];
+    // DIG-127: the specialty's default until the doctor saves their own.
+    return row?.hidden_sections ?? [...specialtyInfo(row?.specialty).printHidden];
   }
 
   private auditSections(user: AuthUser, visitId: string, action: string): Promise<void> {

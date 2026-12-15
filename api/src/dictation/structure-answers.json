@@ -1103,5 +1103,493 @@
       }
     ],
     "follow_up_days": 14
+  },
+  "med-en-diabetes": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Tiredness and nocturia for 1 month. No chest pain. Attending for diabetes review.",
+        "confidence": 0.95
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Known type 2 diabetes mellitus for 5 years, on metformin 500 mg twice a day",
+        "confidence": 0.96
+      },
+      {
+        "key": "vitals.bp",
+        "value": "150/94",
+        "confidence": 0.97
+      },
+      {
+        "key": "vitals.pulse",
+        "value": "84",
+        "confidence": 0.97
+      },
+      {
+        "key": "vitals.weight_kg",
+        "value": "82",
+        "confidence": 0.97
+      },
+      {
+        "key": "exam.systemic",
+        "value": "CVS: S1 S2 normal. RS: chest clear. No pedal oedema.",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Type 2 diabetes mellitus, uncontrolled, with hypertension. Fasting blood sugar today 168 mg/dL.",
+        "confidence": 0.94
+      },
+      {
+        "key": "plan.advice",
+        "value": "Walk 30 minutes daily; avoid sweets.",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "metformin",
+        "generic": "metformin",
+        "strength": "1000 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.93
+      },
+      {
+        "heard": "telmisartan",
+        "generic": "telmisartan",
+        "strength": "40 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.93
+      },
+      {
+        "heard": "atorvastatin",
+        "generic": "atorvastatin",
+        "strength": "10 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": "1 month",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.92
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "HbA1c",
+        "name": "HbA1c",
+        "confidence": 0.97
+      },
+      {
+        "heard": "serum creatinine",
+        "name": "Serum creatinine",
+        "confidence": 0.97
+      },
+      {
+        "heard": "lipid profile",
+        "name": "Lipid profile",
+        "confidence": 0.97
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Type 2 diabetes mellitus, uncontrolled",
+        "icd10_code": "E11.65",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      },
+      {
+        "label": "Essential hypertension",
+        "icd10_code": "I10",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": 30
+  },
+  "paeds-gu-fever": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "3-year-old boy with fever, cold and cough for 2 days. Reduced food intake.",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.temperature_f",
+        "value": "101",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.weight_kg",
+        "value": "14",
+        "confidence": 0.96
+      },
+      {
+        "key": "vitals.height_cm",
+        "value": "95",
+        "confidence": 0.96
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Throat congested; chest clear; ears normal.",
+        "confidence": 0.94
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Viral upper respiratory tract infection",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Encourage increased fluid intake.",
+        "confidence": 0.92
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Paracetamol suspension",
+        "generic": "paracetamol",
+        "strength": "250 mg/5 ml",
+        "form": "suspension",
+        "dose": "7.5 ml",
+        "frequency": "SOS",
+        "timing": "when febrile",
+        "duration": "3 days",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.94
+      },
+      {
+        "heard": "Cetirizine syrup",
+        "generic": "cetirizine",
+        "strength": null,
+        "form": "syrup",
+        "dose": "2.5 ml",
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": "5 days",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.94
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Viral upper respiratory infection",
+        "icd10_code": "J06.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.92
+      }
+    ],
+    "follow_up_days": 3
+  },
+  "ortho-en-knee": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Right knee pain for 6 months, worse on climbing stairs, with morning stiffness lasting 10 minutes",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.score",
+        "value": "6",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.side",
+        "value": "Right",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.site",
+        "value": "Knee",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.worse_with",
+        "value": "Climbing stairs, Morning stiffness",
+        "confidence": 0.9
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Right knee: mild effusion, medial joint line tenderness, crepitus, flexion up to 110 degrees",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Right knee osteoarthritis; X-ray shows medial joint space narrowing",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Quadriceps strengthening exercises; avoid squatting and use of Indian toilet",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Paracetamol 650",
+        "generic": "paracetamol",
+        "strength": "650 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-1-0",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.88
+      },
+      {
+        "heard": "diclofenac gel",
+        "generic": "diclofenac",
+        "strength": null,
+        "form": "gel",
+        "dose": null,
+        "frequency": "1-0-1-0",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "apply_to": "right knee",
+        "confidence": 0.9
+      },
+      {
+        "heard": "calcium with vitamin D",
+        "generic": "calcium carbonate with vitamin d3",
+        "strength": null,
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": "3 months",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.88
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "serum vitamin D",
+        "name": "Serum vitamin D",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Osteoarthritis of right knee",
+        "icd10_code": "M17.11",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.92
+      }
+    ],
+    "follow_up_days": 42
+  },
+  "pain-hi-sciatica": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "45-year-old male with low back pain for 3 months radiating down the left leg, with tingling. Unable to sleep at night.",
+        "confidence": 0.94
+      },
+      {
+        "key": "pain.score",
+        "value": "7",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.side",
+        "value": "Left",
+        "confidence": 0.92
+      },
+      {
+        "key": "pain.site",
+        "value": "Lower back, Leg",
+        "confidence": 0.9
+      },
+      {
+        "key": "pain.character",
+        "value": "Tingling / numbness",
+        "confidence": 0.85
+      },
+      {
+        "key": "pain.worse_with",
+        "value": "At night",
+        "confidence": 0.8
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Left SLR positive at 40 degrees; left ankle reflex diminished; power normal.",
+        "confidence": 0.93
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "MRI shows L5-S1 disc prolapse; left L5-S1 radiculopathy.",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.plan",
+        "value": "Plan left L5-S1 transforaminal epidural steroid injection.",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid lifting heavy weights.",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Pregabalin 75",
+        "generic": "pregabalin",
+        "strength": "75 mg",
+        "form": "capsule",
+        "dose": "1",
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": "2 weeks",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.92
+      },
+      {
+        "heard": "etoricoxib 90",
+        "generic": "etoricoxib",
+        "strength": "90 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": "after food",
+        "duration": "5 days",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.92
+      }
+    ],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Left L5-S1 radiculopathy",
+        "icd10_code": "M54.16",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "gyn-mr-anc": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "26-year-old woman, second pregnancy, currently 24 weeks gestation. Vomiting now reduced. Good fetal movements perceived.",
+        "confidence": 0.93
+      },
+      {
+        "key": "vitals.bp",
+        "value": "110/70",
+        "confidence": 0.97
+      },
+      {
+        "key": "vitals.weight_kg",
+        "value": "62",
+        "confidence": 0.97
+      },
+      {
+        "key": "exam.general",
+        "value": "No pedal oedema",
+        "confidence": 0.94
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Per abdomen: fundal height 24 weeks; fetal heart rate 142/min",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "24 weeks pregnancy with mild anaemia (haemoglobin 9.8 g/dL)",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.advice",
+        "value": "Take iron-rich diet",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Iron folic acid",
+        "generic": "iron with folic acid",
+        "strength": null,
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": "after food",
+        "duration": "3 months",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.9
+      },
+      {
+        "heard": "calcium",
+        "generic": "calcium",
+        "strength": null,
+        "form": null,
+        "dose": null,
+        "frequency": "1-0-0-1",
+        "timing": null,
+        "duration": "3 months",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.9
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "OGTT",
+        "name": "OGTT (75 g)",
+        "confidence": 0.92
+      },
+      {
+        "heard": "CBC",
+        "name": "CBC",
+        "confidence": 0.96
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Pregnancy, 24 weeks gestation",
+        "icd10_code": "Z34.9",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.88
+      },
+      {
+        "label": "Mild anaemia complicating pregnancy",
+        "icd10_code": "O99.01",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.88
+      }
+    ],
+    "follow_up_days": 28
   }
 }

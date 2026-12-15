@@ -60,7 +60,7 @@ type RxRow = {
   prescription_id: string;
   medicine_brand: string | null;
   medicine_id: string | null;
-  route: 'oral' | 'eye' | 'topical' | null;
+  route: 'oral' | 'eye' | 'topical' | 'injection' | 'vaginal' | 'transdermal' | 'inhaled' | null;
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;

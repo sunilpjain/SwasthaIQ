@@ -92,6 +92,35 @@ const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>>
     antiparasitic: 'no-data',
     // DIG-122: paediatrics.
     mineral: 'safe',
+    // DIG-127: general medicine, orthopaedics, pain and gynaecology.
+    biguanide: 'safe',
+    sulfonylurea: 'no-data',
+    'dpp4-inhibitor': 'no-data',
+    'ace-arb': 'ace-arb',
+    ccb: 'no-data',
+    'beta-blocker': 'no-data',
+    diuretic: 'no-data',
+    statin: 'statin',
+    antiplatelet: 'safe',
+    anticoagulant: 'warfarin',
+    thyroid: 'safe',
+    antithyroid: 'first-trimester',
+    vitamin: 'safe',
+    iron: 'safe',
+    antitussive: 'no-data',
+    'muscle-relaxant': 'no-data',
+    supplement: 'no-data',
+    bisphosphonate: 'no-data',
+    gabapentinoid: 'no-data',
+    snri: 'no-data',
+    tca: 'no-data',
+    antiepileptic: 'no-data',
+    triptan: 'no-data',
+    'antiemetic-pregnancy': 'safe',
+    progestogen: 'safe',
+    antifibrinolytic: 'no-data',
+    'hormonal-contraceptive': 'no-data',
+    'antihypertensive-pregnancy': 'safe',
   },
   // Eye drops and ointments: little reaches the blood, so most are safe.
   eye: {
@@ -122,13 +151,45 @@ const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>>
     'vitamin-d-analogue': 'no-data',
     emollient: 'safe',
     'topical-minoxidil': 'no-data',
+    // DIG-127
+    'topical-nsaid': 'no-data',
+    'topical-analgesic': 'no-data',
+  },
+  // DIG-127: injections (IM / IV / local), vaginal forms, skin patches and inhalers.
+  injection: {
+    nsaid: 'nsaid',
+    steroid: 'no-data',
+    'local-anaesthetic': 'safe',
+    viscosupplement: 'no-data',
+    cephalosporin: 'safe',
+    vitamin: 'safe',
+  },
+  vaginal: {
+    'azole-antifungal': 'safe',
+    progestogen: 'safe',
+  },
+  transdermal: {
+    nsaid: 'nsaid',
+    opioid: 'opioid',
+    'local-anaesthetic': 'safe',
+  },
+  inhaled: {
+    bronchodilator: 'safe',
+    'inhaled-steroid': 'safe',
   },
 };
 
-/** DIG-129: eye first ("Eye gel" is an eye medicine), then skin forms; everything else is oral. */
+/**
+ * DIG-129: eye first ("Eye gel" is an eye medicine), then skin forms; everything else is oral.
+ * DIG-127: injections, vaginal forms ("Vaginal gel" is not a skin gel) and skin patches.
+ */
 export function routeOf(form: string): MedicineRoute {
   if (/eye/i.test(form)) return 'eye';
   if (/oral/i.test(form)) return 'oral';
+  if (/injection/i.test(form)) return 'injection';
+  if (/vaginal|pessary/i.test(form)) return 'vaginal';
+  if (/patch/i.test(form)) return 'transdermal';
+  if (/inhaler|rotacap|respule/i.test(form)) return 'inhaled';
   if (/cream|ointment|gel|lotion|shampoo|solution|foam|paste|jelly/i.test(form)) return 'topical';
   return 'oral';
 }
@@ -349,12 +410,118 @@ const PAEDS_DOSE: Record<string, PaedsDose> = {
   'ondansetron-2-syr': { mgPerKgDay: [0.1, 0.45], maxSingleMg: 8, maxDailyMg: 16 },
 };
 
+/** DIG-127: DRAFT lists for each new doctor to confirm. Common adult starting doses. */
+// prettier-ignore
+const GENERAL_MEDICINE: Row[] = [
+  ['metformin-500-tab', 'metformin', '500 mg', 'Tablet', 'biguanide', [], '1', BD, AFTER_FOOD, '1 month'],
+  ['metformin-sr-1000-tab', 'metformin', '1000 mg', 'Tablet (SR)', 'biguanide', [], '1', '0-0-0-1', AFTER_FOOD, '1 month'],
+  ['glimepiride-1-tab', 'glimepiride', '1 mg', 'Tablet', 'sulfonylurea', ['sulfonamide'], '1', OD, BEFORE_BREAKFAST, '1 month'],
+  ['sitagliptin-100-tab', 'sitagliptin', '100 mg', 'Tablet', 'dpp4-inhibitor', [], '1', OD, null, '1 month'],
+  ['telmisartan-40-tab', 'telmisartan', '40 mg', 'Tablet', 'ace-arb', [], '1', OD, null, '1 month'],
+  ['ramipril-5-tab', 'ramipril', '5 mg', 'Tablet', 'ace-arb', [], '1', OD, null, '1 month'],
+  ['amlodipine-5-tab', 'amlodipine', '5 mg', 'Tablet', 'ccb', [], '1', OD, null, '1 month'],
+  ['metoprolol-25-tab', 'metoprolol succinate', '25 mg', 'Tablet (ER)', 'beta-blocker', [], '1', OD, null, '1 month'],
+  ['hydrochlorothiazide-12-tab', 'hydrochlorothiazide', '12.5 mg', 'Tablet', 'diuretic', ['sulfonamide'], '1', OD, null, '1 month'],
+  ['atorvastatin-10-tab', 'atorvastatin', '10 mg', 'Tablet', 'statin', [], '1', HS, null, '1 month'],
+  ['rosuvastatin-10-tab', 'rosuvastatin', '10 mg', 'Tablet', 'statin', [], '1', HS, null, '1 month'],
+  ['aspirin-75-tab', 'aspirin', '75 mg', 'Tablet', 'antiplatelet', ['nsaid'], '1', OD, AFTER_FOOD, '1 month'],
+  ['clopidogrel-75-tab', 'clopidogrel', '75 mg', 'Tablet', 'antiplatelet', [], '1', OD, AFTER_FOOD, '1 month'],
+  ['warfarin-5-tab', 'warfarin', '5 mg', 'Tablet', 'anticoagulant', [], '1', HS, null, '1 month'],
+  ['levothyroxine-50-tab', 'levothyroxine', '50 mcg', 'Tablet', 'thyroid', [], '1', OD, '30 min before breakfast', '1 month'],
+  ['carbimazole-10-tab', 'carbimazole', '10 mg', 'Tablet', 'antithyroid', [], '1', BD, null, '1 month'],
+  ['paracetamol-500-tab', 'paracetamol', '500 mg', 'Tablet', 'analgesic', [], '1', TDS, AFTER_FOOD, '3 days'],
+  ['med-azithromycin-500-tab', 'azithromycin', '500 mg', 'Tablet', 'macrolide', [], '1', OD, null, '3 days'],
+  ['amoxicillin-500-cap', 'amoxicillin', '500 mg', 'Capsule', 'penicillin', ['penicillin'], '1', TDS, null, '5 days'],
+  ['med-doxycycline-100-cap', 'doxycycline', '100 mg', 'Capsule', 'tetracycline', ['tetracycline'], '1', BD, AFTER_FOOD, '5 days'],
+  ['med-levocetirizine-5-tab', 'levocetirizine', '5 mg', 'Tablet', 'antihistamine', [], '1', HS, null, '5 days'],
+  ['dextromethorphan-syr', 'dextromethorphan', '10 mg/5 ml', 'Syrup', 'antitussive', [], '10 ml', TDS, null, '5 days'],
+  ['salbutamol-100-inhaler', 'salbutamol', '100 mcg/puff', 'Inhaler (200 doses)', 'bronchodilator', [], '2 puffs', SOS, null, '1 month'],
+  ['budesonide-formoterol-inhaler', 'budesonide + formoterol', '200 mcg + 6 mcg', 'Rotacap inhaler (30)', 'inhaled-steroid', [], '1 rotacap', BD, null, '1 month'],
+  ['vitamin-d3-60k-sachet', 'cholecalciferol', '60000 IU', 'Sachet', 'vitamin', [], '1 in milk', 'Once a week', null, '8 weeks'],
+  ['methylcobalamin-1500-tab', 'methylcobalamin', '1500 mcg', 'Tablet', 'vitamin', [], '1', OD, null, '1 month'],
+  ['ferrous-ascorbate-tab', 'ferrous ascorbate + folic acid', '100 mg + 1.5 mg', 'Tablet', 'iron', [], '1', OD, AFTER_FOOD, '1 month'],
+];
+
+// prettier-ignore
+const ORTHOPAEDICS: Row[] = [
+  ['aceclofenac-100-tab', 'aceclofenac', '100 mg', 'Tablet', 'nsaid', ['nsaid'], '1', BD, AFTER_FOOD, '5 days'],
+  ['etoricoxib-90-tab', 'etoricoxib', '90 mg', 'Tablet', 'nsaid', ['nsaid'], '1', OD, AFTER_FOOD, '5 days'],
+  ['ortho-paracetamol-650-tab', 'paracetamol', '650 mg', 'Tablet', 'analgesic', [], '1', TDS, AFTER_FOOD, '5 days'],
+  ['ortho-tramadol-50-cap', 'tramadol', '50 mg', 'Capsule', 'opioid', ['opioid'], '1', SOS, AFTER_FOOD, '3 days'],
+  ['thiocolchicoside-4-cap', 'thiocolchicoside', '4 mg', 'Capsule', 'muscle-relaxant', [], '1', BD, AFTER_FOOD, '5 days'],
+  ['ortho-pantoprazole-40-tab', 'pantoprazole', '40 mg', 'Tablet', 'ppi', [], '1', OD, BEFORE_BREAKFAST, '5 days'],
+  ['calcium-vitd3-tab', 'calcium carbonate + vitamin d3', '500 mg + 250 IU', 'Tablet', 'mineral', [], '1', BD, AFTER_FOOD, '3 months'],
+  ['ortho-vitamin-d3-60k-sachet', 'cholecalciferol', '60000 IU', 'Sachet', 'vitamin', [], '1 in milk', 'Once a week', null, '8 weeks'],
+  ['glucosamine-1500-sachet', 'glucosamine sulphate', '1500 mg', 'Powder sachet', 'supplement', [], '1', OD, AFTER_FOOD, '3 months'],
+  ['alendronate-70-tab', 'alendronate', '70 mg', 'Tablet', 'bisphosphonate', [], '1 once a week', 'Once a week', '30 min before breakfast', '3 months'],
+  ['ortho-cefuroxime-500-tab', 'cefuroxime', '500 mg', 'Tablet', 'cephalosporin', ['cephalosporin'], '1', BD, AFTER_FOOD, '5 days'],
+  ['ortho-amox-clav-625-tab', 'amoxicillin + clavulanic acid', '625 mg', 'Tablet', 'penicillin', ['penicillin'], '1', BD, AFTER_FOOD, '5 days'],
+  ['diclofenac-1-gel', 'diclofenac', '1%', 'Gel (30 g)', 'topical-nsaid', ['nsaid'], 'Apply thin layer', TDS, null, '2 weeks'],
+  ['diclofenac-patch', 'diclofenac', '200 mg', 'Transdermal patch', 'nsaid', ['nsaid'], '1 patch', '1-0-0-0', null, '5 days'],
+  ['diclofenac-75-inj', 'diclofenac', '75 mg/ml', 'Injection (IM)', 'nsaid', ['nsaid'], '1 ml', 'Once', null, '1 day'],
+  ['methylprednisolone-40-inj', 'methylprednisolone acetate', '40 mg/ml', 'Injection (local)', 'steroid', [], '1 ml', 'Once', null, '1 day'],
+  ['triamcinolone-40-inj', 'triamcinolone acetonide', '40 mg/ml', 'Injection (local)', 'steroid', [], '1 ml', 'Once', null, '1 day'],
+  ['lignocaine-2-inj', 'lignocaine', '2%', 'Injection (local)', 'local-anaesthetic', [], '2 ml', 'Once', null, '1 day'],
+  ['hyaluronate-knee-inj', 'sodium hyaluronate', '20 mg/2 ml', 'Injection (intra-articular)', 'viscosupplement', [], '2 ml', 'Once', null, '1 day'],
+];
+
+// prettier-ignore
+const PAIN: Row[] = [
+  ['pregabalin-75-cap', 'pregabalin', '75 mg', 'Capsule', 'gabapentinoid', [], '1', HS, null, '2 weeks'],
+  ['gabapentin-300-cap', 'gabapentin', '300 mg', 'Capsule', 'gabapentinoid', [], '1', HS, null, '2 weeks'],
+  ['duloxetine-30-cap', 'duloxetine', '30 mg', 'Capsule', 'snri', [], '1', OD, AFTER_FOOD, '1 month'],
+  ['amitriptyline-10-tab', 'amitriptyline', '10 mg', 'Tablet', 'tca', [], '1', HS, null, '1 month'],
+  ['nortriptyline-10-tab', 'nortriptyline', '10 mg', 'Tablet', 'tca', [], '1', HS, null, '1 month'],
+  ['carbamazepine-200-tab', 'carbamazepine', '200 mg', 'Tablet', 'antiepileptic', [], '1', BD, null, '1 month'],
+  ['tapentadol-50-tab', 'tapentadol', '50 mg', 'Tablet', 'opioid', ['opioid'], '1', SOS, AFTER_FOOD, '5 days'],
+  ['pain-tramadol-paracetamol-tab', 'tramadol + paracetamol', '37.5 mg + 325 mg', 'Tablet', 'opioid', ['opioid'], '1', BD, AFTER_FOOD, '5 days'],
+  ['naproxen-250-tab', 'naproxen', '250 mg', 'Tablet', 'nsaid', ['nsaid'], '1', BD, AFTER_FOOD, '5 days'],
+  ['pain-etoricoxib-60-tab', 'etoricoxib', '60 mg', 'Tablet', 'nsaid', ['nsaid'], '1', OD, AFTER_FOOD, '5 days'],
+  ['sumatriptan-50-tab', 'sumatriptan', '50 mg', 'Tablet', 'triptan', [], '1', SOS, null, '1 month'],
+  ['propranolol-20-tab', 'propranolol', '20 mg', 'Tablet', 'beta-blocker', [], '1', BD, null, '1 month'],
+  ['flunarizine-10-tab', 'flunarizine', '10 mg', 'Tablet', 'ccb', [], '1', HS, null, '1 month'],
+  ['pain-methylcobalamin-1500-tab', 'methylcobalamin', '1500 mcg', 'Tablet', 'vitamin', [], '1', OD, null, '1 month'],
+  ['buprenorphine-5-patch', 'buprenorphine', '5 mcg/hour', 'Transdermal patch', 'opioid', ['opioid'], '1 patch', 'Once a week', null, '4 weeks'],
+  ['lidocaine-5-patch', 'lidocaine', '5%', 'Transdermal patch', 'local-anaesthetic', [], '1 patch, 12 h on, 12 h off', '1-0-0-0', null, '2 weeks'],
+  ['capsaicin-0075-cream', 'capsaicin', '0.075%', 'Cream (30 g)', 'topical-analgesic', [], 'Apply thin layer', TDS, null, '4 weeks'],
+  ['pain-diclofenac-gel', 'diclofenac diethylamine', '1.16%', 'Gel (30 g)', 'topical-nsaid', ['nsaid'], 'Apply thin layer', TDS, null, '2 weeks'],
+  ['pain-methylprednisolone-80-inj', 'methylprednisolone acetate', '80 mg/2 ml', 'Injection (epidural)', 'steroid', [], '2 ml', 'Once', null, '1 day'],
+  ['bupivacaine-05-inj', 'bupivacaine', '0.5%', 'Injection (local)', 'local-anaesthetic', [], '5 ml', 'Once', null, '1 day'],
+];
+
+// prettier-ignore
+const GYNAECOLOGY: Row[] = [
+  ['folic-acid-5-tab', 'folic acid', '5 mg', 'Tablet', 'vitamin', [], '1', OD, null, '3 months'],
+  ['iron-folic-tab', 'ferrous fumarate + folic acid', '100 mg + 0.5 mg', 'Tablet', 'iron', [], '1', OD, AFTER_FOOD, '3 months'],
+  ['gyn-calcium-vitd3-tab', 'calcium carbonate + vitamin d3', '500 mg + 250 IU', 'Tablet', 'mineral', [], '1', BD, AFTER_FOOD, '3 months'],
+  ['doxylamine-pyridoxine-tab', 'doxylamine + pyridoxine', '10 mg + 10 mg', 'Tablet (DR)', 'antiemetic-pregnancy', [], '1', HS, null, '2 weeks'],
+  ['progesterone-200-cap', 'micronised progesterone', '200 mg', 'Capsule', 'progestogen', [], '1', HS, null, '2 weeks'],
+  ['progesterone-200-pessary', 'micronised progesterone', '200 mg', 'Vaginal pessary', 'progestogen', [], '1', HS, null, '2 weeks'],
+  ['dydrogesterone-10-tab', 'dydrogesterone', '10 mg', 'Tablet', 'progestogen', [], '1', BD, null, '10 days'],
+  ['clotrimazole-500-pessary', 'clotrimazole', '500 mg', 'Vaginal pessary', 'azole-antifungal', [], '1', 'Once at night', null, '1 day'],
+  ['clotrimazole-2-vaginal-gel', 'clotrimazole', '2%', 'Vaginal gel (20 g)', 'azole-antifungal', [], '1 applicator', HS, null, '3 days'],
+  ['gyn-metronidazole-400-tab', 'metronidazole', '400 mg', 'Tablet', 'nitroimidazole', ['nitroimidazole'], '1', TDS, AFTER_FOOD, '7 days'],
+  ['tranexamic-500-tab', 'tranexamic acid', '500 mg', 'Tablet', 'antifibrinolytic', [], '1', TDS, null, '5 days'],
+  ['mefenamic-500-tab', 'mefenamic acid', '500 mg', 'Tablet', 'nsaid', ['nsaid'], '1', TDS, AFTER_FOOD, '3 days'],
+  ['gyn-drotaverine-80-tab', 'drotaverine', '80 mg', 'Tablet', 'antispasmodic', [], '1', SOS, null, '3 days'],
+  ['levonorgestrel-ee-tab', 'levonorgestrel + ethinyl estradiol', '0.15 mg + 0.03 mg', 'Tablet (21-day pack)', 'hormonal-contraceptive', [], '1', HS, null, '3 months'],
+  ['gyn-metformin-500-tab', 'metformin', '500 mg', 'Tablet', 'biguanide', [], '1', BD, AFTER_FOOD, '3 months'],
+  ['labetalol-100-tab', 'labetalol', '100 mg', 'Tablet', 'antihypertensive-pregnancy', [], '1', BD, null, '1 month'],
+  ['gyn-aspirin-75-tab', 'aspirin', '75 mg', 'Tablet', 'antiplatelet', ['nsaid'], '1', HS, AFTER_FOOD, '3 months'],
+  ['gyn-cefixime-200-tab', 'cefixime', '200 mg', 'Tablet', 'cephalosporin', ['cephalosporin'], '1', BD, AFTER_FOOD, '5 days'],
+  ['gyn-clotrimazole-1-cream', 'clotrimazole', '1%', 'Cream (15 g)', 'topical-antifungal', [], 'Apply thin layer', BD, null, '2 weeks'],
+];
+
 export const MEDICINES: Medicine[] = [
   ...build('gastro', GASTRO),
   ...build('eye', EYE),
   ...build('urology', UROLOGY),
   ...build('dermatology', DERMATOLOGY),
   ...build('paediatrics', PAEDIATRICS),
+  ...build('general_medicine', GENERAL_MEDICINE),
+  ...build('orthopaedics', ORTHOPAEDICS),
+  ...build('pain', PAIN),
+  ...build('gynaecology', GYNAECOLOGY),
 ];
 
 export const ORDER_SETS: OrderSet[] = [
@@ -482,5 +649,86 @@ export const ORDER_SETS: OrderSet[] = [
     specialty: 'paediatrics',
     name: 'Otitis media (child)',
     lines: [{ medicineId: 'amoxicillin-250-susp' }, { medicineId: 'paracetamol-250-susp', frequency: SOS }],
+  },
+  // DIG-127
+  {
+    id: 'diabetes-starter',
+    specialty: 'general_medicine',
+    name: 'Type 2 diabetes starter',
+    lines: [{ medicineId: 'metformin-500-tab' }, { medicineId: 'atorvastatin-10-tab' }],
+  },
+  {
+    id: 'hypertension-starter',
+    specialty: 'general_medicine',
+    name: 'Hypertension starter',
+    lines: [{ medicineId: 'telmisartan-40-tab' }, { medicineId: 'amlodipine-5-tab' }],
+  },
+  {
+    id: 'urti',
+    specialty: 'general_medicine',
+    name: 'Upper respiratory infection',
+    lines: [{ medicineId: 'paracetamol-500-tab' }, { medicineId: 'med-levocetirizine-5-tab' }],
+  },
+  {
+    id: 'acute-low-back-pain',
+    specialty: 'orthopaedics',
+    name: 'Acute low back pain',
+    lines: [
+      { medicineId: 'aceclofenac-100-tab' },
+      { medicineId: 'thiocolchicoside-4-cap' },
+      { medicineId: 'ortho-pantoprazole-40-tab' },
+      { medicineId: 'diclofenac-1-gel' },
+    ],
+  },
+  {
+    id: 'knee-oa',
+    specialty: 'orthopaedics',
+    name: 'Knee osteoarthritis',
+    lines: [
+      { medicineId: 'ortho-paracetamol-650-tab' },
+      { medicineId: 'calcium-vitd3-tab' },
+      { medicineId: 'diclofenac-1-gel' },
+    ],
+  },
+  {
+    id: 'post-fracture',
+    specialty: 'orthopaedics',
+    name: 'After fracture fixation',
+    lines: [
+      { medicineId: 'ortho-cefuroxime-500-tab' },
+      { medicineId: 'aceclofenac-100-tab' },
+      { medicineId: 'ortho-pantoprazole-40-tab' },
+      { medicineId: 'calcium-vitd3-tab' },
+    ],
+  },
+  {
+    id: 'neuropathic-pain',
+    specialty: 'pain',
+    name: 'Neuropathic pain',
+    lines: [{ medicineId: 'pregabalin-75-cap' }, { medicineId: 'pain-methylcobalamin-1500-tab' }],
+  },
+  {
+    id: 'migraine-prophylaxis',
+    specialty: 'pain',
+    name: 'Migraine prevention',
+    lines: [{ medicineId: 'propranolol-20-tab' }, { medicineId: 'sumatriptan-50-tab' }],
+  },
+  {
+    id: 'early-pregnancy',
+    specialty: 'gynaecology',
+    name: 'Early pregnancy',
+    lines: [{ medicineId: 'folic-acid-5-tab' }, { medicineId: 'doxylamine-pyridoxine-tab' }],
+  },
+  {
+    id: 'antenatal-supplements',
+    specialty: 'gynaecology',
+    name: 'Antenatal supplements',
+    lines: [{ medicineId: 'iron-folic-tab' }, { medicineId: 'gyn-calcium-vitd3-tab' }],
+  },
+  {
+    id: 'vaginal-candidiasis',
+    specialty: 'gynaecology',
+    name: 'Vaginal candidiasis',
+    lines: [{ medicineId: 'clotrimazole-500-pessary' }, { medicineId: 'gyn-clotrimazole-1-cream' }],
   },
 ];

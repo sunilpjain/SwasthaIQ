@@ -6,6 +6,15 @@ import { DB, type Db } from '../db/database';
 import { CATALOGUE_NOTE, MEDICINES, ORDER_SETS } from './catalogue';
 
 /** How an Rx line names a catalogue medicine: "pantoprazole 40 mg" (DIG-69/70). */
+/** Generic, strength and form: what the doctor sees in the picker. */
+const pickerName = (m: Medicine) => `${m.generic} ${m.strength} ${m.form}`.toLowerCase();
+
+/** The first of each medicine by picker name. */
+function onceEach(list: Medicine[]): Medicine[] {
+  const seen = new Set<string>();
+  return list.filter((m) => !seen.has(pickerName(m)) && !!seen.add(pickerName(m)));
+}
+
 export const medicineName = (m: Pick<Medicine, 'generic' | 'strength'>) => `${m.generic} ${m.strength}`;
 
 const normalise = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
@@ -13,20 +22,25 @@ const normalise = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim();
 /** Medicine catalogue and order sets (DIG-69). */
 @Injectable()
 export class MedicinesService {
-  private readonly byName = new Map(MEDICINES.map((m) => [normalise(medicineName(m)), m]));
+  /** The first list's copy of each medicine (gastro, eye, …). */
+  private readonly byName = new Map([...MEDICINES].reverse().map((m) => [normalise(medicineName(m)), m]));
 
   constructor(@Inject(DB) private readonly db: Db) {}
 
-  /** The doctor's specialty list first; the other specialty's medicines are included for search. */
+  /**
+   * The doctor's specialty list first; the other specialties' medicines are included for search.
+   * DIG-127: a medicine on several lists (paracetamol, pantoprazole …) is listed once, as the
+   * doctor's own where it is one.
+   */
   async catalogue(user: AuthUser): Promise<MedicineCatalogue> {
     const specialty = await this.specialty(user);
     const mine = (s: Specialty) => (specialty ? s === specialty : true);
     return {
       note: CATALOGUE_NOTE,
-      medicines: [
+      medicines: onceEach([
         ...MEDICINES.filter((m) => mine(m.specialty)),
         ...MEDICINES.filter((m) => !mine(m.specialty)),
-      ],
+      ]),
       orderSets: ORDER_SETS.filter((o) => mine(o.specialty)),
     };
   }
@@ -44,9 +58,14 @@ export class MedicinesService {
       WHERE v.doctor_id = ${user.id} AND v.status = 'signed'
       GROUP BY lower(l.medicine_generic)
       ORDER BY count(*) DESC, max(v.visit_date) DESC, 1`.execute(this.db);
+    // The doctor's own copy of a medicine that is on several lists.
+    const specialty = await this.specialty(user);
+    const own = new Map(
+      MEDICINES.filter((m) => m.specialty === specialty).map((m) => [normalise(medicineName(m)), m]),
+    );
     const out: MedicineFavourite[] = [];
     for (const r of rows.rows) {
-      const m = this.byName.get(normalise(r.name));
+      const m = own.get(normalise(r.name)) ?? this.byName.get(normalise(r.name));
       if (m) out.push({ medicineId: m.id, uses: Number(r.uses) });
       if (out.length >= limit) break;
     }

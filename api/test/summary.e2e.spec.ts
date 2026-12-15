@@ -269,6 +269,17 @@ describe('A4 consultation summary (DIG-72/73)', () => {
         .expect(400);
     });
 
+    it('DIG-127: starts from the specialty’s default until the doctor saves their own', async () => {
+      const id = seedUuid('user:samradnyee');
+      await t.db.updateTable('users').set({ specialty: 'orthopaedics' }).where('id', '=', id).execute();
+      try {
+        expect((await me(samradnyee).expect(200)).body).toEqual({ hidden: ['family-and-social-history'] });
+      } finally {
+        await t.db.updateTable('users').set({ specialty: 'eye' }).where('id', '=', id).execute();
+      }
+      expect((await me(samradnyee).expect(200)).body).toEqual({ hidden: [] });
+    });
+
     it('lets the doctor choose sections for one print, audited without text', async () => {
       const res = await http()
         .get(`/visits/${V}/summary.pdf?hide=allergy&custom=1`)

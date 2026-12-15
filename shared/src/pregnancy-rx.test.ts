@@ -46,6 +46,10 @@ test('each rule × T1 / early T2 / late T2 / T3 / breastfeeding / neither (DIG-1
     'five-ari': ['avoid', 'avoid', 'avoid', 'avoid', 'avoid'],
     'azole-antifungal': ['caution', 'caution', 'caution', 'caution', 'caution'],
     nitrofurantoin: ['safe', 'safe', 'safe', 'safe', 'caution'],
+    // DIG-127
+    'ace-arb': ['avoid', 'avoid', 'avoid', 'avoid', 'caution'],
+    statin: ['avoid', 'avoid', 'avoid', 'avoid', 'avoid'],
+    warfarin: ['avoid', 'avoid', 'avoid', 'avoid', 'safe'],
   };
   assert.deepEqual(Object.keys(table).sort(), [...PREGNANCY_RULE_IDS].sort());
   for (const [rule, levels] of Object.entries(table) as [PregnancyRuleId, L[]][]) {
