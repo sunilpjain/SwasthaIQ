@@ -18,6 +18,7 @@ const detail = (pain: PatientDetail['pain']): PatientDetail =>
     immunisations: [],
     development: [],
     ipss: null,
+    skinSeverity: null,
     urology: null,
   }) as PatientDetail;
 
@@ -60,6 +61,25 @@ describe('patient summary cards: pain (DIG-123)', () => {
     const severe = { ...d, ipss: { total: 24, qol: 5, visitDate: '2026-11-30', previous: null } };
     expect(patientCards(severe, 0, null, { ipss: true }).find((c) => c.id === 'ipss')?.attention).toBe(true);
     expect(patientCards(d, 0, null, { pain: true }).some((c) => c.id === 'ipss')).toBe(false);
+  });
+
+  it('shows PASI and DLQI for dermatology (DIG-134)', () => {
+    const d = {
+      ...detail(null),
+      skinSeverity: {
+        pasi: { value: 8.4, previous: 14.2, visitDate: '2026-12-01' },
+        dlqi: { value: 6, previous: null, visitDate: '2026-12-01' },
+      },
+    };
+    expect(patientCards(d, 0, null, { skinSeverity: true }).find((c) => c.id === 'severity')).toEqual({
+      id: 'severity',
+      summary: 'PASI 8.4 (was 14.2) · DLQI 6 (moderate effect)',
+      attention: false,
+    });
+    expect(
+      patientCards(detail(null), 0, null, { skinSeverity: true }).find((c) => c.id === 'severity')?.summary,
+    ).toBeNull();
+    expect(patientCards(d, 0, null, { ipss: true }).some((c) => c.id === 'severity')).toBe(false);
   });
 
   it('shows recovery for orthopaedics, amber when a milestone is behind (DIG-124)', () => {

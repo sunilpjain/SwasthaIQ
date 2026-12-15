@@ -84,6 +84,7 @@ import PainCard from './PainSection';
 import IpssCard from './IpssSection';
 import UrologyCard from './UrologySection';
 import LesionsCard from './LesionsSection';
+import SkinSeverityCard from './SkinSeveritySection';
 import GrowthCard from './GrowthSection';
 import ImmunisationConsultCard from './ImmunisationSection';
 import DevelopmentCard from './DevelopmentSection';
@@ -968,6 +969,9 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                         <UrologyCard d={d} readOnly={readOnly} />
                       ) : null}
                       {SPECIALTY[specialty].lesions ? <LesionsCard d={d} readOnly={readOnly} /> : null}
+                      {SPECIALTY[specialty].skinSeverity ? (
+                        <SkinSeverityCard d={d} readOnly={readOnly} />
+                      ) : null}
                       <PhotosCard
                         patientId={p.id}
                         visitId={state.visitId}
