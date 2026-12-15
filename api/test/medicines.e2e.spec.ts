@@ -25,7 +25,7 @@ describe('medicine catalogue (DIG-69)', () => {
   it('lists the doctor’s specialty first, with only their order sets', async () => {
     const gastro = (await get('/medicines', saiyam).expect(200)).body as MedicineCatalogue;
     expect(gastro.note).toMatch(/not a validated formulary/);
-    expect(gastro.medicines).toHaveLength(110); // DIG-129: with urology and dermatology
+    expect(gastro.medicines).toHaveLength(124); // DIG-129: with urology and dermatology; DIG-122: paediatrics
     expect(gastro.medicines[0]?.specialty).toBe('gastro');
     expect(gastro.orderSets.map((o) => o.name)).toEqual(['GERD', 'IBS', 'Post-lap cholecystectomy']);
     const eye = (await get('/medicines', samradnyee).expect(200)).body as MedicineCatalogue;

@@ -1,4 +1,5 @@
 import type { AllergyClass, Medicine, RxLineInput, RxOverride, RxWarningKind } from '../index';
+import { paedsDoseCheck } from './paeds-dose';
 import { pregnancyRxWarning, type PregnancyContext } from './pregnancy-rx';
 
 /**
@@ -69,6 +70,8 @@ export interface CheckInput {
   otherRx: { by: string; lines: Pick<RxLineInput, 'medicineId' | 'medicineGeneric'>[] }[];
   /** DIG-126: pregnant (with weeks) or breastfeeding on the visit day; null or left out = neither. */
   pregnancy?: PregnancyContext;
+  /** DIG-122: a patient under 18, with the weight for the dose check (null: none recent). */
+  child?: { weightKg: number | null } | null;
 }
 
 export function checkRx(input: CheckInput): RxWarning[] {
@@ -132,6 +135,14 @@ export function checkRx(input: CheckInput): RxWarning[] {
     }
   }
 
+  // DIG-122: a child's dose against the weight. Warnings only; the notes come from doseNotes().
+  if (input.child) {
+    for (const l of input.lines) {
+      const w = paedsDoseCheck(l, doseMedicine(l, input.catalogue, byId), input.child.weightKg)?.warning;
+      if (w) out.push({ rxLineId: l.id, kind: 'dose', rule: w.rule, text: w.text });
+    }
+  }
+
   // Duplicates within this Rx: the same medicine (any strength or form), or two of one class.
   input.lines.forEach((l, i) => {
     const m = med(l);
@@ -181,6 +192,33 @@ export function checkRx(input: CheckInput): RxWarning[] {
         });
       }
     }
+  }
+  return out;
+}
+
+/** The catalogue medicine of a line; a typed line by its generic name and form. */
+function doseMedicine(
+  l: RxLineInput,
+  catalogue: Medicine[],
+  byId: Map<string, Medicine>,
+): Medicine | undefined {
+  if (l.medicineId) return byId.get(l.medicineId);
+  const base = genericBase(l.medicineGeneric);
+  return catalogue.find((c) => c.generic === base && c.form === l.form);
+}
+
+/** DIG-122: the line under each Rx line of a child ("≈ 45 mg/kg/day …"), by line id. */
+export function doseNotes(
+  lines: RxLineInput[],
+  catalogue: Medicine[],
+  child: { weightKg: number | null } | null,
+): Record<string, string> {
+  if (!child) return {};
+  const byId = new Map(catalogue.map((m) => [m.id, m]));
+  const out: Record<string, string> = {};
+  for (const l of lines) {
+    const c = paedsDoseCheck(l, doseMedicine(l, catalogue, byId), child.weightKg);
+    if (c) out[l.id] = c.note;
   }
   return out;
 }

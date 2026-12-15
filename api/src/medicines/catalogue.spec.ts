@@ -1,4 +1,4 @@
-import { ALLERGY_CLASSES, PREGNANCY_RULE_IDS } from '@swasthyaiq/shared';
+import { ALLERGY_CLASSES, mgPerMl, PREGNANCY_RULE_IDS } from '@swasthyaiq/shared';
 import { MEDICINES, ORDER_SETS, routeOf } from './catalogue';
 
 const FREQUENCY = /^([0-9½]-){3}[0-9½]$|^SOS$|× a day$|through the day$/;
@@ -12,6 +12,8 @@ describe('medicine catalogue (DIG-69)', () => {
     // DIG-129
     expect(MEDICINES.filter((m) => m.specialty === 'urology')).toHaveLength(18);
     expect(MEDICINES.filter((m) => m.specialty === 'dermatology')).toHaveLength(32);
+    // DIG-122
+    expect(MEDICINES.filter((m) => m.specialty === 'paediatrics')).toHaveLength(14);
     expect(new Set(MEDICINES.map((m) => m.id)).size).toBe(MEDICINES.length);
     const names = MEDICINES.map((m) => `${m.generic} ${m.strength} ${m.form}`);
     expect(new Set(names).size).toBe(names.length);
@@ -46,6 +48,9 @@ describe('medicine catalogue (DIG-69)', () => {
       'Acne',
       'Scabies',
       'Psoriasis (limited)',
+      'Fever (child)',
+      'Acute diarrhoea (child)',
+      'Otitis media (child)',
     ]);
     expect(new Set(ORDER_SETS.map((o) => o.id)).size).toBe(ORDER_SETS.length);
     for (const o of ORDER_SETS) {
@@ -102,5 +107,23 @@ describe('medicine catalogue (DIG-69)', () => {
     expect(routeOf('Tablet (SR)')).toBe('oral');
     expect(routeOf('Sachet')).toBe('oral');
     expect(routeOf('Oral solution')).toBe('oral');
+  });
+
+  it('DIG-122: paediatric liquids carry a mg/kg/day range and maximums, doses in ml', () => {
+    const paeds = MEDICINES.filter((m) => m.specialty === 'paediatrics');
+    for (const m of paeds) {
+      if (m.paedsDose) {
+        const [min, max] = m.paedsDose.mgPerKgDay;
+        expect(min).toBeGreaterThan(0);
+        expect(max).toBeGreaterThan(min);
+        expect(m.paedsDose.maxDailyMg).toBeGreaterThanOrEqual(m.paedsDose.maxSingleMg);
+        // A dose range needs a strength the check can read, and a default dose in ml.
+        expect(mgPerMl(m.strength)).not.toBeNull();
+        expect(m.defaults.dose).toMatch(/^\d+(\.\d+)? ml$/);
+      }
+    }
+    expect(paeds.filter((m) => m.paedsDose)).toHaveLength(11);
+    // Only paediatrics carries dose ranges.
+    expect(MEDICINES.filter((m) => m.paedsDose && m.specialty !== 'paediatrics')).toEqual([]);
   });
 });

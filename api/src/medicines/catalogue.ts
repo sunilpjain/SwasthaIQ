@@ -4,6 +4,7 @@ import type {
   MedicineDefaults,
   MedicineRoute,
   OrderSet,
+  PaedsDose,
   PregnancyRuleId,
   Specialty,
 } from '@swasthyaiq/shared';
@@ -89,6 +90,8 @@ const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>>
     antimalarial: 'safe',
     antiviral: 'safe',
     antiparasitic: 'no-data',
+    // DIG-122: paediatrics.
+    mineral: 'safe',
   },
   // Eye drops and ointments: little reaches the blood, so most are safe.
   eye: {
@@ -164,6 +167,7 @@ function build(specialty: Specialty, rows: Row[]): Medicine[] {
         therapeuticClass,
         allergyClasses,
         pregnancyRule: pregnancyRuleFor(route, therapeuticClass),
+        ...(PAEDS_DOSE[id] ? { paedsDose: PAEDS_DOSE[id] } : {}),
         defaults,
       };
     },
@@ -308,11 +312,49 @@ const DERMATOLOGY: Row[] = [
   ['minoxidil-5-solution', 'minoxidil', '5%', 'Solution (60 ml)', 'topical-minoxidil', [], '1 ml', BD, null, '3 months'],
 ];
 
+/**
+ * DIG-122: children's syrups, suspensions and drops. Liquid strengths are per ml ("250 mg/5 ml"),
+ * doses in ml. DRAFT for the paediatrician to confirm; ranges are common textbook values.
+ */
+// prettier-ignore
+const PAEDIATRICS: Row[] = [
+  ['paracetamol-250-susp', 'paracetamol', '250 mg/5 ml', 'Oral suspension', 'analgesic', [], '5 ml', QID, null, '3 days'],
+  ['paracetamol-120-syr', 'paracetamol', '120 mg/5 ml', 'Syrup', 'analgesic', [], '5 ml', QID, null, '3 days'],
+  ['paracetamol-100-drops', 'paracetamol', '100 mg/ml', 'Oral drops', 'analgesic', [], '0.6 ml', QID, null, '3 days'],
+  ['ibuprofen-100-susp', 'ibuprofen', '100 mg/5 ml', 'Oral suspension', 'nsaid', ['nsaid'], '5 ml', TDS, AFTER_FOOD, '3 days'],
+  ['amoxicillin-250-susp', 'amoxicillin', '250 mg/5 ml', 'Oral suspension', 'penicillin', ['penicillin'], '5 ml', TDS, null, '5 days'],
+  ['amox-clav-228-susp', 'amoxicillin + clavulanic acid', '200 mg + 28.5 mg/5 ml', 'Oral suspension', 'penicillin', ['penicillin'], '5 ml', BD, null, '5 days'],
+  ['azithromycin-200-susp', 'azithromycin', '200 mg/5 ml', 'Oral suspension', 'macrolide', [], '5 ml', OD, null, '3 days'],
+  ['cefixime-100-susp', 'cefixime', '100 mg/5 ml', 'Oral suspension', 'cephalosporin', ['cephalosporin'], '5 ml', BD, null, '7 days'],
+  ['metronidazole-200-susp', 'metronidazole', '200 mg/5 ml', 'Oral suspension', 'nitroimidazole', ['nitroimidazole'], '5 ml', TDS, AFTER_FOOD, '5 days'],
+  ['cetirizine-5-syr', 'cetirizine', '5 mg/5 ml', 'Syrup', 'antihistamine', [], '2.5 ml', BD, null, '5 days'],
+  ['ondansetron-2-syr', 'ondansetron', '2 mg/5 ml', 'Syrup', 'antiemetic', [], '2.5 ml', SOS, null, '2 days'],
+  ['zinc-20-syr', 'zinc sulphate', '20 mg/5 ml', 'Syrup', 'mineral', [], '5 ml', OD, null, '14 days'],
+  ['ors-lo-sachet', 'oral rehydration salts (low osmolarity)', '20.5 g', 'Sachet', 'rehydration', [], '1 sachet in 1 litre water', 'Sip through the day', null, '3 days'],
+  ['albendazole-400-susp', 'albendazole', '400 mg/10 ml', 'Oral suspension', 'antiparasitic', [], '10 ml', OD, null, '1 day'],
+];
+
+/** DIG-122: mg/kg/day range and maximums, by catalogue id. Fixed-dose medicines have none. */
+const PAEDS_DOSE: Record<string, PaedsDose> = {
+  'paracetamol-250-susp': { mgPerKgDay: [30, 60], maxSingleMg: 1000, maxDailyMg: 4000 },
+  'paracetamol-120-syr': { mgPerKgDay: [30, 60], maxSingleMg: 1000, maxDailyMg: 4000 },
+  'paracetamol-100-drops': { mgPerKgDay: [30, 60], maxSingleMg: 1000, maxDailyMg: 4000 },
+  'ibuprofen-100-susp': { mgPerKgDay: [15, 30], maxSingleMg: 400, maxDailyMg: 1200 },
+  'amoxicillin-250-susp': { mgPerKgDay: [25, 90], maxSingleMg: 1000, maxDailyMg: 3000 },
+  'amox-clav-228-susp': { mgPerKgDay: [25, 45], maxSingleMg: 875, maxDailyMg: 1750 },
+  'azithromycin-200-susp': { mgPerKgDay: [5, 12], maxSingleMg: 500, maxDailyMg: 500 },
+  'cefixime-100-susp': { mgPerKgDay: [6, 10], maxSingleMg: 400, maxDailyMg: 400 },
+  'metronidazole-200-susp': { mgPerKgDay: [15, 40], maxSingleMg: 800, maxDailyMg: 2400 },
+  'cetirizine-5-syr': { mgPerKgDay: [0.2, 0.5], maxSingleMg: 10, maxDailyMg: 10 },
+  'ondansetron-2-syr': { mgPerKgDay: [0.1, 0.45], maxSingleMg: 8, maxDailyMg: 16 },
+};
+
 export const MEDICINES: Medicine[] = [
   ...build('gastro', GASTRO),
   ...build('eye', EYE),
   ...build('urology', UROLOGY),
   ...build('dermatology', DERMATOLOGY),
+  ...build('paediatrics', PAEDIATRICS),
 ];
 
 export const ORDER_SETS: OrderSet[] = [
@@ -421,5 +463,24 @@ export const ORDER_SETS: OrderSet[] = [
       { medicineId: 'calcipotriol-0005-ointment', frequency: '0-0-0-1' },
       { medicineId: 'paraffin-emollient-cream' },
     ],
+  },
+  // DIG-122: paediatrics.
+  {
+    id: 'paeds-fever',
+    specialty: 'paediatrics',
+    name: 'Fever (child)',
+    lines: [{ medicineId: 'paracetamol-250-susp', frequency: SOS }],
+  },
+  {
+    id: 'paeds-diarrhoea',
+    specialty: 'paediatrics',
+    name: 'Acute diarrhoea (child)',
+    lines: [{ medicineId: 'ors-lo-sachet' }, { medicineId: 'zinc-20-syr' }],
+  },
+  {
+    id: 'paeds-otitis',
+    specialty: 'paediatrics',
+    name: 'Otitis media (child)',
+    lines: [{ medicineId: 'amoxicillin-250-susp' }, { medicineId: 'paracetamol-250-susp', frequency: SOS }],
   },
 ];

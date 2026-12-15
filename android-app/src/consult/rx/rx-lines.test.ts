@@ -6,6 +6,7 @@ import {
   durationDays,
   lineFromMedicine,
   lineSig,
+  mlDoseChips,
   lineTitle,
   linesFromLastRx,
   linesFromOrderSet,
@@ -73,6 +74,24 @@ describe('prescription builder helpers (DIG-70)', () => {
     expect(lineSig(l)).toBe('Thin layer · 1-0-0-1 · topical · apply to both elbows · 2 weeks');
     expect(quantity(l)).toBeNull();
     expect(localInstruction(l, 'hi')).toContain('both elbows');
+  });
+
+  it('DIG-122: a syrup is dosed in ml, with quick ml amounts', () => {
+    const SYRUP = med({
+      id: 'paracetamol-250-susp',
+      specialty: 'paediatrics',
+      generic: 'paracetamol',
+      strength: '250 mg/5 ml',
+      form: 'Oral suspension',
+      route: 'oral',
+      therapeuticClass: 'analgesic',
+      defaults: { dose: '5 ml', frequency: '1-0-0-1', timing: null, duration: '3 days' },
+    });
+    const l = lineFromMedicine(SYRUP, 's');
+    expect(lineSig(l)).toBe('5 ml · 1-0-0-1 · oral · 3 days');
+    expect(quantity(l)).toBeNull();
+    expect(localInstruction(l, 'gu')).toContain('5 ml');
+    expect(mlDoseChips(l.form)).toContain('5 ml');
   });
 
   it('adds order sets with their own sig, and skips medicines already on the Rx', () => {
