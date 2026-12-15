@@ -74,6 +74,7 @@ import {
 } from './pick-lists';
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
 import PainCard from './PainSection';
+import IpssCard from './IpssSection';
 import GrowthCard from './GrowthSection';
 import ImmunisationConsultCard from './ImmunisationSection';
 import DevelopmentCard from './DevelopmentSection';
@@ -893,6 +894,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     />
                   ) : null}
                   {SPECIALTY[specialty].painScore ? <PainCard d={d} readOnly={readOnly} /> : null}
+                  {SPECIALTY[specialty].ipss ? <IpssCard d={d} readOnly={readOnly} /> : null}
                   {SPECIALTY[specialty].recovery ? (
                     <RecoveryCard
                       d={d}

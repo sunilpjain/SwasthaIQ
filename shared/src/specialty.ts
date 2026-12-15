@@ -54,6 +54,8 @@ export interface SpecialtyInfo {
   immunisation: boolean;
   /** DIG-121: the developmental milestones checklist and the Development card. */
   development: boolean;
+  /** DIG-130: the IPSS prostate symptom score in the consult and the IPSS card. */
+  ipss: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -73,6 +75,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -90,6 +93,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -107,6 +111,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -124,6 +129,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: true,
     immunisation: true,
     development: true,
+    ipss: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -141,6 +147,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -158,6 +165,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -175,6 +183,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
   // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
   // both record left / right / both (kidney, ureter, testis; skin lesions).
@@ -194,6 +203,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: true,
   },
   dermatology: {
     opd: 'Skin OPD',
@@ -211,6 +221,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     growth: false,
     immunisation: false,
     development: false,
+    ipss: false,
   },
 };
 

@@ -34,6 +34,22 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(firstToOpen(cards)).toEqual(['history']);
   });
 
+  it('gives urology an IPSS card after pain, amber while partly filled (DIG-130)', () => {
+    const q = (...a: string[]) => Object.fromEntries(a.map((v, i) => [`ipss.q${i + 1}`, typed(v)]));
+    const full = historyCards(
+      'urology',
+      note({ fields: { ...q('3', '2', '2', '1', '3', '1', '2'), 'ipss.qol': typed('4') } }),
+    );
+    expect(full.map((c) => c.id).slice(3, 5)).toEqual(['pain', 'ipss']);
+    expect(full.find((c) => c.id === 'ipss')).toMatchObject({
+      summary: 'IPSS 14/35 (moderate), QoL 4',
+      attention: false,
+    });
+    const partial = historyCards('urology', note({ fields: q('3', '2') })).find((c) => c.id === 'ipss');
+    expect(partial).toMatchObject({ summary: 'IPSS incomplete (2 of 7)', attention: true });
+    expect(historyCards('orthopaedics', note()).some((c) => c.id === 'ipss')).toBe(false);
+  });
+
   it('gives the new specialties the general cards: no P/A, no eye cards (DIG-115)', () => {
     const cards = historyCards(
       'orthopaedics',

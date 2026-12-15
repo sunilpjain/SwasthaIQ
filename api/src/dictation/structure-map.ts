@@ -8,6 +8,9 @@ import {
   NO_ALARM_FEATURES,
   GROWTH_FIELD_KEYS,
   growthWarning,
+  IPSS_FIELD,
+  ipssQol,
+  ipssTotal,
   PAIN_FIELD,
   painScore,
   OTHER_LAB_CODE,
@@ -116,6 +119,12 @@ function fieldItems(note: StructuredNote, specialty: Specialty): Item[] {
       // DIG-119: "75 cm" → "75"; a value outside a child's range is for the doctor to check.
       value = value.replace(/\s*cm$/i, '').trim();
       if (growthWarning(f.key, value)) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+    }
+    if (f.key === IPSS_FIELD.total || f.key === IPSS_FIELD.qol) {
+      // DIG-130: "14/35" → "14"; anything outside 0–35 (QoL 0–6) is for the doctor to check.
+      const n = f.key === IPSS_FIELD.total ? ipssTotal(value) : ipssQol(value);
+      if (n === null) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+      else value = String(n);
     }
     if (f.key === PAIN_FIELD.score) {
       // DIG-123: "6/10" → "6"; anything that isn't a whole 0–10 is for the doctor to check.

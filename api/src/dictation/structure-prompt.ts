@@ -6,6 +6,7 @@ import {
   EYE_FIELD,
   FIELD,
   GROWTH_FIELD,
+  IPSS_FIELD,
   GASTRO_FIELD,
   INVESTIGATION_CHIPS,
   IOP_METHODS,
@@ -179,6 +180,15 @@ const EXAM_HINT: Record<Specialty, string | null> = {
     'Skin examination: each lesion’s type (macule, papule, plaque, vesicle, pustule, nodule, wheal), colour, scale, size, shape, distribution and body sites; hair, nails and mucosa',
 };
 
+/** DIG-130: urology; the doctor confirms. The seven answers are tapped in the consult, not dictated. */
+const IPSS: FieldSpec[] = [
+  {
+    key: IPSS_FIELD.total,
+    hint: 'IPSS (prostate symptom score) total 0–35, one whole number, only when the doctor says the score ("IPSS 14")',
+  },
+  { key: IPSS_FIELD.qol, hint: 'IPSS quality of life score 0–6, one whole number, only when said' },
+];
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   const hint = EXAM_HINT[specialty];
   let specs = SPECS[SPECIALTY[specialty].layout].map((s) =>
@@ -187,6 +197,10 @@ export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   if (SPECIALTY[specialty].growth) {
     const afterWeight = specs.findIndex((s) => s.key === FIELD.weight) + 1;
     specs = [...specs.slice(0, afterWeight), ...GROWTH, ...specs.slice(afterWeight)];
+  }
+  if (SPECIALTY[specialty].ipss) {
+    const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;
+    specs = [...specs.slice(0, afterVitals), ...IPSS, ...specs.slice(afterVitals)];
   }
   if (!SPECIALTY[specialty].painScore) return specs;
   const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;

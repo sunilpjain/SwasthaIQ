@@ -90,6 +90,32 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(odd[0]?.confidence).toBeLessThan(0.85);
   });
 
+  it('DIG-130: urology can dictate the IPSS total and QoL, after the vitals and pain', () => {
+    const uro = fieldSpecs('urology').map((f) => f.key);
+    const after = uro.indexOf('pain.worse_with') + 1;
+    expect(uro.slice(after, after + 2)).toEqual(['ipss.total', 'ipss.qol']);
+    for (const s of ['gastro', 'eye', 'dermatology', 'orthopaedics'] as const) {
+      expect(fieldSpecs(s).some((f) => f.key.startsWith('ipss.'))).toBe(false);
+    }
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'ipss.total', value: '14/35', confidence: 0.95 },
+          { key: 'ipss.qol', value: '9', confidence: 0.95 },
+        ],
+      }),
+      'urology',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [`${i.section}.${i.key}`, i.value])).toEqual([
+      ['ipss.total', '14'],
+      ['ipss.qol', '9'],
+    ]);
+    expect(items[0]?.confidence).toBe(0.95);
+    expect(items[1]?.confidence).toBeLessThan(0.85); // QoL is 0–6
+  });
+
   it('asks paediatrics for length, height and head after the weight (DIG-119)', () => {
     const paeds = fieldSpecs('paediatrics').map((f) => f.key);
     const at = paeds.indexOf('vitals.weight_kg');

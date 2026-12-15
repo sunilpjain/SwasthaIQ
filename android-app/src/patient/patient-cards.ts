@@ -1,5 +1,6 @@
 import {
   gpla,
+  ipssChangeLine,
   painChangeLine,
   pregnancyBanner,
   recoveryLine,
@@ -26,6 +27,7 @@ export function patientCards(
     growth?: boolean;
     immunisation?: boolean;
     development?: boolean;
+    ipss?: boolean;
   } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
   today = '',
@@ -66,6 +68,16 @@ export function patientCards(
             id: 'pain',
             summary: d.pain ? painChangeLine(d.pain.score, d.pain.previous) : null,
             attention: false,
+          },
+        ]
+      : []),
+    ...(show.ipss
+      ? [
+          {
+            id: 'ipss',
+            summary: d.ipss ? ipssChangeLine(d.ipss.total, d.ipss.qol, d.ipss.previous) : null,
+            // Amber when severe (20–35); warns only.
+            attention: (d.ipss?.total ?? 0) >= 20,
           },
         ]
       : []),

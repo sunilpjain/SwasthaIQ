@@ -15,6 +15,7 @@ import type {
   PatientConditionUpdate,
   PatientDetail,
   PainSummary,
+  IpssSummary,
   PendingTest,
   PrescriptionSummary,
   RxLine,
@@ -27,6 +28,8 @@ import {
   DEVELOPMENT_SECTION,
   devMilestone,
   growthNumber,
+  ipssFromRows,
+  IPSS_SECTION,
   painScore,
   parseDevMark,
   type DevelopmentEntry,
@@ -109,6 +112,24 @@ export function painSummary(rows: { visit_date: string; value: string }[]): Pain
   };
 }
 
+const IPSS_TREND_NAME = 'IPSS (prostate symptoms, 0–35)';
+
+/** DIG-130: one signed visit's IPSS with a total (answered in full, or said as a total). */
+export interface IpssVisit {
+  visit_id: string;
+  visit_date: string;
+  total: number;
+  qol: number | null;
+}
+
+/** The newest total and the one before it, for "IPSS 14 (moderate) · QoL 4 · was 21". */
+export function ipssSummary(rows: IpssVisit[]): IpssSummary | null {
+  const last = rows[rows.length - 1];
+  if (!last) return null;
+  const prev = rows[rows.length - 2];
+  return { total: last.total, qol: last.qol, visitDate: last.visit_date, previous: prev?.total ?? null };
+}
+
 @Injectable()
 export class PatientsService {
   constructor(
@@ -165,6 +186,7 @@ export class PatientsService {
       latestLabs,
       pendingTests,
       painRows,
+      ipssRows,
       recovery,
       pregnancy,
       growth,
@@ -177,6 +199,7 @@ export class PatientsService {
       this.latestLabs(patientId),
       this.pendingTests(patientId),
       this.painRows(patientId),
+      this.ipssVisits(patientId),
       this.recovery.progress(patientId),
       this.pregnancies.on(patientId, istToday(new Date())),
       child ? this.growth(patientId) : Promise.resolve([]),
@@ -200,6 +223,7 @@ export class PatientsService {
       latestLabs,
       pendingTests,
       pain: painSummary(painRows),
+      ipss: ipssSummary(ipssRows),
       recovery,
       pregnancy,
       growth,
@@ -232,6 +256,8 @@ export class PatientsService {
     if (iopVisits) out.unshift({ code: 'IOP', name: 'IOP (eye pressure)', count: iopVisits });
     const pain = await this.painRows(patientId);
     if (pain.length) out.unshift({ code: 'PAIN', name: PAIN_TREND_NAME, count: pain.length });
+    const ipss = await this.ipssVisits(patientId);
+    if (ipss.length) out.unshift({ code: 'IPSS', name: IPSS_TREND_NAME, count: ipss.length });
     return out;
   }
 
@@ -245,6 +271,24 @@ export class PatientsService {
       const n = Number.parseFloat(t.replace(',', '.'));
       return Number.isFinite(n) ? n : null;
     };
+    if (c === 'IPSS') {
+      const rows = await this.ipssVisits(patientId);
+      if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No IPSS yet' });
+      return {
+        code: 'IPSS',
+        name: IPSS_TREND_NAME,
+        unit: '/35',
+        refRange: '0–7 mild, 8–19 moderate, 20–35 severe',
+        points: rows.map((r) => ({
+          date: r.visit_date,
+          value: r.total,
+          text: String(r.total),
+          flag: null,
+          series: 'IPSS',
+          visitId: r.visit_id,
+        })),
+      };
+    }
     if (c === 'PAIN') {
       const rows = await this.painRows(patientId);
       if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No pain scores yet' });
@@ -370,6 +414,30 @@ export class PatientsService {
     return rows
       .filter((r) => devMilestone(r.key) && parseDevMark(r.value))
       .map((r) => ({ milestoneId: r.key, value: r.value.trim().toLowerCase(), visitDate: r.visit_date }));
+  }
+
+  /** DIG-130: IPSS totals from signed visits (any doctor), oldest first; incomplete scores are left out. */
+  private async ipssVisits(patientId: string): Promise<IpssVisit[]> {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.id as visit_id', 'visits.visit_date', 'consult_fields.key', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', IPSS_SECTION)
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    const byVisit = new Map<string, { visit_date: string; rows: { key: string; value: string }[] }>();
+    for (const r of rows) {
+      const v = byVisit.get(r.visit_id) ?? { visit_date: r.visit_date, rows: [] };
+      v.rows.push({ key: r.key, value: r.value });
+      byVisit.set(r.visit_id, v);
+    }
+    return [...byVisit].flatMap(([visit_id, v]) => {
+      const r = ipssFromRows(v.rows);
+      return r?.total == null ? [] : [{ visit_id, visit_date: v.visit_date, total: r.total, qol: r.qol }];
+    });
   }
 
   /** DIG-123: pain scores from signed visits (any doctor), oldest first; text that isn't 0–10 is left out. */

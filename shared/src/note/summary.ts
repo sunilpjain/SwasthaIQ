@@ -5,6 +5,7 @@ import type { NoteField } from './fields';
 import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fields';
 import { GASTRO_FIELD } from './gastro-fields';
 import { painLine } from './pain-fields';
+import { ipssLine } from './ipss';
 import { sideLabel } from './body-side';
 import { milestoneFor, RECOVERY_FIELD, tidyRom } from './recovery';
 import { DEVELOPMENT_SECTION, developmentNoteLines } from '../development/milestones';
@@ -188,6 +189,9 @@ export function buildReview(input: ReviewInput): Review {
   // DIG-123: one line, whichever doctor recorded it.
   const pain = painLine(f);
   add('Pain', pain ? [{ text: pain }] : []);
+  // DIG-130: "IPSS 14/35 (moderate), QoL 4".
+  const ipss = ipssLine(f);
+  add('IPSS', ipss ? [{ text: ipss }] : []);
   // DIG-124: what was recorded against the recovery plan at this visit.
   add('Recovery', recoveryLines(f));
   add('Development', developmentLines(f));
