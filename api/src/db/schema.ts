@@ -1,6 +1,8 @@
 /** Kysely table types. Keep in step with migrations/*.sql. */
 import type { ColumnType, Generated } from 'kysely';
 import type {
+  BodySite,
+  PhotoSide,
   BodySide,
   PregnancyOutcome,
   RecoveryMilestone,
@@ -256,6 +258,9 @@ export interface AttachmentsTable {
     'OD' | 'OS' | 'OU' | null | undefined,
     'OD' | 'OS' | 'OU' | null
   >;
+  /** DIG-132 (migration 039): clinical photos only. */
+  body_site: ColumnType<BodySite | null, BodySite | null | undefined, BodySite | null>;
+  photo_side: ColumnType<PhotoSide | null, PhotoSide | null | undefined, PhotoSide | null>;
   /** DIG-64 (migration 020): a read scan structured into proposals. */
   structure_status: ColumnType<
     StructureStatusColumn | null,
@@ -415,7 +420,7 @@ export interface FieldProposalsTable {
 
 type ProposalKindColumn = 'field' | 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
 type DictationSection = 'history' | 'orders';
-type PhotoType = 'fundus' | 'slit_lamp' | 'sketch' | 'other';
+type PhotoType = 'fundus' | 'slit_lamp' | 'sketch' | 'other' | 'clinical';
 type StructureStatusColumn = 'pending' | 'done' | 'empty' | 'failed';
 
 export interface DictationsTable {

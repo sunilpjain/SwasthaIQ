@@ -8,10 +8,15 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  BODY_SITES,
   PHOTO_EYES,
+  PHOTO_SIDES,
   PHOTO_TYPES,
   REPORT_MAX_BYTES,
+  type BodySite,
+  type PatientPhoto,
   type PhotoEye,
+  type PhotoSide,
   type PhotoType,
   type VisitPhoto,
 } from '@swasthyaiq/shared';
@@ -34,13 +39,15 @@ import { sniffType, type UploadPart } from '../reports/report-files';
 export interface PhotoInput {
   photoType: PhotoType;
   eye: PhotoEye | null;
+  bodySite: BodySite | null;
+  side: PhotoSide | null;
   clientUploadId: string | null;
 }
 
 const bad = (code: string, message: string) => new BadRequestException({ code, message });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The multipart form fields: photoType, optional eye and clientUploadId. */
+/** The multipart form fields: photoType, optional eye and clientUploadId; bodySite (and side) for clinical. */
 export function parsePhotoInput(body: Record<string, unknown>): PhotoInput {
   const photoType = body.photoType;
   if (typeof photoType !== 'string' || !(PHOTO_TYPES as readonly string[]).includes(photoType)) {
@@ -50,6 +57,21 @@ export function parsePhotoInput(body: Record<string, unknown>): PhotoInput {
   if (eye !== null && (typeof eye !== 'string' || !(PHOTO_EYES as readonly string[]).includes(eye))) {
     throw bad('bad_eye', `eye must be one of ${PHOTO_EYES.join(', ')}`);
   }
+  const pick = <T extends string>(k: string, list: readonly T[]): T | null => {
+    const v = body[k] === undefined || body[k] === '' ? null : body[k];
+    if (v !== null && (typeof v !== 'string' || !(list as readonly string[]).includes(v))) {
+      throw bad(`bad_${k === 'bodySite' ? 'body_site' : k}`, `${k} must be one of ${list.join(', ')}`);
+    }
+    return v as T | null;
+  };
+  const bodySite = pick('bodySite', BODY_SITES);
+  const side = pick('side', PHOTO_SIDES);
+  if (photoType === 'clinical' && !bodySite) {
+    throw bad('body_site_needed', 'A clinical photo needs its body site');
+  }
+  if (photoType !== 'clinical' && (bodySite || side)) {
+    throw bad('body_site_clinical_only', 'Only clinical photos have a body site');
+  }
   const id = body.clientUploadId;
   if (id !== undefined && id !== '' && (typeof id !== 'string' || !UUID.test(id))) {
     throw bad('bad_client_upload_id', 'clientUploadId must be a UUID');
@@ -57,6 +79,8 @@ export function parsePhotoInput(body: Record<string, unknown>): PhotoInput {
   return {
     photoType: photoType as PhotoType,
     eye: eye as PhotoEye | null,
+    bodySite,
+    side,
     clientUploadId: typeof id === 'string' && id ? id.toLowerCase() : null,
   };
 }
@@ -67,6 +91,8 @@ type PhotoRow = {
   visit_id: string | null;
   photo_type: PhotoType | null;
   eye: PhotoEye | null;
+  body_site: BodySite | null;
+  photo_side: PhotoSide | null;
   mime_type: string;
   bytes: number;
   created_at: Date;
@@ -83,6 +109,8 @@ const toPhoto = (r: PhotoRow, userId: string): VisitPhoto => ({
   visitId: r.visit_id ?? '',
   photoType: r.photo_type ?? 'other',
   eye: r.eye,
+  bodySite: r.body_site,
+  side: r.photo_side,
   mimeType: r.mime_type,
   bytes: r.bytes,
   createdAt: new Date(r.created_at).toISOString(),
@@ -139,6 +167,8 @@ export class PhotosService {
           kind: 'photo',
           photo_type: input.photoType,
           eye: input.eye,
+          body_site: input.bodySite,
+          photo_side: input.side,
           s3_key: key,
           mime_type: type,
           bytes: part.buffer.length,
@@ -168,6 +198,27 @@ export class PhotosService {
       .orderBy('attachments.created_at')
       .execute();
     return rows.map((r) => toPhoto(r, user.id));
+  }
+
+  /**
+   * DIG-132: a patient's photos across visits (any doctor), oldest visit first, for comparing one
+   * body site over time. With a site, only clinical photos of that site.
+   */
+  async forPatient(user: AuthUser, patientId: string, site: string | undefined): Promise<PatientPhoto[]> {
+    assertUuid(patientId, 'Patient');
+    if (site !== undefined && !(BODY_SITES as readonly string[]).includes(site)) {
+      throw bad('bad_body_site', `site must be one of ${BODY_SITES.join(', ')}`);
+    }
+    const patient = await this.db
+      .selectFrom('patients')
+      .select('id')
+      .where('id', '=', patientId)
+      .executeTakeFirst();
+    if (!patient) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
+    let q = this.query().where('attachments.patient_id', '=', patientId);
+    if (site) q = q.where('attachments.body_site', '=', site as BodySite);
+    const rows = await q.orderBy('visits.visit_date').orderBy('attachments.created_at').execute();
+    return rows.map((r) => ({ ...toPhoto(r, user.id), visitDate: r.visit_date }));
   }
 
   /** Only the visit's own doctor, only while the visit is a draft. */
@@ -221,6 +272,9 @@ export class PhotosService {
         'attachments.visit_id',
         'attachments.photo_type',
         'attachments.eye',
+        'attachments.body_site',
+        'attachments.photo_side',
+        'visits.visit_date',
         'attachments.mime_type',
         'attachments.bytes',
         'attachments.created_at',

@@ -28,6 +28,7 @@ import { developmentCard } from '../../patient/development-view';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
+import PhotoCompareCard from '../../photos/PhotoCompareCard';
 import ProfileMenu from '../../components/ProfileMenu';
 import { canEdit, versionTag } from '../../consult/amend';
 import Card, { cardStyles } from '../../patient/Card';
@@ -156,6 +157,8 @@ export default function PatientScreen() {
   const showIpss = !!info?.ipss;
   // DIG-131: urology only.
   const showUrology = !!info?.urologyFindings;
+  // DIG-132: dermatology compares clinical photos by body site.
+  const showPhotoCompare = !!info?.photoCompare;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -492,6 +495,8 @@ export default function PatientScreen() {
               )}
             </Card>
           ) : null}
+
+          {showPhotoCompare ? <PhotoCompareCard patientId={p.id} /> : null}
 
           {showUrology ? (
             <Card

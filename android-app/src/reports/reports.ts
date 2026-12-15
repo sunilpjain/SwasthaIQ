@@ -74,8 +74,7 @@ export const reportUploads = new ReportUploadQueue(
       if (!u.photo || !files[0]) throw new Error('A photo needs its type and file.');
       return api.uploadPhoto(u.visitId ?? '', {
         clientUploadId: u.clientUploadId,
-        photoType: u.photo.photoType,
-        eye: u.photo.eye,
+        ...u.photo,
         file: files[0],
       });
     }

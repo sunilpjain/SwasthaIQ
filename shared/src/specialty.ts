@@ -58,6 +58,10 @@ export interface SpecialtyInfo {
   ipss: boolean;
   /** DIG-131: prostate, uroflowmetry and stone findings, and the Urology card with PSA. */
   urologyFindings: boolean;
+  /** DIG-132: the reminder not to photograph intimate areas, on the photo controls. */
+  intimatePhotoReminder: boolean;
+  /** DIG-132: clinical photos compared by body site on the patient screen. */
+  photoCompare: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -79,6 +83,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -98,6 +104,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -117,6 +125,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -136,6 +146,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: true,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -155,6 +167,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -174,6 +188,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -193,6 +209,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: false,
+    photoCompare: false,
   },
   // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
   // both record left / right / both (kidney, ureter, testis; skin lesions).
@@ -214,6 +232,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: true,
     urologyFindings: true,
+    intimatePhotoReminder: true,
+    photoCompare: false,
   },
   dermatology: {
     opd: 'Skin OPD',
@@ -222,7 +242,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'dermatology',
     tokenPrefix: 'D',
     layout: 'general',
-    photoTypes: ['other', 'sketch'],
+    photoTypes: ['clinical', 'other', 'sketch'],
     icd10Group: 'skin',
     painScore: false,
     sides: 'body',
@@ -233,6 +253,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     development: false,
     ipss: false,
     urologyFindings: false,
+    intimatePhotoReminder: true,
+    photoCompare: true,
   },
 };
 

@@ -111,7 +111,7 @@ export type UploadKind = ReportKind | 'scan' | 'photo';
 // ---------------------------------------------------------------- visit photos (DIG-94)
 
 /** What a photo on a visit shows. Eye photos first; a photo of a paper sketch replaces drawing. */
-export const PHOTO_TYPES = ['fundus', 'slit_lamp', 'sketch', 'other'] as const;
+export const PHOTO_TYPES = ['fundus', 'slit_lamp', 'sketch', 'other', 'clinical'] as const;
 export type PhotoType = (typeof PHOTO_TYPES)[number];
 
 export const PHOTO_TYPE_LABEL: Record<PhotoType, string> = {
@@ -119,11 +119,73 @@ export const PHOTO_TYPE_LABEL: Record<PhotoType, string> = {
   slit_lamp: 'Slit-lamp',
   sketch: 'Sketch',
   other: 'Other',
+  clinical: 'Clinical',
 };
 
 /** The eye a photo shows (eye consults; optional). */
 export const PHOTO_EYES = ['OD', 'OS', 'OU'] as const;
 export type PhotoEye = (typeof PHOTO_EYES)[number];
+
+/**
+ * DIG-132: where a clinical photo was taken. A list, not a body diagram. No genital or breast
+ * sites: the prototype takes no intimate photos.
+ */
+export const BODY_SITES = [
+  'scalp',
+  'face',
+  'neck',
+  'chest',
+  'back',
+  'abdomen',
+  'arm',
+  'forearm',
+  'hand',
+  'thigh',
+  'leg',
+  'foot',
+  'nail',
+  'other',
+] as const;
+export type BodySite = (typeof BODY_SITES)[number];
+
+export const BODY_SITE_LABEL: Record<BodySite, string> = {
+  scalp: 'Scalp',
+  face: 'Face',
+  neck: 'Neck',
+  chest: 'Chest',
+  back: 'Back',
+  abdomen: 'Abdomen',
+  arm: 'Arm',
+  forearm: 'Forearm',
+  hand: 'Hand',
+  thigh: 'Thigh',
+  leg: 'Leg',
+  foot: 'Foot',
+  nail: 'Nail',
+  other: 'Other site',
+};
+
+export const PHOTO_SIDES = ['left', 'right', 'both', 'midline'] as const;
+export type PhotoSide = (typeof PHOTO_SIDES)[number];
+export const PHOTO_SIDE_LABEL: Record<PhotoSide, string> = {
+  left: 'Left',
+  right: 'Right',
+  both: 'Both',
+  midline: 'Midline',
+};
+
+/** Shown on the photo controls for dermatology and urology (DIG-132). */
+export const INTIMATE_PHOTO_REMINDER =
+  'Do not photograph intimate areas (genitals, breasts). This prototype keeps no intimate photos.';
+
+/** What the doctor picks before taking a photo. */
+export interface PhotoDetails {
+  photoType: PhotoType;
+  eye: PhotoEye | null;
+  /** Clinical photos only, and required for them. */
+  bodySite?: BodySite | null;
+  side?: PhotoSide | null;
+}
 
 /** One photo on a visit. View it with GET /reports/:id/file. */
 export interface VisitPhoto {
@@ -132,6 +194,9 @@ export interface VisitPhoto {
   visitId: string;
   photoType: PhotoType;
   eye: PhotoEye | null;
+  /** DIG-132: clinical photos only. */
+  bodySite: BodySite | null;
+  side: PhotoSide | null;
   mimeType: string;
   bytes: number;
   createdAt: string;
@@ -140,6 +205,39 @@ export interface VisitPhoto {
   addedAfterSigning: boolean;
   /** Only the visit's own doctor, and only while the visit is a draft. */
   canRemove: boolean;
+}
+
+/** DIG-132: a photo with its visit date, for comparing one body site across visits. */
+export interface PatientPhoto extends VisitPhoto {
+  visitDate: string;
+}
+
+/** "Right forearm", "Scalp", "Midline back". */
+export function photoSiteLabel(p: { bodySite: BodySite | null; side: PhotoSide | null }): string | null {
+  if (!p.bodySite) return null;
+  const site = BODY_SITE_LABEL[p.bodySite];
+  if (!p.side) return site;
+  if (p.side === 'both') return `${site}, both sides`;
+  return `${PHOTO_SIDE_LABEL[p.side]} ${site.toLowerCase()}`;
+}
+
+/** The body sites that have clinical photos, most photographed first, with how many visits. */
+export function photoSites(photos: PatientPhoto[]): { site: BodySite; visits: number }[] {
+  const by = new Map<BodySite, Set<string>>();
+  for (const p of photos) {
+    if (p.photoType !== 'clinical' || !p.bodySite) continue;
+    by.set(p.bodySite, (by.get(p.bodySite) ?? new Set()).add(p.visitId));
+  }
+  return [...by]
+    .map(([site, v]) => ({ site, visits: v.size }))
+    .sort((a, b) => b.visits - a.visits || BODY_SITES.indexOf(a.site) - BODY_SITES.indexOf(b.site));
+}
+
+/** One site's photos, oldest visit first (then oldest photo), for side-by-side comparison. */
+export function comparePhotos(photos: PatientPhoto[], site: BodySite): PatientPhoto[] {
+  return photos
+    .filter((p) => p.photoType === 'clinical' && p.bodySite === site)
+    .sort((a, b) => a.visitDate.localeCompare(b.visitDate) || a.createdAt.localeCompare(b.createdAt));
 }
 
 /** processing: being read in the background; failed: kept, but the doctor types what's needed. */

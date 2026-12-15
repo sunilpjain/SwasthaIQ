@@ -8,6 +8,8 @@ const photo: VisitPhoto = {
   visitId: 'v1',
   photoType: 'fundus',
   eye: 'OD',
+  bodySite: null,
+  side: null,
   mimeType: 'image/jpeg',
   bytes: 1000,
   createdAt: '2026-12-07T05:12:00Z',
@@ -21,6 +23,10 @@ describe('visit photo labels (DIG-94)', () => {
     [{ photoType: 'fundus' as const, eye: 'OD' as const }, 'Fundus · OD'],
     [{ photoType: 'slit_lamp' as const, eye: 'OU' as const }, 'Slit-lamp · OU'],
     [{ photoType: 'sketch' as const, eye: null }, 'Sketch'],
+    [
+      { photoType: 'clinical' as const, eye: null, bodySite: 'forearm' as const, side: 'right' as const },
+      'Clinical · Right forearm',
+    ],
   ])('%j → %s', (p, want) => {
     expect(photoTitle(p)).toBe(want);
   });
