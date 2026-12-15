@@ -1023,6 +1023,18 @@
         "abnormal": true,
         "page": 1,
         "section": "THYROID"
+      },
+      {
+        "code": "PSA",
+        "printedName": "Prostate Specific Antigen (Total)",
+        "value": "4.8",
+        "valueNum": 4.8,
+        "unit": "ng/mL",
+        "ref": "0–4.0",
+        "flag": "H",
+        "abnormal": true,
+        "page": 1,
+        "section": "TUMOUR MARKER"
       }
     ]
   },

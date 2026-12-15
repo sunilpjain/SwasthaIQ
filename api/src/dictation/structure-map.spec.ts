@@ -116,6 +116,42 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(items[1]?.confidence).toBeLessThan(0.85); // QoL is 0–6
   });
 
+  it('DIG-131: urology findings after the systemic exam, with range and stone checks', () => {
+    const uro = fieldSpecs('urology').map((f) => f.key);
+    const after = uro.indexOf('exam.systemic') + 1;
+    expect(uro.slice(after, after + 2)).toEqual(['uro.prostate_size', 'uro.prostate_consistency']);
+    expect(uro).toContain('uro.stones');
+    expect(fieldSpecs('dermatology').some((f) => f.key.startsWith('uro.'))).toBe(false);
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'uro.prostate_size', value: '45 g', confidence: 0.95 },
+          { key: 'uro.prostate_consistency', value: 'Firm', confidence: 0.95 },
+          { key: 'uro.qmax', value: '90', confidence: 0.95 },
+          { key: 'uro.pvr', value: '120 ml', confidence: 0.95 },
+          { key: 'uro.stones', value: 'Right · Lower ureter · 6 mm; Left · Kidney · 3mm', confidence: 0.95 },
+        ],
+      }),
+      'urology',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [`${i.section}.${i.key}`, i.value, i.confidence < 0.85])).toEqual([
+      ['uro.prostate_size', '45', false],
+      ['uro.prostate_consistency', 'Firm', false],
+      ['uro.qmax', '90', true], // Qmax 0–60: amber, kept as said
+      ['uro.pvr', '120', false],
+      ['uro.stones', 'Right · Lower ureter · 6 mm\nLeft · Kidney · 3 mm', false],
+    ]);
+    const loose = proposalsFromStructure(
+      note({ fields: [{ key: 'uro.stones', value: 'right lower ureter 6 mm', confidence: 0.95 }] }),
+      'urology',
+      MEDICINES,
+      NOW,
+    );
+    expect(loose.map((i) => [i.value, i.confidence < 0.85])).toEqual([['right lower ureter 6 mm', true]]);
+  });
+
   it('asks paediatrics for length, height and head after the weight (DIG-119)', () => {
     const paeds = fieldSpecs('paediatrics').map((f) => f.key);
     const at = paeds.indexOf('vitals.weight_kg');

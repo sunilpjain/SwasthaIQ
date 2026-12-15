@@ -132,7 +132,7 @@ export const INVESTIGATION_CHIPS: Record<Specialty, InvestigationOrder[]> = {
     { testName: 'Urine routine', testCode: 'U_PROTEIN' },
     { testName: 'Urine culture', testCode: null },
     { testName: 'Serum creatinine', testCode: 'CREAT' },
-    { testName: 'PSA', testCode: null },
+    { testName: 'PSA', testCode: 'PSA' },
     { testName: 'USG KUB with PVR', testCode: null },
     { testName: 'Uroflowmetry', testCode: null },
     { testName: 'CT KUB', testCode: null },

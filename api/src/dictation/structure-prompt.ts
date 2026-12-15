@@ -7,6 +7,12 @@ import {
   FIELD,
   GROWTH_FIELD,
   IPSS_FIELD,
+  MEDIAN_SULCUS,
+  PROSTATE_CONSISTENCY,
+  PROSTATE_NODULE,
+  STONE_LOCATIONS,
+  STONE_SIDES,
+  URO_FIELD,
   GASTRO_FIELD,
   INVESTIGATION_CHIPS,
   IOP_METHODS,
@@ -189,6 +195,21 @@ const IPSS: FieldSpec[] = [
   { key: IPSS_FIELD.qol, hint: 'IPSS quality of life score 0–6, one whole number, only when said' },
 ];
 
+/** DIG-131: urology findings, after the systemic examination. PSA comes from lab reports, not dictation. */
+const URO: FieldSpec[] = [
+  { key: URO_FIELD.prostateSize, hint: 'Prostate size on DRE or USG in grams, digits only' },
+  { key: URO_FIELD.consistency, hint: 'Prostate consistency on DRE', options: PROSTATE_CONSISTENCY },
+  { key: URO_FIELD.nodule, hint: 'Prostate nodule felt on DRE', options: PROSTATE_NODULE },
+  { key: URO_FIELD.medianSulcus, hint: 'Median sulcus on DRE', options: MEDIAN_SULCUS },
+  { key: URO_FIELD.qmax, hint: 'Uroflowmetry Qmax in ml/s, digits only' },
+  { key: URO_FIELD.voided, hint: 'Uroflowmetry voided volume in ml, digits only' },
+  { key: URO_FIELD.pvr, hint: 'Post-void residual urine in ml, digits only' },
+  {
+    key: URO_FIELD.stones,
+    hint: `Stones on imaging, one line per stone: "Side · Location · size mm". Side one of ${STONE_SIDES.join(', ')}; location one of ${STONE_LOCATIONS.join(', ')}`,
+  },
+];
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   const hint = EXAM_HINT[specialty];
   let specs = SPECS[SPECIALTY[specialty].layout].map((s) =>
@@ -197,6 +218,10 @@ export function fieldSpecs(specialty: Specialty): FieldSpec[] {
   if (SPECIALTY[specialty].growth) {
     const afterWeight = specs.findIndex((s) => s.key === FIELD.weight) + 1;
     specs = [...specs.slice(0, afterWeight), ...GROWTH, ...specs.slice(afterWeight)];
+  }
+  if (SPECIALTY[specialty].urologyFindings) {
+    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicExam) + 1;
+    specs = [...specs.slice(0, afterExam), ...URO, ...specs.slice(afterExam)];
   }
   if (SPECIALTY[specialty].ipss) {
     const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;

@@ -141,6 +141,14 @@ const LABELS: Record<string, string> = {
   'pain.worse_with': 'Pain worse with',
   'ipss.total': 'IPSS total (0–35)',
   'ipss.qol': 'IPSS quality of life (0–6)',
+  'uro.prostate_size': 'Prostate size (g)',
+  'uro.prostate_consistency': 'Prostate consistency',
+  'uro.prostate_nodule': 'Prostate nodule',
+  'uro.median_sulcus': 'Median sulcus',
+  'uro.qmax': 'Qmax (ml/s)',
+  'uro.voided_volume': 'Voided volume (ml)',
+  'uro.pvr': 'Post-void residual (ml)',
+  'uro.stones': 'Stones',
 };
 
 const words = (s: string) => {

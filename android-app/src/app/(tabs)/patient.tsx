@@ -15,6 +15,8 @@ import {
   ageSex,
   followUpDate,
   ipssChangeLine,
+  parseStones,
+  stonePhrase,
   painChangeLine,
   recoveryLine,
   specialtyInfo,
@@ -152,6 +154,8 @@ export default function PatientScreen() {
   const showDevelopment = !!info?.development;
   // DIG-130: urology only.
   const showIpss = !!info?.ipss;
+  // DIG-131: urology only.
+  const showUrology = !!info?.urologyFindings;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -167,6 +171,7 @@ export default function PatientScreen() {
       immunisation: showImmunisation,
       development: showDevelopment,
       ipss: showIpss,
+      urology: showUrology,
     },
     today,
   );
@@ -484,6 +489,57 @@ export default function PatientScreen() {
                 </Text>
               ) : (
                 <Text style={cardStyles.empty}>No pain score recorded yet.</Text>
+              )}
+            </Card>
+          ) : null}
+
+          {showUrology ? (
+            <Card
+              id="urology"
+              title="Urology"
+              action={d.urology?.psa || d.urology?.qmax || d.urology?.pvr ? 'Trends' : undefined}
+              onAction={() =>
+                router.push({
+                  pathname: '/trend',
+                  params: {
+                    patientId: p.id,
+                    code: d.urology?.psa ? 'PSA' : d.urology?.qmax ? 'QMAX' : 'PVR',
+                  },
+                })
+              }
+            >
+              {d.urology ? (
+                <>
+                  {d.urology.psa ? (
+                    <Text style={cardStyles.lineText}>
+                      PSA {d.urology.psa.value} ng/mL
+                      {d.urology.psa.previous === null ? '' : ` (was ${d.urology.psa.previous})`}
+                      <Text style={styles.labDate}> {shortDate(d.urology.psa.date)}</Text>
+                    </Text>
+                  ) : null}
+                  {d.urology.qmax || d.urology.pvr ? (
+                    <Text style={cardStyles.lineText}>
+                      {[
+                        d.urology.qmax ? `Qmax ${d.urology.qmax.value} ml/s` : null,
+                        d.urology.pvr ? `PVR ${d.urology.pvr.value} ml` : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                      <Text style={styles.labDate}>
+                        {' '}
+                        {shortDate((d.urology.qmax ?? d.urology.pvr)!.date)}
+                      </Text>
+                    </Text>
+                  ) : null}
+                  {d.urology.stones?.lines.map((l) => (
+                    <Text key={l} style={cardStyles.lineText}>
+                      {stonePhrase(parseStones(l)[0]!)}
+                      <Text style={styles.labDate}> {shortDate(d.urology!.stones!.date)}</Text>
+                    </Text>
+                  ))}
+                </>
+              ) : (
+                <Text style={cardStyles.empty}>No PSA, uroflowmetry or stones recorded yet.</Text>
               )}
             </Card>
           ) : null}

@@ -9,6 +9,13 @@ import {
   GROWTH_FIELD_KEYS,
   growthWarning,
   IPSS_FIELD,
+  parseStones,
+  stonesValue,
+  stoneWarning,
+  URO_FIELD,
+  URO_SECTION,
+  uroNumber,
+  uroWarning,
   ipssQol,
   ipssTotal,
   PAIN_FIELD,
@@ -119,6 +126,18 @@ function fieldItems(note: StructuredNote, specialty: Specialty): Item[] {
       // DIG-119: "75 cm" → "75"; a value outside a child's range is for the doctor to check.
       value = value.replace(/\s*cm$/i, '').trim();
       if (growthWarning(f.key, value)) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+    }
+    if (f.key === URO_FIELD.stones) {
+      // DIG-131: one tidy line per stone; a stone missing its side, place or a sane size is amber.
+      const stones = parseStones(value.replace(/;/g, '\n'));
+      const parsed = stones.length > 0 && stones.every((s) => s.side && s.location);
+      if (!parsed || stones.some((s) => stoneWarning(s))) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+      // Keep the words as said when a stone can't be read into side · place · size.
+      if (parsed) value = stonesValue(stones);
+    } else if (f.key.startsWith(`${URO_SECTION}.`) && uroWarning(f.key, value)) {
+      confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+    } else if (f.key.startsWith(`${URO_SECTION}.`) && uroNumber(value) !== null) {
+      value = String(uroNumber(value));
     }
     if (f.key === IPSS_FIELD.total || f.key === IPSS_FIELD.qol) {
       // DIG-130: "14/35" → "14"; anything outside 0–35 (QoL 0–6) is for the doctor to check.

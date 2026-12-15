@@ -10,7 +10,7 @@ Ten made-up lab reports for the seed patients. They're used to test lab upload (
 | LR04   | E2 Nilesh Rana   | B      | photo        | diabetes, lipids, creatinine                    |
 | LR05   | E1 Kantaben Shah | C      | PDF          | diabetes, KFT, urine routine                    |
 | LR06   | G2 Meena Patel   | A      | PDF, 2 pages | CBC, LFT, PT/INR, viral markers                 |
-| LR07   | G4 Jignesh Modi  | B      | PDF          | KFT and electrolytes, lipids, TSH               |
+| LR07   | G4 Jignesh Modi  | B      | PDF          | KFT and electrolytes, lipids, TSH, PSA          |
 | LR08   | G1 Rakesh Desai  | C      | photo        | CBC, stool occult blood                         |
 | LR09   | G5 Komal Joshi   | A      | photo        | CBC, TSH, urine routine                         |
 | LR10   | E6 Ramesh Parmar | B      | PDF          | pre-op: sugar, Hb, PT/INR, viral markers, urine |
@@ -23,7 +23,7 @@ Ten made-up lab reports for the seed patients. They're used to test lab upload (
 
 ## What it covers
 
-- Every test in the standard list in `shared/src/labs/lab-tests.ts`: 41 tests across CBC, LFT, KFT, diabetes, lipids, TSH, amylase/lipase, viral markers, PT/INR, stool and urine.
+- Every test in the standard list in `shared/src/labs/lab-tests.ts`: 42 tests across CBC, LFT, KFT, diabetes, lipids, TSH, amylase/lipase, viral markers, PT/INR, stool, urine and PSA.
 - A few tests that aren't on the list (globulin, A/G ratio, VLDL, MCH, colour). They should come out as `OTHER` with the printed name kept.
 - Abnormal values: high and low flags in every layout, plus abnormal qualitative results (positive occult blood, urine sugar `++`).
 - Names printed in different ways (SGPT, `ALT/SGPT`, PP2BS, Australia antigen, and so on).

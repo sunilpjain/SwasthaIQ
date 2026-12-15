@@ -1,6 +1,8 @@
 import {
   gpla,
   ipssChangeLine,
+  urologyAttention,
+  urologySummaryLine,
   painChangeLine,
   pregnancyBanner,
   recoveryLine,
@@ -28,6 +30,7 @@ export function patientCards(
     immunisation?: boolean;
     development?: boolean;
     ipss?: boolean;
+    urology?: boolean;
   } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
   today = '',
@@ -70,6 +73,9 @@ export function patientCards(
             attention: false,
           },
         ]
+      : []),
+    ...(show.urology
+      ? [{ id: 'urology', summary: urologySummaryLine(d.urology), attention: urologyAttention(d.urology) }]
       : []),
     ...(show.ipss
       ? [

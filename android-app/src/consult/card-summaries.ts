@@ -9,6 +9,12 @@ import {
   glassesWarnings,
   linesMissingEye,
   IPSS_FIELD_KEYS,
+  parseStones,
+  stoneWarning,
+  URO_FIELD,
+  URO_FIELD_KEYS,
+  urologyLines,
+  uroWarning,
   ipssLine,
   ipssResult,
   PAIN_FIELD_KEYS,
@@ -144,6 +150,22 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     // DIG-115: general exam and one systemic examination box; DIG-123: pain after the vitals.
     const pain = SPECIALTY[specialty].painScore ? [card('pain', [painLine(f)], PAIN_FIELD_KEYS, f)] : [];
     const recovery = SPECIALTY[specialty].recovery ? [recoveryCard(f)] : [];
+    // DIG-131: amber when a value is outside the usual range (warns only).
+    const uroWarn = URO_FIELD_KEYS.some((k) => uroWarning(k, v(f, k) ?? ''));
+    const uroStones = parseStones(v(f, URO_FIELD.stones) ?? '').some((s) => stoneWarning(s));
+    const uro = SPECIALTY[specialty].urologyFindings
+      ? [
+          {
+            ...card(
+              'uro',
+              urologyLines(f).map((l) => l.text),
+              URO_FIELD_KEYS,
+              f,
+            ),
+            ...(uroWarn || uroStones ? { attention: true } : {}),
+          },
+        ]
+      : [];
     // DIG-130: amber while the IPSS is partly filled.
     const ipssPartial = ipssResult(f)?.total === null;
     const ipss = SPECIALTY[specialty].ipss
@@ -158,6 +180,7 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
       ...recovery,
       general,
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
+      ...uro,
       { id: 'photos', summary: null, attention: false, filled: false },
     ];
   }

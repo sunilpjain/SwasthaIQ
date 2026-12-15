@@ -34,6 +34,31 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(firstToOpen(cards)).toEqual(['history']);
   });
 
+  it('gives urology a findings card after the systemic exam, amber on an odd value (DIG-131)', () => {
+    const cards = historyCards(
+      'urology',
+      note({
+        fields: {
+          'uro.prostate_size': typed('45'),
+          'uro.prostate_consistency': typed('Firm'),
+          'uro.qmax': typed('9'),
+          'uro.stones': typed('Right · Lower ureter · 6 mm'),
+        },
+      }),
+    );
+    const ids = cards.map((c) => c.id);
+    expect(ids.indexOf('uro')).toBe(ids.indexOf('systemic') + 1);
+    expect(cards.find((c) => c.id === 'uro')).toMatchObject({
+      summary: 'Prostate (DRE): 45 g, firm · Uroflowmetry: Qmax 9 ml/s · Right lower ureteric stone 6 mm',
+      attention: false,
+    });
+    const odd = historyCards('urology', note({ fields: { 'uro.qmax': typed('90') } })).find(
+      (c) => c.id === 'uro',
+    );
+    expect(odd?.attention).toBe(true);
+    expect(historyCards('dermatology', note()).some((c) => c.id === 'uro')).toBe(false);
+  });
+
   it('gives urology an IPSS card after pain, amber while partly filled (DIG-130)', () => {
     const q = (...a: string[]) => Object.fromEntries(a.map((v, i) => [`ipss.q${i + 1}`, typed(v)]));
     const full = historyCards(

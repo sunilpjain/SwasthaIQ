@@ -1,3 +1,4 @@
+import type { UrologySummary } from './note/urology-fields';
 /**
  * Shared domain types for SwasthyaIQ (स्वास्थIQ) — Arihant prototype.
  * The API returns these shapes; the Android app and admin web consume them.
@@ -604,6 +605,8 @@ export interface PatientDetail {
   development: DevelopmentEntry[];
   /** DIG-130: the newest IPSS total from a signed visit (any doctor), and the one before it. */
   ipss: IpssSummary | null;
+  /** DIG-131: latest PSA (labs), Qmax, PVR and stones (signed visits, any doctor). */
+  urology: UrologySummary | null;
 }
 
 export interface IpssSummary {
@@ -738,6 +741,7 @@ export * from './note/eye-fields';
 export * from './note/gastro-fields';
 export * from './note/pain-fields';
 export * from './note/ipss';
+export * from './note/urology-fields';
 export * from './note/body-side';
 export * from './note/recovery';
 export * from './note/pregnancy';
