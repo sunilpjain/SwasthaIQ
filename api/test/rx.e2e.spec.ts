@@ -50,7 +50,7 @@ describe('prescription in the consult (DIG-70)', () => {
   it('saves the Rx with the draft and returns it', async () => {
     const res = await put({ rxLines: [line()], rxClientUpdatedAt: T1 }).expect(200);
     const v = res.body as VisitDetail;
-    expect(v.rxLines).toEqual([{ ...line(), side: null, medicineBrand: null }]);
+    expect(v.rxLines).toEqual([{ ...line(), side: null, applyTo: null, medicineBrand: null }]);
   });
 
   it('keeps the newest edit when saves arrive out of order', async () => {
@@ -65,6 +65,30 @@ describe('prescription in the consult (DIG-70)', () => {
     expect(res.body.message).toBe('rxLines[0].eye must be one of RE, LE, BE');
     await put({ rxLines: [line(), line()], rxClientUpdatedAt: T1 }).expect(400);
     await put({ rxLines: [line()] }).expect(400); // no timestamp
+  });
+
+  it('saves a topical line with where to apply it, and refuses one too long (DIG-129)', async () => {
+    const cream = line({
+      medicineId: 'clobetasol-005-cream',
+      route: 'topical',
+      medicineGeneric: 'clobetasol propionate 0.05%',
+      form: 'Cream (30 g)',
+      dose: 'Thin layer',
+      frequency: '1-0-0-1',
+      timing: null,
+      duration: '2 weeks',
+      applyTo: 'both elbows',
+      instructionsLocal: null,
+      instructionsLanguage: null,
+    });
+    const T2 = '2026-11-28T04:10:00.000Z';
+    const v = (await put({ rxLines: [cream], rxClientUpdatedAt: T2 }).expect(200)).body as VisitDetail;
+    expect(v.rxLines).toEqual([{ ...cream, side: null, medicineBrand: null }]);
+    const long = line({ ...cream, applyTo: 'x'.repeat(81) });
+    const res = await put({ rxLines: [long], rxClientUpdatedAt: T2 }).expect(400);
+    expect(res.body.message).toMatch(/^rxLines\[0\]\.applyTo/);
+    // Back to the tablet line the next test signs.
+    await put({ rxLines: [line()], rxClientUpdatedAt: '2026-11-28T04:15:00.000Z' }).expect(200);
   });
 
   it('shows the latest version’s Rx as the current medicines after an edit (DIG-97)', async () => {

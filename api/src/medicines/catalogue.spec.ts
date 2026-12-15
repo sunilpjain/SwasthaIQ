@@ -1,13 +1,17 @@
 import { ALLERGY_CLASSES, PREGNANCY_RULE_IDS } from '@swasthyaiq/shared';
-import { MEDICINES, ORDER_SETS } from './catalogue';
+import { MEDICINES, ORDER_SETS, routeOf } from './catalogue';
 
 const FREQUENCY = /^([0-9½]-){3}[0-9½]$|^SOS$|× a day$|through the day$/;
+const SKIN = /cream|ointment|gel|lotion|shampoo|solution/i;
 
 describe('medicine catalogue (DIG-69)', () => {
   it('has about 30 items per specialty with unique ids and names', () => {
     for (const s of ['gastro', 'eye'] as const) {
       expect(MEDICINES.filter((m) => m.specialty === s)).toHaveLength(30);
     }
+    // DIG-129
+    expect(MEDICINES.filter((m) => m.specialty === 'urology')).toHaveLength(18);
+    expect(MEDICINES.filter((m) => m.specialty === 'dermatology')).toHaveLength(32);
     expect(new Set(MEDICINES.map((m) => m.id)).size).toBe(MEDICINES.length);
     const names = MEDICINES.map((m) => `${m.generic} ${m.strength} ${m.form}`);
     expect(new Set(names).size).toBe(names.length);
@@ -20,11 +24,13 @@ describe('medicine catalogue (DIG-69)', () => {
     expect(m.defaults.duration).not.toBe('');
     expect(m.defaults.frequency).toMatch(FREQUENCY);
     for (const a of m.allergyClasses) expect(ALLERGY_CLASSES).toContain(a);
-    // Eye drops and ointments need an eye on every Rx line; tablets for the eye are oral.
-    expect(m.route).toBe(/eye/i.test(m.form) ? 'eye' : 'oral');
+    // Eye drops and ointments need an eye on every Rx line; tablets for the eye are oral; skin
+    // creams and the like are topical (DIG-129) and say the pack size, e.g. "Cream (15 g)".
+    expect(m.route).toBe(/eye/i.test(m.form) ? 'eye' : SKIN.test(m.form) ? 'topical' : 'oral');
+    if (m.route === 'topical') expect(m.form).toMatch(/\(\d+ (g|ml)\)$/);
   });
 
-  it('has the six order sets, each pointing at medicines of its own specialty', () => {
+  it('has the order sets, each pointing at medicines of its own specialty', () => {
     expect(ORDER_SETS.map((o) => o.name)).toEqual([
       'GERD',
       'IBS',
@@ -32,7 +38,16 @@ describe('medicine catalogue (DIG-69)', () => {
       'Post-cataract',
       'Glaucoma starter',
       'Allergic conjunctivitis',
+      'BPH starter',
+      'BPH, large prostate',
+      'Ureteric colic (stone)',
+      'Uncomplicated UTI',
+      'Tinea',
+      'Acne',
+      'Scabies',
+      'Psoriasis (limited)',
     ]);
+    expect(new Set(ORDER_SETS.map((o) => o.id)).size).toBe(ORDER_SETS.length);
     for (const o of ORDER_SETS) {
       for (const l of o.lines) {
         const m = MEDICINES.find((x) => x.id === l.medicineId);
@@ -63,5 +78,29 @@ describe('medicine catalogue (DIG-69)', () => {
     expect(rule('brimonidine-02-drops')).toBe('brimonidine');
     expect(rule('acetazolamide-250-tab')).toBe('acetazolamide');
     expect(rule('paracetamol-650-tab')).toBe('safe');
+  });
+
+  it('DIG-129: warns on the urology and skin medicines that harm a pregnancy', () => {
+    const rule = (id: string) => MEDICINES.find((m) => m.id === id)?.pregnancyRule;
+    expect(rule('isotretinoin-20-cap')).toBe('retinoid');
+    expect(rule('acitretin-25-cap')).toBe('retinoid');
+    expect(rule('methotrexate-75-tab')).toBe('methotrexate');
+    expect(rule('finasteride-5-tab')).toBe('five-ari');
+    expect(rule('dutasteride-05-cap')).toBe('five-ari');
+    expect(rule('tamsulosin-dutasteride-cap')).toBe('five-ari');
+    expect(rule('adapalene-01-gel')).toBe('topical-retinoid');
+    expect(rule('tretinoin-0025-cream')).toBe('topical-retinoid');
+    expect(rule('doxycycline-100-tab')).toBe('tetracycline');
+    expect(rule('nitrofurantoin-100-cap')).toBe('nitrofurantoin');
+    expect(rule('clobetasol-005-cream')).toBe('safe');
+  });
+
+  it('DIG-129: reads the route from the form', () => {
+    expect(routeOf('Eye gel')).toBe('eye');
+    expect(routeOf('Gel (20 g)')).toBe('topical');
+    expect(routeOf('Shampoo (100 ml)')).toBe('topical');
+    expect(routeOf('Tablet (SR)')).toBe('oral');
+    expect(routeOf('Sachet')).toBe('oral');
+    expect(routeOf('Oral solution')).toBe('oral');
   });
 });

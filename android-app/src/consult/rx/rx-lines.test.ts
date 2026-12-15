@@ -57,6 +57,24 @@ describe('prescription builder helpers (DIG-70)', () => {
     expect(lineSig({ ...l, eye: 'BE' })).toBe('1 drop · 1-1-1-1 · OU · 1 week');
   });
 
+  it('DIG-129: a topical line says where to apply, in the sig and the local line', () => {
+    const CLOB = med({
+      id: 'clobetasol-005-cream',
+      specialty: 'dermatology',
+      generic: 'clobetasol propionate',
+      strength: '0.05%',
+      form: 'Cream (30 g)',
+      route: 'topical',
+      therapeuticClass: 'topical-steroid',
+      defaults: { dose: 'Thin layer', frequency: '1-0-0-1', timing: null, duration: '2 weeks' },
+    });
+    const l = { ...lineFromMedicine(CLOB, 'c'), applyTo: 'both elbows' };
+    expect(lineTitle(l)).toBe('Clobetasol propionate 0.05% · Cream (30 g)');
+    expect(lineSig(l)).toBe('Thin layer · 1-0-0-1 · topical · apply to both elbows · 2 weeks');
+    expect(quantity(l)).toBeNull();
+    expect(localInstruction(l, 'hi')).toContain('both elbows');
+  });
+
   it('adds order sets with their own sig, and skips medicines already on the Rx', () => {
     const set: OrderSet = {
       id: 'gerd',

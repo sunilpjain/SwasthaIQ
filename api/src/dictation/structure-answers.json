@@ -3,7 +3,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting, no blood in stool. Significant weight loss of 8 kg in the last 2–3 months.",
+        "value": "Burning epigastric pain for about 3 months, worse after meals and at night. No vomiting, no blood in stool. Significant weight loss of around 8 kg in the last 2–3 months.",
         "confidence": 0.95
       },
       {
@@ -14,12 +14,12 @@
       {
         "key": "vitals.bp",
         "value": "130/80",
-        "confidence": 0.96
+        "confidence": 0.97
       },
       {
         "key": "vitals.pulse",
         "value": "82",
-        "confidence": 0.96
+        "confidence": 0.97
       },
       {
         "key": "gastro.per_abdomen",
@@ -38,18 +38,18 @@
       },
       {
         "key": "assessment.assessment",
-        "value": "GERD; rule out peptic ulcer",
-        "confidence": 0.92
+        "value": "GERD; rule out peptic ulcer disease",
+        "confidence": 0.93
       },
       {
         "key": "plan.plan",
         "value": "Referral for upper GI endoscopy",
-        "confidence": 0.93
+        "confidence": 0.94
       },
       {
         "key": "plan.advice",
         "value": "Avoid spicy food and late dinners",
-        "confidence": 0.94
+        "confidence": 0.95
       }
     ],
     "medicines": [
@@ -57,12 +57,13 @@
         "heard": "pantoprazole 40",
         "generic": "pantoprazole",
         "strength": "40 mg",
-        "form": "tablet",
-        "dose": "1",
+        "form": null,
+        "dose": null,
         "frequency": "1-0-0-0",
         "timing": "before breakfast",
         "duration": "4 weeks",
         "eye": null,
+        "apply_to": null,
         "confidence": 0.93
       }
     ],
@@ -70,12 +71,12 @@
       {
         "heard": "LFT",
         "name": "LFT",
-        "confidence": 0.96
+        "confidence": 0.97
       },
       {
         "heard": "USG abdomen",
         "name": "USG abdomen",
-        "confidence": 0.96
+        "confidence": 0.97
       }
     ],
     "diagnoses": [
@@ -87,7 +88,7 @@
         "confidence": 0.9
       },
       {
-        "label": "Peptic ulcer",
+        "label": "Peptic ulcer disease",
         "icd10_code": "K27.9",
         "certainty": "provisional",
         "eye": null,
@@ -100,7 +101,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Right upper quadrant pain for 2 weeks, worse after meals. No vomiting, no fever, no jaundice.",
+        "value": "Right upper quadrant pain for 2 weeks, aggravated after meals. No vomiting, no fever, no jaundice.",
         "confidence": 0.95
       },
       {
@@ -111,7 +112,12 @@
       {
         "key": "gastro.alarm_features",
         "value": "None",
-        "confidence": 0.6
+        "confidence": 0.7
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Surgery",
+        "confidence": 0.9
       },
       {
         "key": "assessment.assessment",
@@ -119,19 +125,14 @@
         "confidence": 0.92
       },
       {
-        "key": "plan.plan_type",
-        "value": "Surgery",
-        "confidence": 0.92
-      },
-      {
         "key": "plan.plan",
-        "value": "Laparoscopic cholecystectomy; admission next week. Pre-op investigations: CBC, LFT, serum amylase.",
+        "value": "Laparoscopic cholecystectomy; admission next week; pre-op investigations",
         "confidence": 0.93
       },
       {
         "key": "plan.advice",
         "value": "Avoid fried food",
-        "confidence": 0.95
+        "confidence": 0.93
       }
     ],
     "medicines": [
@@ -139,12 +140,13 @@
         "heard": "Tab paracetamol 650",
         "generic": "paracetamol",
         "strength": "650 mg",
-        "form": "tablet",
+        "form": "Tablet",
         "dose": "1",
         "frequency": "SOS",
         "timing": null,
         "duration": null,
         "eye": null,
+        "apply_to": null,
         "confidence": 0.93
       }
     ],
@@ -152,12 +154,12 @@
       {
         "heard": "CBC",
         "name": "CBC",
-        "confidence": 0.95
+        "confidence": 0.96
       },
       {
         "heard": "LFT",
         "name": "LFT",
-        "confidence": 0.95
+        "confidence": 0.96
       },
       {
         "heard": "serum amylase",
@@ -174,49 +176,54 @@
         "confidence": 0.93
       }
     ],
-    "follow_up_days": null
+    "follow_up_days": 7
   },
   "gastro-mr-pancreatitis": {
     "fields": [
       {
         "key": "complaint.chief_complaint",
         "value": "Epigastric pain radiating to the back for 4 days. Two episodes of vomiting.",
-        "confidence": 0.95
+        "confidence": 0.94
       },
       {
         "key": "history.family_social",
-        "value": "History of daily alcohol intake",
-        "confidence": 0.93
+        "value": "Daily alcohol intake",
+        "confidence": 0.92
       },
       {
         "key": "vitals.bp",
         "value": "110/70",
-        "confidence": 0.97
+        "confidence": 0.96
       },
       {
         "key": "vitals.pulse",
         "value": "104",
-        "confidence": 0.97
+        "confidence": 0.96
       },
       {
         "key": "gastro.per_abdomen",
         "value": "Tenderness in epigastrium; no guarding",
-        "confidence": 0.95
+        "confidence": 0.94
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.85
       },
       {
         "key": "assessment.assessment",
-        "value": "Serum lipase elevated. Impression: acute pancreatitis",
-        "confidence": 0.93
+        "value": "Acute pancreatitis; serum lipase elevated",
+        "confidence": 0.92
       },
       {
         "key": "plan.plan",
         "value": "Admit; IV fluids; CECT abdomen after 72 hours",
-        "confidence": 0.94
+        "confidence": 0.93
       },
       {
         "key": "plan.advice",
         "value": "Complete cessation of alcohol",
-        "confidence": 0.95
+        "confidence": 0.94
       }
     ],
     "medicines": [],
@@ -242,7 +249,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Right groin swelling for 6 months; increases on standing and reduces on lying down. Mild pain. No vomiting.",
+        "value": "Swelling in right groin for 6 months; increases on standing and reduces on lying down. Mild pain. No vomiting.",
         "confidence": 0.94
       },
       {
@@ -294,23 +301,23 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Acidity for 1 month with sour eructations",
-        "confidence": 0.92
+        "value": "Acidity for 1 month with sour belching",
+        "confidence": 0.94
       },
       {
         "key": "history.family_social",
         "value": "Smoker - 10 cigarettes per day",
-        "confidence": 0.94
+        "confidence": 0.95
       },
       {
         "key": "plan.plan_type",
         "value": "Medical",
-        "confidence": 0.85
+        "confidence": 0.8
       },
       {
         "key": "plan.advice",
         "value": "Advised smoking cessation",
-        "confidence": 0.93
+        "confidence": 0.95
       }
     ],
     "medicines": [
@@ -324,6 +331,7 @@
         "timing": "empty stomach in the morning",
         "duration": "1 month",
         "eye": null,
+        "apply_to": null,
         "confidence": 0.9
       },
       {
@@ -331,24 +339,17 @@
         "generic": "itopride",
         "strength": "50 mg",
         "form": null,
-        "dose": null,
+        "dose": "1",
         "frequency": "1-1-1-0",
         "timing": "before food",
         "duration": "2 weeks",
         "eye": null,
+        "apply_to": null,
         "confidence": 0.9
       }
     ],
     "investigations": [],
-    "diagnoses": [
-      {
-        "label": "Acid peptic disease",
-        "icd10_code": "K30",
-        "certainty": "provisional",
-        "eye": null,
-        "confidence": 0.7
-      }
-    ],
+    "diagnoses": [],
     "follow_up_days": 14
   },
   "eye-en-cataract": {
@@ -360,7 +361,7 @@
       },
       {
         "key": "complaint.chief_complaint",
-        "value": "Gradual painless diminution of vision in right eye for 1 year",
+        "value": "Gradual painless diminution of vision in the right eye for 1 year",
         "confidence": 0.95
       },
       {
@@ -411,12 +412,12 @@
       {
         "key": "eye.re_fundus",
         "value": "Normal, CDR 0.3",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "eye.le_fundus",
         "value": "Normal, CDR 0.3",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "eye.surgery_eye",
@@ -430,8 +431,8 @@
       },
       {
         "key": "plan.plan",
-        "value": "Phacoemulsification with foldable IOL, right eye",
-        "confidence": 0.95
+        "value": "Phacoemulsification with foldable IOL, right eye; IOL power 21.5 D",
+        "confidence": 0.93
       }
     ],
     "medicines": [
@@ -441,18 +442,19 @@
         "strength": null,
         "form": "eye drops",
         "dose": null,
-        "frequency": "four times a day",
+        "frequency": "QID",
         "timing": "from 2 days before surgery",
         "duration": null,
         "eye": "OD",
+        "apply_to": null,
         "confidence": 0.92
       }
     ],
     "investigations": [],
     "diagnoses": [
       {
-        "label": "Age-related nuclear cataract, right eye",
-        "icd10_code": "H25.11",
+        "label": "Senile nuclear cataract, right eye",
+        "icd10_code": "H25.1",
         "certainty": "final",
         "eye": "OD",
         "confidence": 0.85
@@ -470,7 +472,7 @@
       {
         "key": "complaint.chief_complaint",
         "value": "Itching and redness in both eyes for 1 week, with watering",
-        "confidence": 0.94
+        "confidence": 0.95
       },
       {
         "key": "eye.re_va_unaided",
@@ -495,12 +497,12 @@
       {
         "key": "eye.re_cornea",
         "value": "Clear",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "eye.le_cornea",
         "value": "Clear",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "assessment.assessment",
@@ -510,7 +512,7 @@
       {
         "key": "plan.advice",
         "value": "Avoid rubbing the eyes",
-        "confidence": 0.92
+        "confidence": 0.93
       }
     ],
     "medicines": [
@@ -524,6 +526,7 @@
         "timing": null,
         "duration": "2 weeks",
         "eye": "OU",
+        "apply_to": null,
         "confidence": 0.85
       },
       {
@@ -536,7 +539,8 @@
         "timing": null,
         "duration": null,
         "eye": null,
-        "confidence": 0.88
+        "apply_to": null,
+        "confidence": 0.9
       }
     ],
     "investigations": [],
@@ -561,7 +565,7 @@
       {
         "key": "complaint.chief_complaint",
         "value": "Follow-up for glaucoma",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "eye.re_iop",
@@ -581,17 +585,12 @@
       {
         "key": "eye.re_fundus",
         "value": "CDR 0.4",
-        "confidence": 0.92
+        "confidence": 0.93
       },
       {
         "key": "eye.le_fundus",
         "value": "CDR 0.8",
-        "confidence": 0.92
-      },
-      {
-        "key": "plan.plan",
-        "value": "Continue Timolol 0.5% OS BD; visual field and OCT",
-        "confidence": 0.88
+        "confidence": 0.93
       }
     ],
     "medicines": [
@@ -605,6 +604,7 @@
         "timing": null,
         "duration": null,
         "eye": "OS",
+        "apply_to": null,
         "confidence": 0.9
       }
     ],
@@ -617,7 +617,7 @@
       {
         "heard": "OCT",
         "name": "OCT",
-        "confidence": 0.8
+        "confidence": 0.7
       }
     ],
     "diagnoses": [
@@ -655,7 +655,7 @@
       },
       {
         "key": "eye.re_fundus",
-        "value": "Dot-blot haemorrhages and hard exudates; macular oedema",
+        "value": "Dot-blot haemorrhages and hard exudates with macular oedema",
         "confidence": 0.92
       },
       {
@@ -671,7 +671,7 @@
       {
         "key": "plan.advice",
         "value": "Strict blood sugar control required",
-        "confidence": 0.9
+        "confidence": 0.92
       }
     ],
     "medicines": [],
@@ -710,17 +710,17 @@
       {
         "key": "eye.purpose",
         "value": "Consultation",
-        "confidence": 0.75
+        "confidence": 0.8
       },
       {
         "key": "complaint.chief_complaint",
-        "value": "Left eye redness and pain since yesterday following entry of a dust particle. No other history of trauma.",
+        "value": "Left eye redness and pain since yesterday, following entry of a dust particle. No other history of trauma.",
         "confidence": 0.95
       },
       {
         "key": "eye.le_va_unaided",
         "value": "6/9",
-        "confidence": 0.95
+        "confidence": 0.9
       },
       {
         "key": "eye.le_cornea",
@@ -735,15 +735,16 @@
     ],
     "medicines": [
       {
-        "heard": "moxifloxacin",
+        "heard": "moxifloxacin eye drops",
         "generic": "moxifloxacin",
         "strength": null,
         "form": "eye drops",
         "dose": null,
-        "frequency": "1-1-1-1",
+        "frequency": "four times a day",
         "timing": null,
         "duration": "5 days",
         "eye": "OS",
+        "apply_to": null,
         "confidence": 0.95
       }
     ],
@@ -751,12 +752,356 @@
     "diagnoses": [
       {
         "label": "Corneal abrasion, left eye",
-        "icd10_code": "S05.02XA",
+        "icd10_code": "S05.02",
         "certainty": "final",
         "eye": "OS",
         "confidence": 0.85
       }
     ],
     "follow_up_days": 3
+  },
+  "uro-en-bph": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Poor urinary stream, straining and nocturia 4 times per night for 1 year. No haematuria, no burning micturition.",
+        "confidence": 0.95
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Known hypertensive on amlodipine",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.bp",
+        "value": "140/90",
+        "confidence": 0.96
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Abdomen soft, bladder not palpable. DRE: grade 2 enlarged prostate, smooth, firm, median sulcus obliterated, no nodule.",
+        "confidence": 0.94
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Benign prostatic hyperplasia with LUTS",
+        "confidence": 0.95
+      },
+      {
+        "key": "plan.advice",
+        "value": "Reduce fluid intake after 7 pm",
+        "confidence": 0.94
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "tamsulosin",
+        "generic": "tamsulosin",
+        "strength": "0.4 mg",
+        "form": null,
+        "dose": null,
+        "frequency": "0-0-0-1",
+        "timing": "at bedtime",
+        "duration": "1 month",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.94
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "PSA",
+        "name": "PSA",
+        "confidence": 0.96
+      },
+      {
+        "heard": "USG KUB with post-void residual",
+        "name": "USG KUB with PVR",
+        "confidence": 0.95
+      },
+      {
+        "heard": "uroflowmetry",
+        "name": "Uroflowmetry",
+        "confidence": 0.95
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Benign prostatic hyperplasia with lower urinary tract symptoms",
+        "icd10_code": "N40.1",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.92
+      }
+    ],
+    "follow_up_days": 28
+  },
+  "uro-hi-stone": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Severe left flank pain since last night, radiating to the groin. One episode of vomiting. Burning micturition. No fever.",
+        "confidence": 0.94
+      },
+      {
+        "key": "pain.score",
+        "value": "8",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.side",
+        "value": "Left",
+        "confidence": 0.95
+      },
+      {
+        "key": "pain.site",
+        "value": "Flank, Groin",
+        "confidence": 0.9
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Left renal angle tenderness",
+        "confidence": 0.94
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "USG: 6 mm stone in left lower ureter with mild hydronephrosis; left ureteric calculus",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Drink 3 litres of water daily",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Diclofenac 100 SR",
+        "generic": "diclofenac",
+        "strength": "100 mg",
+        "form": "SR tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": null,
+        "duration": "5 days",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.9
+      },
+      {
+        "heard": "tamsulosin 0.4",
+        "generic": "tamsulosin",
+        "strength": "0.4 mg",
+        "form": null,
+        "dose": "1",
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": "4 weeks",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.92
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "CT KUB",
+        "name": "CT KUB",
+        "confidence": 0.96
+      },
+      {
+        "heard": "urine routine",
+        "name": "Urine routine",
+        "confidence": 0.96
+      },
+      {
+        "heard": "serum creatinine",
+        "name": "Serum creatinine",
+        "confidence": 0.96
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Left ureteric calculus",
+        "icd10_code": "N20.1",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "derm-en-psoriasis": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Itchy red scaly patches over both elbows and knees for 2 years, worse in winter. No joint pain. Nail pitting present.",
+        "confidence": 0.95
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Well-defined erythematous plaques with silvery scales over both elbows and knees, involving ~5% body surface area. Auspitz sign positive. Nails show pitting.",
+        "confidence": 0.94
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Chronic plaque psoriasis",
+        "confidence": 0.94
+      },
+      {
+        "key": "plan.advice",
+        "value": "Avoid hot water baths",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Clobetasol 0.05% cream",
+        "generic": "clobetasol propionate",
+        "strength": "0.05%",
+        "form": "cream",
+        "dose": "thin layer",
+        "frequency": "1-0-0-0",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": null,
+        "apply_to": "elbow and knee plaques",
+        "confidence": 0.95
+      },
+      {
+        "heard": "calcipotriol ointment",
+        "generic": "calcipotriol",
+        "strength": null,
+        "form": "ointment",
+        "dose": null,
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": null,
+        "eye": null,
+        "apply_to": "elbow and knee plaques",
+        "confidence": 0.92
+      },
+      {
+        "heard": "emollient",
+        "generic": "emollient",
+        "strength": null,
+        "form": null,
+        "dose": null,
+        "frequency": "three times a day",
+        "timing": null,
+        "duration": null,
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.88
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "LFT",
+        "name": "LFT",
+        "confidence": 0.96
+      },
+      {
+        "heard": "lipid profile",
+        "name": "Lipid profile",
+        "confidence": 0.96
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Chronic plaque psoriasis",
+        "icd10_code": "L40.0",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.94
+      }
+    ],
+    "follow_up_days": 30
+  },
+  "derm-gu-tinea": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Severe itching over both groins and waist for 1 month. Wife also affected.",
+        "confidence": 0.94
+      },
+      {
+        "key": "history.family_social",
+        "value": "Wife has similar complaints",
+        "confidence": 0.9
+      },
+      {
+        "key": "exam.systemic",
+        "value": "Annular erythematous plaques with raised scaly border and central clearing over both groins and waist",
+        "confidence": 0.94
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Tinea cruris et corporis",
+        "confidence": 0.92
+      },
+      {
+        "key": "plan.advice",
+        "value": "Wash clothes daily and dry in sunlight",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [
+      {
+        "heard": "Luliconazole cream",
+        "generic": "luliconazole",
+        "strength": null,
+        "form": "cream",
+        "dose": null,
+        "frequency": "1-0-0-0",
+        "timing": null,
+        "duration": "4 weeks",
+        "eye": null,
+        "apply_to": "both groins and waist",
+        "confidence": 0.92
+      },
+      {
+        "heard": "terbinafine 250",
+        "generic": "terbinafine",
+        "strength": "250 mg",
+        "form": "tablet",
+        "dose": "1",
+        "frequency": "1-0-0-0",
+        "timing": null,
+        "duration": "2 weeks",
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.9
+      },
+      {
+        "heard": "levocetirizine",
+        "generic": "levocetirizine",
+        "strength": null,
+        "form": "tablet",
+        "dose": null,
+        "frequency": "0-0-0-1",
+        "timing": "at night",
+        "duration": null,
+        "eye": null,
+        "apply_to": null,
+        "confidence": 0.9
+      }
+    ],
+    "investigations": [
+      {
+        "heard": "KOH mount",
+        "name": "KOH mount",
+        "confidence": 0.96
+      }
+    ],
+    "diagnoses": [
+      {
+        "label": "Tinea cruris et corporis",
+        "icd10_code": "B35.6",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": 14
   }
 }

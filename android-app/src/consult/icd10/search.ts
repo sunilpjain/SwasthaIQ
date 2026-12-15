@@ -1,12 +1,18 @@
-import { SPECIALTY, type DiagnosisFavourite, type EyeSide, type Specialty } from '@swasthyaiq/shared';
+import {
+  SPECIALTY,
+  type DiagnosisFavourite,
+  type EyeSide,
+  type Icd10Group,
+  type Specialty,
+} from '@swasthyaiq/shared';
 import data from './icd10-codes.json';
 
 /**
  * Offline ICD-10 search for the diagnosis picker (DIG-53), over the list bundled in the app
- * (scripts/build-icd10.mjs: CMS ICD-10-CM 2026, gastro, eye and common co-morbidity codes).
+ * (scripts/build-icd10.mjs: CMS ICD-10-CM 2026, gastro, eye, urology, skin and common co-morbidity codes).
  */
 
-export type CodeGroup = 'g' | 'e' | 'o';
+export type CodeGroup = 'g' | 'e' | 'u' | 'd' | 'o';
 export interface Icd10Code {
   code: string;
   title: string;
@@ -69,7 +75,14 @@ export interface SearchSection {
   codes: Icd10Code[];
 }
 
-const GROUP_TITLE: Record<CodeGroup, string> = { g: 'Gastro', e: 'Eye', o: 'Other ICD-10' };
+const GROUP_TITLE: Record<CodeGroup, string> = {
+  g: 'Gastro',
+  e: 'Eye',
+  u: 'Urology',
+  d: 'Skin',
+  o: 'Other ICD-10',
+};
+const GROUP_CODE: Record<Icd10Group, CodeGroup> = { gastro: 'g', eye: 'e', urology: 'u', skin: 'd' };
 
 /**
  * Picker results in sections: Favourites, Recent, the doctor's specialty, then the rest
@@ -113,7 +126,7 @@ export function searchCodes(
     add('ICD-10', matching(CODES).slice(0, limit));
     return sections;
   }
-  const mine: CodeGroup = group === 'eye' ? 'e' : 'g';
+  const mine = GROUP_CODE[group];
   add(GROUP_TITLE[mine], matching(CODES.filter((c) => c.group === mine)).slice(0, limit));
   add(GROUP_TITLE.o, matching(CODES.filter((c) => c.group !== mine)).slice(0, limit));
   return sections;

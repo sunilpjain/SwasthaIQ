@@ -39,6 +39,13 @@ test('each rule × T1 / early T2 / late T2 / T3 / breastfeeding / neither (DIG-1
     'beta-blocker-eye': ['caution', 'caution', 'caution', 'caution', 'caution'],
     prostaglandin: ['avoid', 'avoid', 'avoid', 'avoid', 'caution'],
     brimonidine: ['caution', 'caution', 'caution', 'caution', 'avoid'],
+    // DIG-129
+    retinoid: ['avoid', 'avoid', 'avoid', 'avoid', 'avoid'],
+    'topical-retinoid': ['caution', 'caution', 'caution', 'caution', 'caution'],
+    methotrexate: ['avoid', 'avoid', 'avoid', 'avoid', 'avoid'],
+    'five-ari': ['avoid', 'avoid', 'avoid', 'avoid', 'avoid'],
+    'azole-antifungal': ['caution', 'caution', 'caution', 'caution', 'caution'],
+    nitrofurantoin: ['safe', 'safe', 'safe', 'safe', 'caution'],
   };
   assert.deepEqual(Object.keys(table).sort(), [...PREGNANCY_RULE_IDS].sort());
   for (const [rule, levels] of Object.entries(table) as [PregnancyRuleId, L[]][]) {
@@ -48,6 +55,15 @@ test('each rule × T1 / early T2 / late T2 / T3 / breastfeeding / neither (DIG-1
     });
     assert.equal(pregnancyRxWarning(rule, null), null, `${rule} neither`);
   }
+});
+
+test('DIG-129: nitrofurantoin is avoided from 36 weeks', () => {
+  assert.equal(pregnancyRxWarning('nitrofurantoin', { state: 'pregnant', weeks: 35 }), null);
+  assert.deepEqual(pregnancyRxWarning('nitrofurantoin', { state: 'pregnant', weeks: 36 }), {
+    rule: 'pregnancy:nitrofurantoin:avoid',
+    level: 'avoid',
+    text: 'Nitrofurantoin: avoid near term (from 36 weeks)',
+  });
 });
 
 test('the warning text and the rule id (no clinical text in the id)', () => {

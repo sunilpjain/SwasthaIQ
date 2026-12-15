@@ -238,13 +238,15 @@ export interface RxLine {
   /** Catalogue item the line came from (DIG-69), or null when typed freely. */
   medicineId: string | null;
   /** "eye" lines need OD / OS / OU (RE / LE / BE on the wire) before signing (DIG-71). */
-  route: 'oral' | 'eye' | null;
+  route: MedicineRoute | null;
   /** Generic and strength, e.g. "pantoprazole 40 mg". */
   medicineGeneric: string;
   form: string;
   eye: Eye | null;
   /** DIG-124: the limb or joint a gel, patch or injection is for. Optional; never blocks signing. */
   side?: BodySide | null;
+  /** DIG-129: where a topical medicine goes, e.g. "both elbows". Optional; free text, 80 characters. */
+  applyTo?: string | null;
   dose: string;
   frequency: string;
   timing: string | null;
@@ -637,7 +639,8 @@ export function sortQueue<T extends { isMine: boolean; appointmentAt: string; pa
 // ---------------------------------------------------------------- medicines (DIG-69)
 
 /** Where a medicine goes. Eye routes need OD / OS / OU on every Rx line (DIG-70/71). */
-export const MEDICINE_ROUTES = ['oral', 'eye'] as const;
+/** DIG-129: topical is for skin creams, ointments, gels, lotions and shampoos. */
+export const MEDICINE_ROUTES = ['oral', 'eye', 'topical'] as const;
 export type MedicineRoute = (typeof MEDICINE_ROUTES)[number];
 
 /**

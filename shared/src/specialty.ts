@@ -20,7 +20,7 @@ import type { PhotoType } from './labs/reports';
 export type ConsultLayout = 'gastro' | 'eye' | 'general';
 
 /** Which group of the bundled ICD-10 list comes first in the picker; null = no specialty group yet. */
-export type Icd10Group = 'gastro' | 'eye';
+export type Icd10Group = 'gastro' | 'eye' | 'urology' | 'skin';
 
 export interface SpecialtyInfo {
   /** Queue header: "Gastro OPD". */
@@ -186,7 +186,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     tokenPrefix: 'U',
     layout: 'general',
     photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    icd10Group: 'urology',
     painScore: true,
     sides: 'body',
     recovery: false,
@@ -203,7 +203,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     tokenPrefix: 'D',
     layout: 'general',
     photoTypes: ['other', 'sketch'],
-    icd10Group: null,
+    icd10Group: 'skin',
     painScore: false,
     sides: 'body',
     recovery: false,

@@ -68,6 +68,27 @@ const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>>
     rehydration: 'safe',
     tetracycline: 'tetracycline',
     'carbonic-anhydrase-inhibitor': 'acetazolamide',
+    // DIG-129: urology.
+    'alpha-blocker': 'no-data',
+    '5-alpha-reductase-inhibitor': 'five-ari',
+    'alpha-blocker-5ari': 'five-ari',
+    antimuscarinic: 'no-data',
+    'beta3-agonist': 'no-data',
+    'pde5-inhibitor': 'no-data',
+    'urinary-alkaliniser': 'safe',
+    'urinary-antiseptic': 'nitrofurantoin',
+    'urinary-antibiotic': 'safe',
+    // DIG-129: dermatology.
+    antihistamine: 'safe',
+    'sedating-antihistamine': 'first-trimester',
+    'azole-antifungal': 'azole-antifungal',
+    'allylamine-antifungal': 'no-data',
+    retinoid: 'retinoid',
+    macrolide: 'safe',
+    antimetabolite: 'methotrexate',
+    antimalarial: 'safe',
+    antiviral: 'safe',
+    antiparasitic: 'no-data',
   },
   // Eye drops and ointments: little reaches the blood, so most are safe.
   eye: {
@@ -86,7 +107,28 @@ const PREGNANCY_BY_CLASS: Record<MedicineRoute, Record<string, PregnancyRuleId>>
     cycloplegic: 'no-data',
     antiviral: 'safe',
   },
+  // DIG-129: skin creams, ointments, gels, lotions and shampoos. Most are little absorbed.
+  topical: {
+    'topical-steroid': 'safe',
+    'topical-antifungal': 'safe',
+    'topical-antibiotic': 'safe',
+    'topical-retinoid': 'topical-retinoid',
+    'topical-acne': 'safe',
+    scabicide: 'safe',
+    'topical-calcineurin': 'no-data',
+    'vitamin-d-analogue': 'no-data',
+    emollient: 'safe',
+    'topical-minoxidil': 'no-data',
+  },
 };
+
+/** DIG-129: eye first ("Eye gel" is an eye medicine), then skin forms; everything else is oral. */
+export function routeOf(form: string): MedicineRoute {
+  if (/eye/i.test(form)) return 'eye';
+  if (/oral/i.test(form)) return 'oral';
+  if (/cream|ointment|gel|lotion|shampoo|solution|foam|paste|jelly/i.test(form)) return 'topical';
+  return 'oral';
+}
 
 export function pregnancyRuleFor(route: MedicineRoute, therapeuticClass: string): PregnancyRuleId {
   const rule = PREGNANCY_BY_CLASS[route][therapeuticClass];
@@ -111,7 +153,7 @@ function build(specialty: Specialty, rows: Row[]): Medicine[] {
     ]) => {
       const defaults: MedicineDefaults = { dose, frequency, timing, duration };
       if (taper) defaults.taper = taper;
-      const route: MedicineRoute = /eye/i.test(form) ? 'eye' : 'oral';
+      const route = routeOf(form);
       return {
         id,
         specialty,
@@ -203,7 +245,75 @@ const EYE: Row[] = [
   ['doxycycline-100-cap', 'doxycycline', '100 mg', 'Capsule', 'tetracycline', ['tetracycline'], '1', OD, AFTER_FOOD, '6 weeks'],
 ];
 
-export const MEDICINES: Medicine[] = [...build('gastro', GASTRO), ...build('eye', EYE)];
+const THIN = 'Thin layer';
+
+// DIG-129: DRAFT for the urologist to confirm. Indicative adult doses.
+// prettier-ignore
+const UROLOGY: Row[] = [
+  ['tamsulosin-04-cap', 'tamsulosin', '0.4 mg', 'Capsule', 'alpha-blocker', [], '1', HS, AFTER_FOOD, '1 month'],
+  ['silodosin-8-cap', 'silodosin', '8 mg', 'Capsule', 'alpha-blocker', [], '1', HS, AFTER_FOOD, '1 month'],
+  ['alfuzosin-10-tab', 'alfuzosin', '10 mg', 'Tablet', 'alpha-blocker', [], '1', HS, AFTER_FOOD, '1 month'],
+  ['finasteride-5-tab', 'finasteride', '5 mg', 'Tablet', '5-alpha-reductase-inhibitor', [], '1', OD, null, '3 months'],
+  ['dutasteride-05-cap', 'dutasteride', '0.5 mg', 'Capsule', '5-alpha-reductase-inhibitor', [], '1', OD, null, '3 months'],
+  ['tamsulosin-dutasteride-cap', 'tamsulosin + dutasteride', '0.4 mg + 0.5 mg', 'Capsule', 'alpha-blocker-5ari', [], '1', HS, AFTER_FOOD, '3 months'],
+  ['solifenacin-5-tab', 'solifenacin', '5 mg', 'Tablet', 'antimuscarinic', [], '1', OD, null, '1 month'],
+  ['tolterodine-2-tab', 'tolterodine', '2 mg', 'Tablet', 'antimuscarinic', [], '1', BD, null, '1 month'],
+  ['mirabegron-25-tab', 'mirabegron', '25 mg', 'Tablet', 'beta3-agonist', [], '1', OD, null, '1 month'],
+  ['tadalafil-5-tab', 'tadalafil', '5 mg', 'Tablet', 'pde5-inhibitor', [], '1', OD, null, '1 month'],
+  ['potassium-citrate-1080-tab', 'potassium citrate', '1080 mg', 'Tablet', 'urinary-alkaliniser', [], '1', BD, AFTER_FOOD, '3 months'],
+  ['nitrofurantoin-100-cap', 'nitrofurantoin', '100 mg', 'Capsule', 'urinary-antiseptic', [], '1', BD, AFTER_FOOD, '5 days'],
+  ['fosfomycin-3g-sachet', 'fosfomycin', '3 g', 'Sachet', 'urinary-antibiotic', [], '1', HS, 'empty stomach, single dose', '1 day'],
+  ['cefuroxime-500-tab', 'cefuroxime', '500 mg', 'Tablet', 'cephalosporin', ['cephalosporin'], '1', BD, AFTER_FOOD, '5 days'],
+  ['ofloxacin-200-tab', 'ofloxacin', '200 mg', 'Tablet', 'fluoroquinolone', ['fluoroquinolone'], '1', BD, AFTER_FOOD, '5 days'],
+  ['diclofenac-100-sr-tab', 'diclofenac', '100 mg', 'Tablet (SR)', 'nsaid', ['nsaid'], '1', OD, AFTER_FOOD, '3 days'],
+  ['tramadol-paracetamol-tab', 'tramadol + paracetamol', '37.5 mg + 325 mg', 'Tablet', 'opioid', ['opioid'], '1', SOS, AFTER_FOOD, '3 days'],
+  ['phloroglucinol-80-tab', 'phloroglucinol', '80 mg', 'Tablet', 'antispasmodic', [], '1', TDS, null, '3 days'],
+];
+
+// DIG-129: DRAFT for the dermatologist to confirm. Topical lines: dose is the amount to apply,
+// and the doctor adds where to apply it on the Rx line.
+// prettier-ignore
+const DERMATOLOGY: Row[] = [
+  ['cetirizine-10-tab', 'cetirizine', '10 mg', 'Tablet', 'antihistamine', [], '1', HS, null, '2 weeks'],
+  ['levocetirizine-5-tab', 'levocetirizine', '5 mg', 'Tablet', 'antihistamine', [], '1', HS, null, '2 weeks'],
+  ['fexofenadine-180-tab', 'fexofenadine', '180 mg', 'Tablet', 'antihistamine', [], '1', OD, null, '2 weeks'],
+  ['hydroxyzine-25-tab', 'hydroxyzine', '25 mg', 'Tablet', 'sedating-antihistamine', [], '1', HS, null, '2 weeks'],
+  ['itraconazole-100-cap', 'itraconazole', '100 mg', 'Capsule', 'azole-antifungal', [], '1', BD, AFTER_FOOD, '2 weeks'],
+  ['terbinafine-250-tab', 'terbinafine', '250 mg', 'Tablet', 'allylamine-antifungal', [], '1', OD, AFTER_FOOD, '2 weeks'],
+  ['isotretinoin-20-cap', 'isotretinoin', '20 mg', 'Capsule', 'retinoid', [], '1', OD, AFTER_FOOD, '1 month'],
+  ['acitretin-25-cap', 'acitretin', '25 mg', 'Capsule', 'retinoid', [], '1', OD, AFTER_FOOD, '1 month'],
+  ['doxycycline-100-tab', 'doxycycline', '100 mg', 'Tablet', 'tetracycline', ['tetracycline'], '1', OD, AFTER_FOOD, '6 weeks'],
+  ['azithromycin-500-tab', 'azithromycin', '500 mg', 'Tablet', 'macrolide', [], '1', OD, null, '3 days'],
+  ['methotrexate-75-tab', 'methotrexate', '7.5 mg', 'Tablet', 'antimetabolite', [], '1', OD, 'ONCE A WEEK only, same day each week', '1 month'],
+  ['hydroxychloroquine-200-tab', 'hydroxychloroquine', '200 mg', 'Tablet', 'antimalarial', [], '1', BD, AFTER_FOOD, '3 months'],
+  ['acyclovir-800-tab', 'acyclovir', '800 mg', 'Tablet', 'antiviral', [], '1', '5× a day', null, '7 days'],
+  ['ivermectin-12-tab', 'ivermectin', '12 mg', 'Tablet', 'antiparasitic', [], '1', OD, 'empty stomach, single dose', '1 day'],
+  ['clobetasol-005-cream', 'clobetasol propionate', '0.05%', 'Cream (30 g)', 'topical-steroid', [], THIN, BD, null, '2 weeks'],
+  ['mometasone-01-cream', 'mometasone furoate', '0.1%', 'Cream (15 g)', 'topical-steroid', [], THIN, OD, null, '2 weeks'],
+  ['fluticasone-005-cream', 'fluticasone propionate', '0.05%', 'Cream (15 g)', 'topical-steroid', [], THIN, BD, null, '2 weeks'],
+  ['hydrocortisone-1-cream', 'hydrocortisone', '1%', 'Cream (15 g)', 'topical-steroid', [], THIN, BD, null, '1 week'],
+  ['luliconazole-1-cream', 'luliconazole', '1%', 'Cream (30 g)', 'topical-antifungal', [], THIN, OD, null, '4 weeks'],
+  ['clotrimazole-1-cream', 'clotrimazole', '1%', 'Cream (30 g)', 'topical-antifungal', [], THIN, BD, null, '4 weeks'],
+  ['ketoconazole-2-shampoo', 'ketoconazole', '2%', 'Shampoo (100 ml)', 'topical-antifungal', [], 'Lather, leave 5 min, wash off', OD, 'twice a week', '4 weeks'],
+  ['mupirocin-2-ointment', 'mupirocin', '2%', 'Ointment (5 g)', 'topical-antibiotic', [], THIN, TDS, null, '1 week'],
+  ['fusidic-acid-2-cream', 'fusidic acid', '2%', 'Cream (10 g)', 'topical-antibiotic', [], THIN, TDS, null, '1 week'],
+  ['clindamycin-1-gel', 'clindamycin', '1%', 'Gel (20 g)', 'topical-antibiotic', [], THIN, BD, null, '3 months'],
+  ['adapalene-01-gel', 'adapalene', '0.1%', 'Gel (15 g)', 'topical-retinoid', [], THIN, HS, null, '3 months'],
+  ['tretinoin-0025-cream', 'tretinoin', '0.025%', 'Cream (20 g)', 'topical-retinoid', [], THIN, HS, null, '3 months'],
+  ['benzoyl-peroxide-25-gel', 'benzoyl peroxide', '2.5%', 'Gel (20 g)', 'topical-acne', [], THIN, OD, null, '3 months'],
+  ['permethrin-5-cream', 'permethrin', '5%', 'Cream (30 g)', 'scabicide', [], 'Whole body below the neck', HS, 'wash off after 8–12 hours; repeat after 1 week', '1 day'],
+  ['tacrolimus-01-ointment', 'tacrolimus', '0.1%', 'Ointment (10 g)', 'topical-calcineurin', [], THIN, BD, null, '4 weeks'],
+  ['calcipotriol-0005-ointment', 'calcipotriol', '0.005%', 'Ointment (30 g)', 'vitamin-d-analogue', [], THIN, BD, null, '4 weeks'],
+  ['paraffin-emollient-cream', 'light liquid paraffin + white soft paraffin', '6% + 15%', 'Cream (100 g)', 'emollient', [], 'Apply generously', TDS, null, '4 weeks'],
+  ['minoxidil-5-solution', 'minoxidil', '5%', 'Solution (60 ml)', 'topical-minoxidil', [], '1 ml', BD, null, '3 months'],
+];
+
+export const MEDICINES: Medicine[] = [
+  ...build('gastro', GASTRO),
+  ...build('eye', EYE),
+  ...build('urology', UROLOGY),
+  ...build('dermatology', DERMATOLOGY),
+];
 
 export const ORDER_SETS: OrderSet[] = [
   {
@@ -250,5 +360,66 @@ export const ORDER_SETS: OrderSet[] = [
     specialty: 'eye',
     name: 'Allergic conjunctivitis',
     lines: [{ medicineId: 'olopatadine-01-drops' }, { medicineId: 'cmc-05-drops', duration: '2 weeks' }],
+  },
+  // DIG-129: DRAFT order sets for the urologist and dermatologist.
+  {
+    id: 'bph-starter',
+    specialty: 'urology',
+    name: 'BPH starter',
+    lines: [{ medicineId: 'tamsulosin-04-cap' }],
+  },
+  {
+    id: 'bph-large-prostate',
+    specialty: 'urology',
+    name: 'BPH, large prostate',
+    lines: [{ medicineId: 'tamsulosin-dutasteride-cap', duration: '6 months' }],
+  },
+  {
+    id: 'ureteric-colic',
+    specialty: 'urology',
+    name: 'Ureteric colic (stone)',
+    lines: [
+      { medicineId: 'diclofenac-100-sr-tab', duration: '5 days' },
+      { medicineId: 'tamsulosin-04-cap', duration: '4 weeks' },
+      { medicineId: 'phloroglucinol-80-tab', frequency: SOS },
+    ],
+  },
+  {
+    id: 'uncomplicated-uti',
+    specialty: 'urology',
+    name: 'Uncomplicated UTI',
+    lines: [{ medicineId: 'nitrofurantoin-100-cap' }],
+  },
+  {
+    id: 'tinea',
+    specialty: 'dermatology',
+    name: 'Tinea',
+    lines: [
+      { medicineId: 'luliconazole-1-cream' },
+      { medicineId: 'terbinafine-250-tab', duration: '4 weeks' },
+      { medicineId: 'levocetirizine-5-tab' },
+    ],
+  },
+  {
+    id: 'acne',
+    specialty: 'dermatology',
+    name: 'Acne',
+    lines: [{ medicineId: 'adapalene-01-gel' }, { medicineId: 'clindamycin-1-gel', frequency: '1-0-0-0' }],
+  },
+  {
+    id: 'scabies',
+    specialty: 'dermatology',
+    name: 'Scabies',
+    lines: [{ medicineId: 'permethrin-5-cream' }, { medicineId: 'levocetirizine-5-tab' }],
+  },
+  {
+    id: 'psoriasis-limited',
+    specialty: 'dermatology',
+    name: 'Psoriasis (limited)',
+    lines: [
+      { medicineId: 'clobetasol-005-cream', frequency: '1-0-0-0' },
+      { medicineId: 'calcipotriol-0005-ointment', frequency: '0-0-0-1' },
+      { medicineId: 'paraffin-emollient-cream' },
+    ],
   },
 ];

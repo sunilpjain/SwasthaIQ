@@ -8,8 +8,8 @@
  *
  *   node android-app/scripts/build-icd10.mjs path/to/icd10cm_order_2026.txt
  *
- * Keeps billable codes only (complete codes a doctor can record) in three groups, gastro and
- * eye first in the picker, then common co-morbidities. Anything outside these is entered as Misc.
+ * Keeps billable codes only (complete codes a doctor can record) in groups: gastro, eye, urology
+ * and skin (DIG-129) first in the picker for that specialty, then common co-morbidities. Anything outside these is entered as Misc.
  * Writes android-app/src/consult/icd10/icd10-codes.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -42,6 +42,34 @@ const GROUPS = {
     ['Q10', 'Q15'],
     ['C69', 'C69'],
   ],
+  // DIG-129: urology. N18 (CKD) stays a co-morbidity; N40 (prostate) moves here.
+  u: [
+    ['N00', 'N17'],
+    ['N19', 'N53'],
+    ['R30', 'R39'],
+    ['C61', 'C68'],
+    ['D29', 'D30'],
+    ['D40', 'D41'],
+    ['Q53', 'Q64'],
+    ['S37', 'S37'],
+    ['T19', 'T19'],
+  ],
+  // DIG-129: dermatology, venereology and leprosy.
+  d: [
+    ['L00', 'L99'],
+    ['B00', 'B09'],
+    ['B35', 'B36'],
+    ['B85', 'B89'],
+    ['A30', 'A30'],
+    ['A51', 'A53'],
+    ['A60', 'A60'],
+    ['A63', 'A63'],
+    ['C43', 'C44'],
+    ['D22', 'D23'],
+    ['R21', 'R21'],
+    ['R23', 'R23'],
+    ['Q80', 'Q84'],
+  ],
   o: [
     ['I10', 'I16'],
     ['I20', 'I25'],
@@ -57,7 +85,6 @@ const GROUPS = {
     ['D64', 'D64'],
     ['J44', 'J45'],
     ['N18', 'N18'],
-    ['N40', 'N40'],
     ['G40', 'G40'],
     ['G43', 'G43'],
     ['F32', 'F32'],
@@ -76,7 +103,7 @@ function inRange(code, [from, to]) {
 
 function groupOf(code) {
   // Eye first so diabetic retinopathy (E11.3x) is an eye code, not only a co-morbidity.
-  for (const g of ['e', 'g', 'o']) if (GROUPS[g].some((r) => inRange(code, r))) return g;
+  for (const g of ['e', 'g', 'u', 'd', 'o']) if (GROUPS[g].some((r) => inRange(code, r))) return g;
   return null;
 }
 

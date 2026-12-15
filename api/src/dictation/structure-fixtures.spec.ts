@@ -14,10 +14,14 @@ const saved = answers as unknown as Record<string, StructuredNote>;
 
 describe('scripted dictations (DIG-59)', () => {
   it('cover both specialties and all four languages', () => {
-    expect(STRUCTURE_FIXTURES).toHaveLength(10);
+    expect(STRUCTURE_FIXTURES).toHaveLength(14);
     expect(new Set(STRUCTURE_FIXTURES.map((f) => f.language))).toEqual(new Set(['en', 'hi', 'mr', 'gu']));
     for (const s of ['gastro', 'eye'] as const) {
       expect(STRUCTURE_FIXTURES.filter((f) => f.specialty === s).length).toBeGreaterThanOrEqual(4);
+    }
+    // DIG-129: two each, one in English and one in an Indian language.
+    for (const s of ['urology', 'dermatology'] as const) {
+      expect(STRUCTURE_FIXTURES.filter((f) => f.specialty === s)).toHaveLength(2);
     }
   });
 

@@ -25,6 +25,22 @@ describe('ICD-10 search (bundled, offline)', () => {
     expect(codes(sections, 'ICD-10')).toContain('I10');
   });
 
+  it('DIG-129: urology and skin codes come first for those doctors', () => {
+    expect(findCode('N20.0')?.group).toBe('u'); // kidney stone
+    expect(findCode('N40.1')?.group).toBe('u'); // BPH with LUTS, no longer a co-morbidity
+    expect(findCode('N18.3')).toBeUndefined(); // not billable; CKD stays with co-morbidities
+    expect(findCode('N18.4')?.group).toBe('o');
+    expect(findCode('L40.0')?.group).toBe('d'); // psoriasis vulgaris
+    expect(findCode('B35.4')?.group).toBe('d'); // tinea corporis
+    expect(findCode('B86')?.group).toBe('d'); // scabies
+    const uro = searchCodes('calculus kidney', { specialty: 'urology', favourites: [], recent: [] });
+    expect(titles(uro)[0]).toBe('Urology');
+    expect(codes(uro, 'Urology')).toContain('N20.0');
+    const skin = searchCodes('psoriasis', { specialty: 'dermatology', favourites: [], recent: [] });
+    expect(titles(skin)[0]).toBe('Skin');
+    expect(codes(skin, 'Skin')).toContain('L40.0');
+  });
+
   it('finds by code prefix, with or without the dot', () => {
     expect(codes(searchCodes('K21.9', gastro), 'Gastro')[0]).toBe('K21.9');
     expect(codes(searchCodes('k219', gastro), 'Gastro')[0]).toBe('K21.9');

@@ -158,6 +158,7 @@ export function lineSig(l: RxLineInput): string {
     l.frequency,
     l.route === 'eye' ? (eye ?? 'eye?') : l.route,
     sideLabel(l.side),
+    l.applyTo ? `apply to ${l.applyTo}` : null,
     l.timing,
     l.duration,
     qty ? `Qty ${qty}` : null,
@@ -231,6 +232,8 @@ export function localInstruction(l: RxLineInput, lang: LocalLanguage): string {
   const p = PHRASES[lang];
   const parts: string[] = [];
   if (l.route === 'eye' && l.eye) parts.push(p.eye[l.eye]);
+  // DIG-129: the body site stays in English, like other parts with no phrase.
+  if (l.applyTo) parts.push(l.applyTo);
   if (l.frequency.trim().toUpperCase() === 'SOS') {
     parts.push(p.sos);
   } else if (dosesPerDay(l.frequency) !== null) {

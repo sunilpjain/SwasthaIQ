@@ -33,6 +33,7 @@ import {
   type ProposedRxLine,
   type Specialty,
 } from '@swasthyaiq/shared';
+import { routeOf } from '../medicines/catalogue';
 import { fieldSpecs, type StructuredNote } from './structure-prompt';
 
 /**
@@ -57,10 +58,16 @@ const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '');
 const tidy = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 
 /** True when the transcript already had the name we propose (so nothing was corrected). */
+/** DIG-129: salt words a doctor leaves out ("clobetasol" for clobetasol propionate). */
+const SALT = /^(propionate|furoate|acetate|butylbromide|etabonate|sodium|hydrochloride)$/;
+
 function heardAs(heard: string, name: string): boolean {
   const h = squash(heard);
   const n = squash(name);
-  return !!n && h.includes(n);
+  if (!n) return false;
+  if (h.includes(n)) return true;
+  const [base, ...rest] = name.toLowerCase().trim().split(/\s+/);
+  return !!base && rest.length > 0 && rest.every((w) => SALT.test(w)) && h.includes(squash(base));
 }
 
 /** An Rx line as a proposal carries it: the id is picked on accept. */
@@ -169,7 +176,9 @@ function rxItems(note: StructuredNote, specialty: Specialty, catalogue: readonly
     } else {
       const l = withoutId(lineFromText([generic, tidy(m.strength)].filter(Boolean).join(' '), ''));
       line = { ...l, form: tidy(m.form) || (SPECIALTY[specialty].layout === 'eye' ? 'Eye drops' : l.form) };
-      if (/eye/i.test(line.form)) line.route = 'eye';
+      // Unlisted tablets keep no route, as typed lines do; eye and skin forms need theirs.
+      const route = routeOf(line.form);
+      if (route !== 'oral') line.route = route;
       confidence = Math.min(confidence, NOT_LISTED);
     }
     if (tidy(m.dose)) line.dose = tidy(m.dose);
@@ -177,6 +186,7 @@ function rxItems(note: StructuredNote, specialty: Specialty, catalogue: readonly
     if (tidy(m.timing)) line.timing = tidy(m.timing);
     if (tidy(m.duration)) line.duration = tidy(m.duration);
     if (line.route === 'eye' && m.eye) line.eye = EYE_STORE[m.eye];
+    if (line.route === 'topical' && tidy(m.apply_to)) line.applyTo = tidy(m.apply_to).slice(0, 80);
 
     const corrected = !heardAs(m.heard, generic);
     if (corrected) confidence = Math.min(confidence, FLAG);

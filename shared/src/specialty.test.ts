@@ -46,7 +46,11 @@ test('only eye gets the eye layout; gastro keeps its own; the new seven are gene
   ] as const;
   for (const s of added) {
     assert.equal(SPECIALTY[s].layout, 'general', s);
-    assert.equal(SPECIALTY[s].icd10Group, null, s);
+    assert.equal(
+      SPECIALTY[s].icd10Group,
+      { urology: 'urology', dermatology: 'skin' }[s as string] ?? null,
+      s,
+    );
     assert.ok(!SPECIALTY[s].photoTypes.includes('fundus'), s);
   }
 });

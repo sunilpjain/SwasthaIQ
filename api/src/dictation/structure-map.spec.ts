@@ -21,6 +21,7 @@ const med = (m: Partial<StructuredNote['medicines'][number]>): StructuredNote['m
   timing: null,
   duration: null,
   eye: null,
+  apply_to: null,
   confidence: 0.95,
   ...m,
 });
@@ -287,6 +288,40 @@ describe('dictation structuring map (DIG-59)', () => {
       line: { route: 'eye', eye: 'BE', frequency: '1-0-0-1' },
     });
     expect(item?.confidence).toBe(0.8); // "Ola Patadine" → olopatadine is a correction: the doctor checks it
+  });
+
+  it('DIG-129: topical lines keep where to apply; urology and skin get their own exam wording', () => {
+    const items = proposalsFromStructure(
+      note({
+        medicines: [
+          med({
+            heard: 'clobetasol',
+            generic: 'clobetasol propionate',
+            strength: '0.05%',
+            apply_to: 'both elbows',
+          }),
+          med({ heard: 'tamsulosin', generic: 'tamsulosin', apply_to: 'elbow' }),
+          med({ heard: 'sertaconazole', generic: 'sertaconazole', form: 'Cream', apply_to: 'groin' }),
+        ],
+      }),
+      'dermatology',
+      MEDICINES,
+      NOW,
+    );
+    const lines = items.map((i) => (i.payload?.kind === 'rx_line' ? i.payload.line : null));
+    expect(lines[0]).toMatchObject({ route: 'topical', applyTo: 'both elbows', dose: 'Thin layer' });
+    expect(lines[1]?.route).toBe('oral');
+    expect(lines[1]?.applyTo).toBeUndefined(); // only topical lines
+    expect(lines[2]).toMatchObject({ route: 'topical', applyTo: 'groin' }); // not listed, but a cream
+    expect(items[0]?.value).toContain('apply to both elbows');
+    expect(items[0]?.confidence).toBe(0.95); // "clobetasol" is clobetasol propionate, not a correction
+
+    const exam = (s: 'urology' | 'dermatology') => fieldSpecs(s).find((f) => f.key === 'exam.systemic')?.hint;
+    expect(exam('urology')).toMatch(/DRE/);
+    expect(exam('dermatology')).toMatch(/macule/);
+    expect(fieldSpecs('orthopaedics').find((f) => f.key === 'exam.systemic')?.hint).toMatch(/CVS/);
+    expect(structureSystem('dermatology')).toContain('an Indian dermatology clinic');
+    expect(structureSystem('urology')).toContain('apply_to');
   });
 
   it('matches tests to the clinic’s chips and lab list, flagging unknown or corrected names', () => {

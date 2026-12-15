@@ -127,9 +127,31 @@ export const INVESTIGATION_CHIPS: Record<Specialty, InvestigationOrder[]> = {
   orthopaedics: generalTests(),
   pain: generalTests(),
   gynaecology: generalTests(),
-  // DIG-128: general placeholders until DIG-129.
-  urology: generalTests(),
-  dermatology: generalTests(),
+  // DIG-129: DRAFT lists for the urologist and dermatologist to confirm.
+  urology: [
+    { testName: 'Urine routine', testCode: 'U_PROTEIN' },
+    { testName: 'Urine culture', testCode: null },
+    { testName: 'Serum creatinine', testCode: 'CREAT' },
+    { testName: 'PSA', testCode: null },
+    { testName: 'USG KUB with PVR', testCode: null },
+    { testName: 'Uroflowmetry', testCode: null },
+    { testName: 'CT KUB', testCode: null },
+    { testName: 'X-ray KUB', testCode: null },
+    { testName: 'Serum uric acid', testCode: 'UA' },
+    { testName: 'CBC', testCode: 'HB' },
+  ],
+  dermatology: [
+    { testName: 'KOH mount', testCode: null },
+    { testName: 'Skin biopsy', testCode: null },
+    { testName: 'Patch test', testCode: null },
+    { testName: "Wood's lamp", testCode: null },
+    { testName: 'Tzanck smear', testCode: null },
+    { testName: 'CBC', testCode: 'HB' },
+    { testName: 'LFT', testCode: 'ALT' },
+    { testName: 'Lipid profile', testCode: 'CHOL' },
+    { testName: 'FBS', testCode: 'FBS' },
+    { testName: 'VDRL', testCode: null },
+  ],
 };
 
 export function toggleInvestigation(
