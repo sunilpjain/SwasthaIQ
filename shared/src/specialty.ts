@@ -7,7 +7,8 @@ import type { PhotoType } from './labs/reports';
  * to gastro or eye screens. Lists that are long (complaint, procedure and investigation chips) stay
  * in their own files as `Record<Specialty, …>`, so the compiler makes every specialty fill them.
  *
- * The content for the five specialties added in Sprint 5 is a general placeholder until DIG-127.
+ * The content for the five specialties added in Sprint 5 is a general placeholder until DIG-127;
+ * for urology and dermatology (DIG-128) until DIG-129.
  */
 
 /**
@@ -171,6 +172,42 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: null,
     recovery: false,
     pregnancyCard: true,
+    growth: false,
+    immunisation: false,
+    development: false,
+  },
+  // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
+  // both record left / right / both (kidney, ureter, testis; skin lesions).
+  urology: {
+    opd: 'Urology OPD',
+    short: 'Urology',
+    full: 'Urology',
+    promptName: 'urology',
+    tokenPrefix: 'U',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+    painScore: true,
+    sides: 'body',
+    recovery: false,
+    pregnancyCard: false,
+    growth: false,
+    immunisation: false,
+    development: false,
+  },
+  dermatology: {
+    opd: 'Skin OPD',
+    short: 'Dermatology',
+    full: 'Dermatology, Venereology & Leprosy',
+    promptName: 'dermatology',
+    tokenPrefix: 'D',
+    layout: 'general',
+    photoTypes: ['other', 'sketch'],
+    icd10Group: null,
+    painScore: false,
+    sides: 'body',
+    recovery: false,
+    pregnancyCard: false,
     growth: false,
     immunisation: false,
     development: false,

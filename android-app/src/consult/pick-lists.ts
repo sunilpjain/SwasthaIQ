@@ -81,6 +81,9 @@ export const COMPLAINT_CHIPS: Record<Specialty, string[]> = {
   orthopaedics: GENERAL_COMPLAINTS,
   pain: GENERAL_COMPLAINTS,
   gynaecology: GENERAL_COMPLAINTS,
+  // DIG-128: general placeholders until DIG-129.
+  urology: GENERAL_COMPLAINTS,
+  dermatology: GENERAL_COMPLAINTS,
 };
 
 /** Added after the last complaint: "Epigastric pain for 2 weeks". */
@@ -122,6 +125,8 @@ export const PROCEDURE_CHIPS: Record<Specialty, string[]> = {
   orthopaedics: GENERAL_PROCEDURES,
   pain: GENERAL_PROCEDURES,
   gynaecology: GENERAL_PROCEDURES,
+  urology: GENERAL_PROCEDURES,
+  dermatology: GENERAL_PROCEDURES,
 };
 
 export const FAMILY_SOCIAL_CHIPS = [

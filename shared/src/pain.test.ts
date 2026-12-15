@@ -53,10 +53,10 @@ test('the summary line shows the change since the last visit', () => {
   assert.equal(painChangeLine(4, 4), 'Pain 4/10 (same as last visit)');
 });
 
-test('only General Medicine, Orthopaedics and Pain Clinic record a pain score', () => {
+test('General Medicine, Orthopaedics, Pain Clinic and Urology record a pain score', () => {
   assert.deepEqual(
     SPECIALTIES.filter((s) => SPECIALTY[s].painScore),
-    ['general_medicine', 'orthopaedics', 'pain'],
+    ['general_medicine', 'orthopaedics', 'pain', 'urology'],
   );
 });
 

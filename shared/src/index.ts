@@ -22,7 +22,7 @@ export const SAMPLE_REG_NO_NOTE = 'sample — not a real registration number';
 export const ROLES = ['doctor', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
-/** DIG-115: five specialties added for Sprint 5; their details are in specialty.ts. */
+/** DIG-115: five specialties added for Sprint 5; DIG-128: urology and dermatology. Details in specialty.ts. */
 export const SPECIALTIES = [
   'gastro',
   'eye',
@@ -31,6 +31,8 @@ export const SPECIALTIES = [
   'orthopaedics',
   'pain',
   'gynaecology',
+  'urology',
+  'dermatology',
 ] as const;
 export type Specialty = (typeof SPECIALTIES)[number];
 

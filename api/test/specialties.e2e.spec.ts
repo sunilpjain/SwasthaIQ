@@ -21,7 +21,7 @@ describe('more specialties (DIG-115)', () => {
 
   it('the database accepts every specialty the app knows, and nothing else', async () => {
     for (const s of SPECIALTIES) await setSpecialty(s);
-    await expect(setSpecialty('dermatology')).rejects.toThrow(/users_specialty_check/);
+    await expect(setSpecialty('cardiology')).rejects.toThrow(/users_specialty_check/);
     await setSpecialty('gastro');
   });
 
@@ -36,6 +36,17 @@ describe('more specialties (DIG-115)', () => {
     // No orthopaedic list yet (DIG-127): every medicine is offered for search, no order sets.
     expect(cat.medicines.length).toBeGreaterThan(0);
     expect(cat.orderSets).toEqual([]);
+    await setSpecialty('gastro');
+  });
+
+  it('DIG-128: a urology or dermatology doctor signs in with their specialty', async () => {
+    for (const s of ['urology', 'dermatology'] as const) {
+      await setSpecialty(s);
+      const tok = await t.tokenFor('saiyam');
+      const me = (await http().get('/me').set('Authorization', `Bearer ${tok}`).expect(200))
+        .body as UserSummary;
+      expect(me.specialty).toBe(s);
+    }
     await setSpecialty('gastro');
   });
 
