@@ -25,6 +25,14 @@ export const FIXED_USERS = [
   { username: 'samradnyee', group: 'doctor' },
   { username: 'admin', group: 'admin' },
   { username: 'playreview', group: 'doctor' },
+  // DIG-117: the seven specialty doctors who join the prototype test.
+  { username: 'stuti', group: 'doctor' }, // general medicine
+  { username: 'ayesha', group: 'doctor' }, // paediatrics
+  { username: 'rohan', group: 'doctor' }, // orthopaedics
+  { username: 'ashit', group: 'doctor' }, // pain clinic
+  { username: 'maithili', group: 'doctor' }, // gynaecology
+  { username: 'omkar', group: 'doctor' }, // urology
+  { username: 'varsha', group: 'doctor' }, // dermatology
 ] as const;
 
 export function prefix(env: EnvName): string {

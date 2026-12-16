@@ -2,15 +2,15 @@
 
 Region **ap-south-1 (Mumbai)**. Two environments, **dev** and **demo**, plus one shared account stack. Every resource is tagged `project = arihant-prototype`.
 
-| Stack                           | Story          | What                                                                                                                                                                                  |
-| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SwasthyaIQ-Account`            | DIG-19, DIG-35 | ECR repo `swasthyaiq-api`, GitHub OIDC + deploy roles (dev ← `main`, demo ← tags `v*`), alarm topic, monthly budget alerts (50 / 80 / 100 % + forecast)                               |
-| `SwasthyaIQ-<env>-Network`      | DIG-1          | VPC, public + isolated subnets, **no NAT**, S3 gateway endpoint, security groups (server 443/80 in; DB 5432 from server only)                                                         |
-| `SwasthyaIQ-<env>-Data`         | DIG-31         | RDS PostgreSQL 16 db.t4g.micro single-AZ encrypted (7-day backups), private file bucket (recordings deleted after 30 days), SQS jobs queue + DLQ (3 tries) with alarm, `…/app` secret |
-| `SwasthyaIQ-<env>-Auth`         | DIG-32         | Cognito pool, users `saiyam`, `samradnyee` (doctor), `admin` (admin) and `playreview` (doctor, Google Play review only); android client with 7-day rotating refresh token             |
-| `SwasthyaIQ-<env>-Server`       | DIG-33, DIG-34 | EC2 t4g.small AL2023 arm64, Elastic IP, Docker + Caddy (HTTPS), SSM only (no SSH), auto-recover alarm, nightly snapshot ×7, patching 22:15 IST, least-privilege role                  |
-| `SwasthyaIQ-<env>-Web`          | DIG-34         | Admin web on private S3 + CloudFront (OAC) at `/admin`                                                                                                                                |
-| `SwasthyaIQ-<env>-DeployAccess` | DIG-35         | Lets that env's GitHub role run `deploy.sh` via SSM, publish the admin web and invalidate CloudFront                                                                                  |
+| Stack                           | Story          | What                                                                                                                                                                                                    |
+| ------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SwasthyaIQ-Account`            | DIG-19, DIG-35 | ECR repo `swasthyaiq-api`, GitHub OIDC + deploy roles (dev ← `main`, demo ← tags `v*`), alarm topic, monthly budget alerts (50 / 80 / 100 % + forecast)                                                 |
+| `SwasthyaIQ-<env>-Network`      | DIG-1          | VPC, public + isolated subnets, **no NAT**, S3 gateway endpoint, security groups (server 443/80 in; DB 5432 from server only)                                                                           |
+| `SwasthyaIQ-<env>-Data`         | DIG-31         | RDS PostgreSQL 16 db.t4g.micro single-AZ encrypted (7-day backups), private file bucket (recordings deleted after 30 days), SQS jobs queue + DLQ (3 tries) with alarm, `…/app` secret                   |
+| `SwasthyaIQ-<env>-Auth`         | DIG-32         | Cognito pool, users `saiyam`, `samradnyee` and the seven DIG-117 doctors (doctor), `admin` (admin) and `playreview` (doctor, Google Play review only); android client with 7-day rotating refresh token |
+| `SwasthyaIQ-<env>-Server`       | DIG-33, DIG-34 | EC2 t4g.small AL2023 arm64, Elastic IP, Docker + Caddy (HTTPS), SSM only (no SSH), auto-recover alarm, nightly snapshot ×7, patching 22:15 IST, least-privilege role                                    |
+| `SwasthyaIQ-<env>-Web`          | DIG-34         | Admin web on private S3 + CloudFront (OAC) at `/admin`                                                                                                                                                  |
+| `SwasthyaIQ-<env>-DeployAccess` | DIG-35         | Lets that env's GitHub role run `deploy.sh` via SSM, publish the admin web and invalidate CloudFront                                                                                                    |
 
 ## Before the first deploy (Sprint 0 items)
 
@@ -54,9 +54,13 @@ aws cognito-idp admin-set-user-password --region ap-south-1 --user-pool-id <User
 unset PW
 ```
 
-Repeat for `samradnyee`, `admin` and, on dev, `playreview` (the Google Play review account; see
+Repeat for `samradnyee`, `admin`, the seven specialty doctors (DIG-117: `stuti`, `ayesha`, `rohan`,
+`ashit`, `maithili`, `omkar`, `varsha`) and, on dev, `playreview` (the Google Play review account; see
 `android-app/RELEASE.md`). Minimum 12 characters with upper, lower and a digit. Disable `playreview`
 from the admin dashboard when no Play review is running.
+
+After deploying new users, run the seed on that environment through SSM (deploy does not run it), so
+each doctor has their name, specialty and qualifications in the database before first sign-in.
 
 ## Check the sign-in session (DIG-32)
 

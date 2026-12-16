@@ -21,7 +21,7 @@ export interface SeedResult {
 }
 
 /**
- * Loads the 3 users, 12 patients, today's queue and the pre-loaded visit history.
+ * Loads the users (admin, the nine doctors and the Play review account), the patients, today's queue and the pre-loaded visit history.
  * Idempotent: running it again creates nothing new and never touches visits made during testing.
  */
 export async function seed(db: Db): Promise<SeedResult> {
