@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import type { Medicine, MedicineCatalogue, MedicineFavourite, RxLine, RxLineInput } from '@swasthyaiq/shared';
 import type { BodySide, RxWarning, SideStyle } from '@swasthyaiq/shared';
-import { asOptions } from '@swasthyaiq/shared';
+import { asOptions, mlDoseChips } from '@swasthyaiq/shared';
 import { api } from '../../auth/SessionProvider';
 import { colors, MIN_TAP, radius, spacing, type } from '../../theme/tokens';
 import PickChips from '../../pick-lists/PickChips';
@@ -56,6 +56,7 @@ export default function RxSection({
   visitDate,
   readOnly,
   warnings = [],
+  doseNotes = {},
   onCatalogue,
   sides = null,
 }: {
@@ -68,6 +69,8 @@ export default function RxSection({
   readOnly: boolean;
   /** Advisory warnings per line (DIG-71); they never block. */
   warnings?: RxWarning[];
+  /** DIG-122: a child's dose in mg/kg/day (or what is missing to check it), by line id. */
+  doseNotes?: Record<string, string>;
   /** Called once the catalogue has loaded, so the screen can re-run the checks. */
   onCatalogue?: () => void;
   /** DIG-124: 'body' adds an optional Left / Right / Both to every line. */
@@ -223,6 +226,7 @@ export default function RxSection({
                 {i + 1} {lineTitle(l)}
               </Text>
               <Text style={styles.lineSig}>{lineSig(l)}</Text>
+              {doseNotes[l.id] ? <Text style={styles.lineSub}>{doseNotes[l.id]}</Text> : null}
               {l.taper ? <Text style={styles.lineSub}>Taper: {l.taper}</Text> : null}
               {dates ? <Text style={styles.lineSub}>{dates}</Text> : null}
               {l.instructionsLocal ? <Text style={styles.lineSub}>{l.instructionsLocal}</Text> : null}
@@ -270,6 +274,8 @@ function LineEditor({
   const [lang, setLang] = useState<LocalLanguage | null>(
     (l.instructionsLanguage as LocalLanguage | null) ?? null,
   );
+  // DIG-122: syrups, suspensions and drops are dosed in ml ("5 ml 1-0-0-1").
+  const mlChips = mlDoseChips(l.form);
   const input = (label: string, value: string, set: (v: string) => void, placeholder?: string) => (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
@@ -320,7 +326,16 @@ function LineEditor({
             'e.g. both elbows, scalp',
           )
         : null}
-      {input(l.route === 'topical' ? 'Amount' : 'Dose', l.dose, (v) => onChange({ dose: v }))}
+      {input(l.route === 'topical' ? 'Amount' : mlChips.length ? 'Dose (ml)' : 'Dose', l.dose, (v) =>
+        onChange({ dose: v }),
+      )}
+      {mlChips.length ? (
+        <Chips>
+          {mlChips.map((c) => (
+            <Chip key={c} label={c} selected={l.dose === c} onPress={() => onChange({ dose: c })} />
+          ))}
+        </Chips>
+      ) : null}
       <PickChips
         list="rx_frequency"
         defaults={asOptions(FREQUENCY_CHIPS)}

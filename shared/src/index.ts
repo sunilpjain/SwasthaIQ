@@ -1,4 +1,5 @@
 import type { UrologySummary } from './note/urology-fields';
+import type { PaedsDose } from './note/paeds-dose';
 /**
  * Shared domain types for SwasthyaIQ (स्वास्थIQ) — Arihant prototype.
  * The API returns these shapes; the Android app and admin web consume them.
@@ -445,7 +446,8 @@ export interface SignProblem {
 
 /** Advisory Rx warnings (DIG-71). They never block; signing past one is logged as an override. */
 /** DIG-126 adds 'pregnancy' (pregnancy and breastfeeding; the rule id says which). */
-export const RX_WARNING_KINDS = ['allergy', 'duplicate', 'pregnancy'] as const;
+/** DIG-122 adds 'dose' (a child's dose against the weight; the rule id says which limit). */
+export const RX_WARNING_KINDS = ['allergy', 'duplicate', 'pregnancy', 'dose'] as const;
 export type RxWarningKind = (typeof RX_WARNING_KINDS)[number];
 
 /**
@@ -702,6 +704,8 @@ export interface Medicine {
   allergyClasses: AllergyClass[];
   /** DIG-126: the pregnancy and breastfeeding rule (shared/src/note/pregnancy-rx.ts). */
   pregnancyRule: PregnancyRuleId;
+  /** DIG-122: children's dose range and maximums (paediatric medicines only). */
+  paedsDose?: PaedsDose;
   defaults: MedicineDefaults;
 }
 
@@ -743,6 +747,7 @@ export * from './note/pain-fields';
 export * from './note/ipss';
 export * from './note/urology-fields';
 export * from './note/lesions';
+export * from './note/paeds-dose';
 export * from './note/body-side';
 export * from './note/recovery';
 export * from './note/pregnancy';

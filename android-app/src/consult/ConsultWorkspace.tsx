@@ -52,7 +52,14 @@ import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips, { togglePhrase } from './PhraseChips';
 import PickChips from '../pick-lists/PickChips';
 import { phraseStats } from '../pick-lists/pick-lists';
-import { allergyEntries, checkRx, overridesFor, pregnancyContext } from '@swasthyaiq/shared';
+import {
+  allergyEntries,
+  checkRx,
+  doseNotes,
+  doseWeight,
+  overridesFor,
+  pregnancyContext,
+} from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
 import PhotosCard from '../photos/PhotosCard';
@@ -309,6 +316,10 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   const editing = load.editing;
   const sameDay = editing ? isSameDayEdit(editing.signedAt, now) : true;
   const askReason = !!editing && (!sameDay || needReason);
+  // DIG-122: a child's doses are checked against this visit's weight, else one from the last 30 days.
+  const visitDay = editing?.visitDate ?? followUpDate(0, now);
+  const child =
+    p.ageYears < 18 ? { weightKg: doseWeight(d.value(FIELD.weight), load.patient.growth, visitDay) } : null;
   // DIG-71: advisory checks against the allergies and the other doctor's current Rx.
   const rxWarnings = checkRx({
     lines: state.rxLines,
@@ -318,8 +329,10 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       .filter((r) => r.doctorId !== me.id)
       .map((r) => ({ by: doctorLabel(r.doctorId, r.doctorName, me.id), lines: r.lines })),
     // DIG-126: pregnant (weeks on the visit day) or breastfeeding, whatever the specialty.
-    pregnancy: pregnancyContext(load.patient.pregnancy, editing?.visitDate ?? followUpDate(0, now)),
+    pregnancy: pregnancyContext(load.patient.pregnancy, visitDay),
+    child,
   });
+  const rxDoseNotes = doseNotes(state.rxLines, cachedMedicines(), child);
   const field = (key: string) => state.fields[key];
   // DIG-103: what each folded card shows.
   // DIG-115: a doctor with no known specialty gets the general screens, never gastro.
@@ -1002,6 +1015,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       visitDate={editing?.visitDate ?? followUpDate(0, now)}
                       readOnly={readOnly}
                       warnings={rxWarnings}
+                      doseNotes={rxDoseNotes}
                       onCatalogue={() => setCatalogueReady((n) => n + 1)}
                       sides={SPECIALTY[specialty].sides}
                     />
