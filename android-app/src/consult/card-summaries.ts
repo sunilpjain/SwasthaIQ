@@ -20,6 +20,10 @@ import {
   parseLesions,
   uroWarning,
   ipssLine,
+  dlqiResult,
+  pasiResult,
+  SEVERITY_FIELD_KEYS,
+  severityLine,
   ipssResult,
   PAIN_FIELD_KEYS,
   RECOVERY_FIELD,
@@ -190,6 +194,16 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     const ipss = SPECIALTY[specialty].ipss
       ? [{ ...card('ipss', [ipssLine(f)], IPSS_FIELD_KEYS, f), ...(ipssPartial ? { attention: true } : {}) }]
       : [];
+    // DIG-134: amber while PASI or DLQI is partly filled.
+    const sevPartial = pasiResult(f)?.total === null || dlqiResult(f)?.total === null;
+    const severity = SPECIALTY[specialty].skinSeverity
+      ? [
+          {
+            ...card('severity', [severityLine(f)], SEVERITY_FIELD_KEYS, f),
+            ...(sevPartial ? { attention: true } : {}),
+          },
+        ]
+      : [];
     return [
       complaint,
       history,
@@ -201,6 +215,7 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
       ...uro,
       ...lesions,
+      ...severity,
       { id: 'photos', summary: null, attention: false, filled: false },
     ];
   }

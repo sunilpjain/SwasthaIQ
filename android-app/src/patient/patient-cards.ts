@@ -1,6 +1,7 @@
 import {
   gpla,
   ipssChangeLine,
+  severitySummaryLine,
   urologyAttention,
   urologySummaryLine,
   painChangeLine,
@@ -30,6 +31,7 @@ export function patientCards(
     immunisation?: boolean;
     development?: boolean;
     ipss?: boolean;
+    skinSeverity?: boolean;
     urology?: boolean;
   } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
@@ -84,6 +86,15 @@ export function patientCards(
             summary: d.ipss ? ipssChangeLine(d.ipss.total, d.ipss.qol, d.ipss.previous) : null,
             // Amber when severe (20–35); warns only.
             attention: (d.ipss?.total ?? 0) >= 20,
+          },
+        ]
+      : []),
+    ...(show.skinSeverity
+      ? [
+          {
+            id: 'severity',
+            summary: d.skinSeverity ? severitySummaryLine(d.skinSeverity) : null,
+            attention: false,
           },
         ]
       : []),

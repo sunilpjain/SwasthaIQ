@@ -16,6 +16,7 @@ import type {
   PatientDetail,
   PainSummary,
   IpssSummary,
+  SkinSeveritySummary,
   UrologySummary,
   PendingTest,
   PrescriptionSummary,
@@ -30,6 +31,10 @@ import {
   devMilestone,
   growthNumber,
   ipssFromRows,
+  DLQI_SECTION,
+  PASI_SECTION,
+  pasiText,
+  severityFromRows,
   parseStones,
   stoneText,
   URO_SECTION,
@@ -141,6 +146,40 @@ export function ipssSummary(rows: IpssVisit[]): IpssSummary | null {
   return { total: last.total, qol: last.qol, visitDate: last.visit_date, previous: prev?.total ?? null };
 }
 
+const SEVERITY_TREND: Record<'PASI' | 'DLQI', { name: string; unit: string; refRange: string }> = {
+  PASI: { name: 'PASI (psoriasis severity, 0–72)', unit: '/72', refRange: 'lower is better' },
+  DLQI: {
+    name: 'DLQI (effect on daily life, 0–30)',
+    unit: '/30',
+    refRange: '0–1 none, 2–5 small, 6–10 moderate, 11–20 very large, 21–30 extremely large',
+  },
+};
+
+/** DIG-134: one signed visit's complete PASI and / or DLQI. */
+export interface SeverityVisit {
+  visit_id: string;
+  visit_date: string;
+  pasi: number | null;
+  dlqi: number | null;
+}
+
+/** The newest complete score of each, and the one before it. */
+export function skinSeveritySummary(rows: SeverityVisit[]): SkinSeveritySummary | null {
+  const pick = (k: 'pasi' | 'dlqi') => {
+    const withScore = rows.filter((r) => r[k] !== null);
+    const last = withScore[withScore.length - 1];
+    if (!last) return null;
+    return {
+      value: last[k]!,
+      previous: withScore[withScore.length - 2]?.[k] ?? null,
+      visitDate: last.visit_date,
+    };
+  };
+  const pasi = pick('pasi');
+  const dlqi = pick('dlqi');
+  return pasi || dlqi ? { pasi, dlqi } : null;
+}
+
 @Injectable()
 export class PatientsService {
   constructor(
@@ -198,6 +237,7 @@ export class PatientsService {
       pendingTests,
       painRows,
       ipssRows,
+      severityRows,
       urology,
       recovery,
       pregnancy,
@@ -212,6 +252,7 @@ export class PatientsService {
       this.pendingTests(patientId),
       this.painRows(patientId),
       this.ipssVisits(patientId),
+      this.severityVisits(patientId),
       this.urology(patientId),
       this.recovery.progress(patientId),
       this.pregnancies.on(patientId, istToday(new Date())),
@@ -237,6 +278,7 @@ export class PatientsService {
       pendingTests,
       pain: painSummary(painRows),
       ipss: ipssSummary(ipssRows),
+      skinSeverity: skinSeveritySummary(severityRows),
       urology,
       recovery,
       pregnancy,
@@ -276,6 +318,11 @@ export class PatientsService {
     }
     const ipss = await this.ipssVisits(patientId);
     if (ipss.length) out.unshift({ code: 'IPSS', name: IPSS_TREND_NAME, count: ipss.length });
+    const severity = await this.severityVisits(patientId);
+    for (const code of ['DLQI', 'PASI'] as const) {
+      const count = severity.filter((r) => r[code === 'PASI' ? 'pasi' : 'dlqi'] !== null).length;
+      if (count) out.unshift({ code, name: SEVERITY_TREND[code].name, count });
+    }
     return out;
   }
 
@@ -302,6 +349,23 @@ export class PatientsService {
           date: r.visit_date,
           value: r.n,
           text: r.value,
+          flag: null,
+          series: c,
+          visitId: r.visit_id,
+        })),
+      };
+    }
+    if (c === 'PASI' || c === 'DLQI') {
+      const k = c === 'PASI' ? 'pasi' : 'dlqi';
+      const rows = (await this.severityVisits(patientId)).filter((r) => r[k] !== null);
+      if (!rows.length) throw new NotFoundException({ code: 'not_found', message: `No ${c} yet` });
+      return {
+        code: c,
+        ...SEVERITY_TREND[c],
+        points: rows.map((r) => ({
+          date: r.visit_date,
+          value: r[k]!,
+          text: c === 'PASI' ? pasiText(r[k]!) : String(r[k]),
           flag: null,
           series: c,
           visitId: r.visit_id,
@@ -521,6 +585,39 @@ export class PatientsService {
       stones: stones && lines.length ? { lines, date: stones.visit_date } : null,
     };
     return u.psa || u.qmax || u.pvr || u.stones ? u : null;
+  }
+
+  /** DIG-134: complete PASI / DLQI scores from signed visits (any doctor), oldest first. */
+  private async severityVisits(patientId: string): Promise<SeverityVisit[]> {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select([
+        'visits.id as visit_id',
+        'visits.visit_date',
+        'consult_fields.section',
+        'consult_fields.key',
+        'consult_fields.value',
+      ])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', 'in', [PASI_SECTION, DLQI_SECTION])
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    const byVisit = new Map<
+      string,
+      { visit_date: string; rows: { section: string; key: string; value: string }[] }
+    >();
+    for (const r of rows) {
+      const v = byVisit.get(r.visit_id) ?? { visit_date: r.visit_date, rows: [] };
+      v.rows.push({ section: r.section, key: r.key, value: r.value });
+      byVisit.set(r.visit_id, v);
+    }
+    return [...byVisit].flatMap(([visit_id, v]) => {
+      const { pasi, dlqi } = severityFromRows(v.rows);
+      return pasi === null && dlqi === null ? [] : [{ visit_id, visit_date: v.visit_date, pasi, dlqi }];
+    });
   }
 
   /** DIG-130: IPSS totals from signed visits (any doctor), oldest first; incomplete scores are left out. */

@@ -15,6 +15,7 @@ import {
   ageSex,
   followUpDate,
   ipssChangeLine,
+  severitySummaryLine,
   parseStones,
   stonePhrase,
   painChangeLine,
@@ -155,6 +156,8 @@ export default function PatientScreen() {
   const showDevelopment = !!info?.development;
   // DIG-130: urology only.
   const showIpss = !!info?.ipss;
+  // DIG-134: dermatology only.
+  const showSeverity = !!info?.skinSeverity;
   // DIG-131: urology only.
   const showUrology = !!info?.urologyFindings;
   // DIG-132: dermatology compares clinical photos by body site.
@@ -174,6 +177,7 @@ export default function PatientScreen() {
       immunisation: showImmunisation,
       development: showDevelopment,
       ipss: showIpss,
+      skinSeverity: showSeverity,
       urology: showUrology,
     },
     today,
@@ -545,6 +549,26 @@ export default function PatientScreen() {
                 </>
               ) : (
                 <Text style={cardStyles.empty}>No PSA, uroflowmetry or stones recorded yet.</Text>
+              )}
+            </Card>
+          ) : null}
+
+          {showSeverity ? (
+            <Card
+              id="severity"
+              title="Severity"
+              action={d.skinSeverity ? 'Trend' : undefined}
+              onAction={() =>
+                router.push({
+                  pathname: '/trend',
+                  params: { patientId: p.id, code: d.skinSeverity?.pasi ? 'PASI' : 'DLQI' },
+                })
+              }
+            >
+              {d.skinSeverity ? (
+                <Text style={cardStyles.lineText}>{severitySummaryLine(d.skinSeverity)}</Text>
+              ) : (
+                <Text style={cardStyles.empty}>No PASI or DLQI recorded yet.</Text>
               )}
             </Card>
           ) : null}

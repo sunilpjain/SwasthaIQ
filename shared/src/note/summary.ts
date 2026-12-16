@@ -6,6 +6,7 @@ import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fie
 import { GASTRO_FIELD } from './gastro-fields';
 import { painLine } from './pain-fields';
 import { ipssLine } from './ipss';
+import { severityLine } from './skin-severity';
 import { urologyLines } from './urology-fields';
 import { lesionLines } from './lesions';
 import { sideLabel } from './body-side';
@@ -194,6 +195,9 @@ export function buildReview(input: ReviewInput): Review {
   // DIG-130: "IPSS 14/35 (moderate), QoL 4".
   const ipss = ipssLine(f);
   add('IPSS', ipss ? [{ text: ipss }] : []);
+  // DIG-134: "PASI 8.4 · DLQI 6/30".
+  const severity = severityLine(f);
+  add('Severity', severity ? [{ text: severity }] : []);
   // DIG-131: prostate, uroflowmetry and stones.
   add('Urology findings', urologyLines(f));
   // DIG-133: one line per lesion.

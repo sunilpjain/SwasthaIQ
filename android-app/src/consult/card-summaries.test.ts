@@ -90,6 +90,29 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(historyCards('orthopaedics', note()).some((c) => c.id === 'ipss')).toBe(false);
   });
 
+  it('gives dermatology a Severity card, amber while PASI or DLQI is partly filled (DIG-134)', () => {
+    const lower = {
+      'pasi.lower_e': typed('2'),
+      'pasi.lower_i': typed('2'),
+      'pasi.lower_s': typed('2'),
+      'pasi.lower_a': typed('2'),
+    };
+    const dlqi = (...a: string[]) => Object.fromEntries(a.map((v, i) => [`dlqi.q${i + 1}`, typed(v)]));
+    const full = historyCards(
+      'dermatology',
+      note({ fields: { ...lower, ...dlqi('1', '1', '0', '1', '0', '0', '1', '1', '0', '1') } }),
+    );
+    expect(full.find((c) => c.id === 'severity')).toMatchObject({
+      summary: 'PASI 4.8 · DLQI 6/30',
+      attention: false,
+    });
+    const partial = historyCards('dermatology', note({ fields: { ...lower, ...dlqi('2') } })).find(
+      (c) => c.id === 'severity',
+    );
+    expect(partial).toMatchObject({ summary: 'PASI 4.8 · DLQI incomplete (1 of 10)', attention: true });
+    expect(historyCards('urology', note()).some((c) => c.id === 'severity')).toBe(false);
+  });
+
   it('gives the new specialties the general cards: no P/A, no eye cards (DIG-115)', () => {
     const cards = historyCards(
       'orthopaedics',

@@ -1,3 +1,4 @@
+import type { SkinSeveritySummary } from './note/skin-severity';
 import type { UrologySummary } from './note/urology-fields';
 import type { PaedsDose } from './note/paeds-dose';
 /**
@@ -607,6 +608,8 @@ export interface PatientDetail {
   development: DevelopmentEntry[];
   /** DIG-130: the newest IPSS total from a signed visit (any doctor), and the one before it. */
   ipss: IpssSummary | null;
+  /** DIG-134: the newest complete PASI and DLQI from signed visits (any doctor), each with the one before. */
+  skinSeverity: SkinSeveritySummary | null;
   /** DIG-131: latest PSA (labs), Qmax, PVR and stones (signed visits, any doctor). */
   urology: UrologySummary | null;
 }
@@ -754,6 +757,7 @@ export * from './note/eye-fields';
 export * from './note/gastro-fields';
 export * from './note/pain-fields';
 export * from './note/ipss';
+export * from './note/skin-severity';
 export * from './note/urology-fields';
 export * from './note/lesions';
 export * from './note/paeds-dose';

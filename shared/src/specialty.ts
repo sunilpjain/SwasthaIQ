@@ -57,6 +57,8 @@ export interface SpecialtyInfo {
   development: boolean;
   /** DIG-130: the IPSS prostate symptom score in the consult and the IPSS card. */
   ipss: boolean;
+  /** DIG-134: PASI and DLQI in the consult and the Severity card. */
+  skinSeverity: boolean;
   /** DIG-131: prostate, uroflowmetry and stone findings, and the Urology card with PSA. */
   urologyFindings: boolean;
   /** DIG-132: the reminder not to photograph intimate areas, on the photo controls. */
@@ -90,6 +92,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -113,6 +116,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -136,6 +140,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -159,6 +164,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: true,
     development: true,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -182,6 +188,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -205,6 +212,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -228,6 +236,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: false,
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
@@ -253,6 +262,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: true,
+    skinSeverity: false,
     urologyFindings: true,
     intimatePhotoReminder: true,
     photoCompare: false,
@@ -276,6 +286,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    skinSeverity: true,
     urologyFindings: false,
     intimatePhotoReminder: true,
     photoCompare: true,
