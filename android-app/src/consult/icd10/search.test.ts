@@ -11,25 +11,37 @@ describe('ICD-10 search (bundled, offline)', () => {
     expect(findCode('k80.20')?.group).toBe('g');
     expect(findCode('H25.13')?.group).toBe('e');
     expect(findCode('E11.3299')?.group).toBe('e'); // diabetic retinopathy belongs with the eye codes
-    expect(findCode('I10')?.group).toBe('o');
+    expect(findCode('I10')?.group).toBe('n');
     expect(findCode('Z99.9')).toBeUndefined(); // outside the bundled groups: use Misc
   });
 
-  it('shows one ICD-10 section for a specialty with no group of its own yet (DIG-115)', () => {
-    const sections = searchCodes('hypertension', {
-      specialty: 'general_medicine',
-      favourites: [],
-      recent: [],
-    });
-    expect(titles(sections)).toEqual(['ICD-10']);
-    expect(codes(sections, 'ICD-10')).toContain('I10');
+  it('DIG-127: each new specialty finds its own codes first', () => {
+    const first = (q: string, specialty: Parameters<typeof searchCodes>[1]['specialty']) =>
+      searchCodes(q, { specialty, favourites: [], recent: [] });
+    expect(titles(first('hypertension', 'general_medicine'))[0]).toBe('Medicine');
+    expect(codes(first('hypertension', 'general_medicine'), 'Medicine')).toContain('I10');
+    expect(findCode('M17.11')?.group).toBe('m'); // knee osteoarthritis
+    expect(findCode('S52.501A')?.group).toBe('m'); // radius fracture, first visit
+    expect(findCode('S52.501D')).toBeUndefined(); // later visits left out
+    expect(findCode('M54.50')?.group).toBe('p'); // low back pain is a pain code
+    expect(findCode('G43.909')?.group).toBe('p'); // migraine
+    expect(findCode('N80.00')?.group).toBe('w'); // endometriosis
+    expect(findCode('O21.0')?.group).toBe('w'); // hyperemesis
+    expect(findCode('E28.2')?.group).toBe('w'); // PCOS
+    expect(findCode('H66.90')?.group).toBe('c'); // otitis media
+    expect(findCode('A09')?.group).toBe('c');
+    expect(findCode('S05.01XD')?.group).toBe('e'); // eye injuries keep every encounter
+    expect(titles(first('osteoarthritis knee', 'orthopaedics'))[0]).toBe('Orthopaedics');
+    expect(titles(first('migraine', 'pain'))[0]).toBe('Pain');
+    expect(titles(first('polycystic ovarian', 'gynaecology'))[0]).toBe('Obstetrics & gynaecology');
+    expect(titles(first('otitis media', 'paediatrics'))[0]).toBe('Paediatrics');
   });
 
   it('DIG-129: urology and skin codes come first for those doctors', () => {
     expect(findCode('N20.0')?.group).toBe('u'); // kidney stone
     expect(findCode('N40.1')?.group).toBe('u'); // BPH with LUTS, no longer a co-morbidity
     expect(findCode('N18.3')).toBeUndefined(); // not billable; CKD stays with co-morbidities
-    expect(findCode('N18.4')?.group).toBe('o');
+    expect(findCode('N18.4')?.group).toBe('n');
     expect(findCode('L40.0')?.group).toBe('d'); // psoriasis vulgaris
     expect(findCode('B35.4')?.group).toBe('d'); // tinea corporis
     expect(findCode('B86')?.group).toBe('d'); // scabies
@@ -57,7 +69,7 @@ describe('ICD-10 search (bundled, offline)', () => {
   });
 
   it('puts the doctor’s specialty first and the rest under Other ICD-10', () => {
-    const eye = searchCodes('diabetes', { specialty: 'eye', favourites: [], recent: [] });
+    const eye = searchCodes('type 2 diabetes', { specialty: 'eye', favourites: [], recent: [] });
     expect(titles(eye)).toEqual(['Eye', 'Other ICD-10']);
     expect(codes(eye, 'Other ICD-10')).toContain('E11.9');
     const hypertension = searchCodes('essential hypertension', gastro);

@@ -161,7 +161,7 @@ describe('visit photos (DIG-94)', () => {
   });
 
   it.each<[string, Record<string, string>, Buffer | null, number, string]>([
-    ['unknown type', { photoType: 'xray' }, JPG, 400, 'bad_photo_type'],
+    ['unknown type', { photoType: 'mri' }, JPG, 400, 'bad_photo_type'],
     ['unknown eye', { photoType: 'fundus', eye: 'LE' }, JPG, 400, 'bad_eye'],
     ['bad upload id', { photoType: 'fundus', clientUploadId: 'x' }, JPG, 400, 'bad_client_upload_id'],
     ['no file', { photoType: 'fundus' }, null, 400, 'no_file'],
@@ -178,6 +178,14 @@ describe('visit photos (DIG-94)', () => {
     expect(res.body).toMatchObject({ code: 'not_your_visit' });
     await upload(visitId, admin).expect(403);
     await upload(randomUUID(), samradnyee).expect(404);
+  });
+
+  it('DIG-127: keeps X-ray, wound, USG report and ECG photos', async () => {
+    const visitId = await draftVisit();
+    for (const photoType of ['xray', 'wound', 'usg_report', 'ecg']) {
+      const p = (await upload(visitId, samradnyee, { photoType }).expect(201)).body as VisitPhoto;
+      expect(p.photoType).toBe(photoType);
+    }
   });
 
   describe('clinical photos by body site (DIG-132)', () => {

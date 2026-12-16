@@ -1,8 +1,17 @@
 import { ALLERGY_CLASSES, mgPerMl, PREGNANCY_RULE_IDS } from '@swasthyaiq/shared';
 import { MEDICINES, ORDER_SETS, routeOf } from './catalogue';
 
-const FREQUENCY = /^([0-9½]-){3}[0-9½]$|^SOS$|× a day$|through the day$/;
+const FREQUENCY = /^([0-9½]-){3}[0-9½]$|^SOS$|× a day$|through the day$|^Once( a week| at night)?$/;
 const SKIN = /cream|ointment|gel|lotion|shampoo|solution/i;
+/** DIG-127: the route each form should get, checked in this order. */
+const ROUTE_BY_FORM: [RegExp, string][] = [
+  [/eye/i, 'eye'],
+  [/injection/i, 'injection'],
+  [/vaginal|pessary/i, 'vaginal'],
+  [/patch/i, 'transdermal'],
+  [/inhaler/i, 'inhaled'],
+  [SKIN, 'topical'],
+];
 
 describe('medicine catalogue (DIG-69)', () => {
   it('has about 30 items per specialty with unique ids and names', () => {
@@ -14,9 +23,19 @@ describe('medicine catalogue (DIG-69)', () => {
     expect(MEDICINES.filter((m) => m.specialty === 'dermatology')).toHaveLength(32);
     // DIG-122
     expect(MEDICINES.filter((m) => m.specialty === 'paediatrics')).toHaveLength(14);
+    // DIG-127
+    expect(MEDICINES.filter((m) => m.specialty === 'general_medicine')).toHaveLength(27);
+    expect(MEDICINES.filter((m) => m.specialty === 'orthopaedics')).toHaveLength(19);
+    expect(MEDICINES.filter((m) => m.specialty === 'pain')).toHaveLength(20);
+    expect(MEDICINES.filter((m) => m.specialty === 'gynaecology')).toHaveLength(19);
     expect(new Set(MEDICINES.map((m) => m.id)).size).toBe(MEDICINES.length);
-    const names = MEDICINES.map((m) => `${m.generic} ${m.strength} ${m.form}`);
-    expect(new Set(names).size).toBe(names.length);
+    // DIG-127: a medicine can be on several specialties' lists, once in each.
+    for (const s of new Set(MEDICINES.map((m) => m.specialty))) {
+      const names = MEDICINES.filter((m) => m.specialty === s).map(
+        (m) => `${m.generic} ${m.strength} ${m.form}`,
+      );
+      expect(new Set(names).size).toBe(names.length);
+    }
   });
 
   it.each(MEDICINES.map((m) => [m.id, m] as const))('%s is complete and generic-only', (_id, m) => {
@@ -28,7 +47,7 @@ describe('medicine catalogue (DIG-69)', () => {
     for (const a of m.allergyClasses) expect(ALLERGY_CLASSES).toContain(a);
     // Eye drops and ointments need an eye on every Rx line; tablets for the eye are oral; skin
     // creams and the like are topical (DIG-129) and say the pack size, e.g. "Cream (15 g)".
-    expect(m.route).toBe(/eye/i.test(m.form) ? 'eye' : SKIN.test(m.form) ? 'topical' : 'oral');
+    expect(m.route).toBe(ROUTE_BY_FORM.find(([re]) => re.test(m.form))?.[1] ?? 'oral');
     if (m.route === 'topical') expect(m.form).toMatch(/\(\d+ (g|ml)\)$/);
   });
 
@@ -51,6 +70,17 @@ describe('medicine catalogue (DIG-69)', () => {
       'Fever (child)',
       'Acute diarrhoea (child)',
       'Otitis media (child)',
+      'Type 2 diabetes starter',
+      'Hypertension starter',
+      'Upper respiratory infection',
+      'Acute low back pain',
+      'Knee osteoarthritis',
+      'After fracture fixation',
+      'Neuropathic pain',
+      'Migraine prevention',
+      'Early pregnancy',
+      'Antenatal supplements',
+      'Vaginal candidiasis',
     ]);
     expect(new Set(ORDER_SETS.map((o) => o.id)).size).toBe(ORDER_SETS.length);
     for (const o of ORDER_SETS) {

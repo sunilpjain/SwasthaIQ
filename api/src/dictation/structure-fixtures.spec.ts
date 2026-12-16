@@ -14,7 +14,7 @@ const saved = answers as unknown as Record<string, StructuredNote>;
 
 describe('scripted dictations (DIG-59)', () => {
   it('cover both specialties and all four languages', () => {
-    expect(STRUCTURE_FIXTURES).toHaveLength(14);
+    expect(STRUCTURE_FIXTURES).toHaveLength(19);
     expect(new Set(STRUCTURE_FIXTURES.map((f) => f.language))).toEqual(new Set(['en', 'hi', 'mr', 'gu']));
     for (const s of ['gastro', 'eye'] as const) {
       expect(STRUCTURE_FIXTURES.filter((f) => f.specialty === s).length).toBeGreaterThanOrEqual(4);
@@ -22,6 +22,10 @@ describe('scripted dictations (DIG-59)', () => {
     // DIG-129: two each, one in English and one in an Indian language.
     for (const s of ['urology', 'dermatology'] as const) {
       expect(STRUCTURE_FIXTURES.filter((f) => f.specialty === s)).toHaveLength(2);
+    }
+    // DIG-127: one each for the five specialties added in Sprint 5.
+    for (const s of ['general_medicine', 'paediatrics', 'orthopaedics', 'pain', 'gynaecology'] as const) {
+      expect(STRUCTURE_FIXTURES.filter((f) => f.specialty === s)).toHaveLength(1);
     }
   });
 

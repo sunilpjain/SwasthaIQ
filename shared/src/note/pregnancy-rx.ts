@@ -146,6 +146,22 @@ export const PREGNANCY_RULES = {
     ],
     breastfeeding: { level: 'caution', text: 'avoid if the baby is under 1 month or has G6PD deficiency' },
   },
+  // DIG-127: general medicine.
+  'ace-arb': {
+    label: 'ACE inhibitor / ARB',
+    pregnancy: whole('avoid', 'avoid in pregnancy: harms the baby’s kidneys; switch before conceiving'),
+    breastfeeding: { level: 'caution', text: 'enalapril is preferred while breastfeeding' },
+  },
+  statin: {
+    label: 'Statin',
+    pregnancy: whole('avoid', 'stop in pregnancy'),
+    breastfeeding: { level: 'avoid', text: 'avoid while breastfeeding' },
+  },
+  warfarin: {
+    label: 'Warfarin',
+    pregnancy: whole('avoid', 'avoid in pregnancy (birth defects, bleeding); heparin is used instead'),
+    breastfeeding: safe,
+  },
 } satisfies Record<string, PregnancyRule>;
 
 export type PregnancyRuleId = keyof typeof PREGNANCY_RULES;

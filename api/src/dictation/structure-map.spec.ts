@@ -1,3 +1,4 @@
+import type { Specialty } from '@swasthyaiq/shared';
 import { MEDICINES } from '../medicines/catalogue';
 import { matchInvestigation, matchMedicine, proposalsFromStructure } from './structure-map';
 import { fieldSpecs, structureSchema, structureSystem, type StructuredNote } from './structure-prompt';
@@ -401,7 +402,13 @@ describe('dictation structuring map (DIG-59)', () => {
     const exam = (s: 'urology' | 'dermatology') => fieldSpecs(s).find((f) => f.key === 'exam.systemic')?.hint;
     expect(exam('urology')).toMatch(/DRE/);
     expect(exam('dermatology')).toMatch(/macule/);
-    expect(fieldSpecs('orthopaedics').find((f) => f.key === 'exam.systemic')?.hint).toMatch(/CVS/);
+    // DIG-127: each new specialty has its own exam wording too.
+    const hint = (s: Specialty) => fieldSpecs(s).find((f) => f.key === 'exam.systemic')?.hint;
+    expect(hint('orthopaedics')).toMatch(/McMurray/);
+    expect(hint('pain')).toMatch(/SLR/);
+    expect(hint('gynaecology')).toMatch(/fundal height/);
+    expect(hint('paediatrics')).toMatch(/fontanelle/);
+    expect(hint('general_medicine')).toMatch(/CVS/);
     expect(structureSystem('dermatology')).toContain('an Indian dermatology clinic');
     expect(structureSystem('urology')).toContain('apply_to');
   });

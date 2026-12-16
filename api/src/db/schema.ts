@@ -182,7 +182,7 @@ export interface RxLinesTable {
   position: number;
   medicine_brand: string | null;
   medicine_id: string | null;
-  route: 'oral' | 'eye' | 'topical' | null;
+  route: 'oral' | 'eye' | 'topical' | 'injection' | 'vaginal' | 'transdermal' | 'inhaled' | null;
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;
@@ -420,7 +420,8 @@ export interface FieldProposalsTable {
 
 type ProposalKindColumn = 'field' | 'rx_line' | 'investigation' | 'diagnosis' | 'follow_up';
 type DictationSection = 'history' | 'orders';
-type PhotoType = 'fundus' | 'slit_lamp' | 'sketch' | 'other' | 'clinical';
+type PhotoType =
+  'fundus' | 'slit_lamp' | 'sketch' | 'other' | 'clinical' | 'xray' | 'wound' | 'usg_report' | 'ecg';
 type StructureStatusColumn = 'pending' | 'done' | 'empty' | 'failed';
 
 export interface DictationsTable {

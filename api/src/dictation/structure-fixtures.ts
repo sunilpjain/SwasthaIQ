@@ -373,4 +373,120 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       followUpDays: 14,
     },
   },
+  // DIG-127: one each for the five specialties added in Sprint 5.
+  {
+    id: 'med-en-diabetes',
+    specialty: 'general_medicine',
+    language: 'en',
+    transcript:
+      'Fifty-two year old man, known diabetic for five years on metformin 500 twice a day, comes for review. ' +
+      'Tiredness and passing urine often at night for a month. No chest pain. BP 150 by 94, pulse 84, weight 82 kg. ' +
+      'CVS S1 S2 normal, chest clear, no pedal oedema. Fasting sugar today 168. Impression type 2 diabetes, ' +
+      'uncontrolled, with hypertension. Increase metformin to 1000 mg twice a day, start telmisartan 40 once daily ' +
+      'and atorvastatin 10 at night for one month. Get HbA1c, serum creatinine and lipid profile. ' +
+      'Walk thirty minutes a day, no sweets. Review in one month.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/tired|fatigue/, /night|nocturia/],
+        'vitals.bp': [/^150\/94$/],
+        'vitals.weight_kg': [/^82$/],
+        'exam.systemic': [/s1 s2|chest clear|oedema/],
+        'plan.advice': [/walk|exercise/],
+      },
+      medicines: ['metformin', 'telmisartan', 'atorvastatin'],
+      investigations: ['HbA1c', 'Serum creatinine'],
+      diagnoses: [/diabet/i, /hypertens/i],
+      followUpDays: 30,
+    },
+  },
+  {
+    id: 'paeds-gu-fever',
+    specialty: 'paediatrics',
+    language: 'gu',
+    transcript:
+      'ત્રણ વર્ષનો છોકરો, બે દિવસથી તાવ અને શરદી, ઉધરસ છે. જમવાનું ઓછું કરે છે. વજન 14 kg, height 95 cm. ' +
+      'Temperature 101. Throat congested છે, chest clear, કાન normal. Diagnosis viral upper respiratory infection. ' +
+      'Paracetamol suspension 250 mg per 5 ml, 7.5 ml તાવ આવે ત્યારે, ત્રણ દિવસ. Cetirizine syrup 2.5 ml રાત્રે પાંચ દિવસ. ' +
+      'પાણી વધારે પીવડાવવું. ત્રણ દિવસ પછી બતાવવું.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/fever/, /cough|cold/],
+        'vitals.weight_kg': [/^14$/],
+        'vitals.height_cm': [/^95$/],
+        'exam.systemic': [/throat/],
+      },
+      medicines: ['paracetamol', 'cetirizine'],
+      diagnoses: [/respiratory|URI|URTI|rhinitis|pharyngitis/i],
+      followUpDays: 3,
+    },
+  },
+  {
+    id: 'ortho-en-knee',
+    specialty: 'orthopaedics',
+    language: 'en',
+    transcript:
+      'Sixty year old lady with right knee pain for six months, worse on climbing stairs, morning stiffness ten minutes. ' +
+      'Pain score six. Right knee: mild effusion, medial joint line tenderness, crepitus, flexion up to 110 degrees. ' +
+      'X-ray shows medial joint space narrowing. Impression right knee osteoarthritis. ' +
+      'Paracetamol 650 three times a day for two weeks, diclofenac gel locally on the right knee three times a day, ' +
+      'calcium with vitamin D twice a day for three months. Quadriceps exercises, avoid squatting and Indian toilet. ' +
+      'Get serum vitamin D. Review in six weeks.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/right/, /knee/, /stairs/],
+        'pain.score': [/^6$/],
+        'exam.systemic': [/effusion|joint line|crepitus/],
+        'plan.advice': [/quadriceps|exercise/, /squat/],
+      },
+      medicines: ['paracetamol', 'diclofenac'],
+      investigations: ['Serum vitamin D'],
+      diagnoses: [/osteoarthritis/i],
+      followUpDays: 42,
+    },
+  },
+  {
+    id: 'pain-hi-sciatica',
+    specialty: 'pain',
+    language: 'hi',
+    transcript:
+      'पैंतालीस साल के पुरुष, तीन महीने से कमर में दर्द जो left leg में नीचे तक जाता है, झुनझुनी भी है। ' +
+      'Pain score सात, रात को नींद नहीं आती। Left SLR 40 degree पर positive, left ankle reflex कम है, power normal. ' +
+      'MRI में L5 S1 disc prolapse है। Diagnosis left L5 S1 radiculopathy. ' +
+      'Pregabalin 75 रात को दो हफ्ते, etoricoxib 90 दिन में एक बार खाने के बाद पाँच दिन। ' +
+      'Left L5 S1 transforaminal epidural steroid injection plan करेंगे। भारी वज़न नहीं उठाना। दो हफ्ते बाद दिखाइए।',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/back|कमर/, /left/, /leg/],
+        'pain.score': [/^7$/],
+        'exam.systemic': [/slr/, /reflex/],
+        'plan.advice': [/weight|lift/],
+      },
+      medicines: ['pregabalin', 'etoricoxib'],
+      diagnoses: [/radiculopathy|sciatica|disc/i],
+      followUpDays: 14,
+    },
+  },
+  {
+    id: 'gyn-mr-anc',
+    specialty: 'gynaecology',
+    language: 'mr',
+    transcript:
+      'सव्वीस वर्षांची महिला, दुसरी pregnancy, सध्या चोवीस आठवडे. उलट्या आता कमी आहेत, बाळाची हालचाल चांगली जाणवते. ' +
+      'BP 110 by 70, वजन 62 kg. Fundal height 24 weeks, fetal heart rate 142 per minute, pedal edema नाही. ' +
+      'Hemoglobin 9.8 आहे. Impression 24 weeks pregnancy with mild anaemia. ' +
+      'Iron folic acid गोळी रोज एकदा जेवणानंतर तीन महिने, calcium दिवसातून दोनदा तीन महिने. ' +
+      'OGTT आणि CBC करा. लोखंडयुक्त आहार घ्या. चार आठवड्यांनी परत या.',
+    expect: {
+      fields: {
+        'vitals.bp': [/^110\/70$/],
+        'vitals.weight_kg': [/^62$/],
+        'exam.systemic': [/fundal|fhr|fetal heart/],
+      },
+      // Said as "iron folic acid", so kept as said (amber) rather than matched to the catalogue's ferrous salt.
+      medicines: ['iron', 'calcium'],
+      investigations: ['OGTT (75 g)', 'CBC'],
+      diagnoses: [/pregnan|anaemia|anemia/i],
+      followUpDays: 28,
+    },
+  },
 ];

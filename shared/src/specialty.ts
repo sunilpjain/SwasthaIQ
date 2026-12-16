@@ -7,8 +7,8 @@ import type { PhotoType } from './labs/reports';
  * to gastro or eye screens. Lists that are long (complaint, procedure and investigation chips) stay
  * in their own files as `Record<Specialty, …>`, so the compiler makes every specialty fill them.
  *
- * The content for the five specialties added in Sprint 5 is a general placeholder until DIG-127;
- * for urology and dermatology (DIG-128) until DIG-129.
+ * The content for the specialties added in Sprint 5 (DIG-127, DIG-129) is a DRAFT for each doctor
+ * to confirm.
  */
 
 /**
@@ -20,7 +20,8 @@ import type { PhotoType } from './labs/reports';
 export type ConsultLayout = 'gastro' | 'eye' | 'general';
 
 /** Which group of the bundled ICD-10 list comes first in the picker; null = no specialty group yet. */
-export type Icd10Group = 'gastro' | 'eye' | 'urology' | 'skin';
+export type Icd10Group =
+  'gastro' | 'eye' | 'urology' | 'skin' | 'obgyn' | 'pain' | 'ortho' | 'child' | 'medicine';
 
 export interface SpecialtyInfo {
   /** Queue header: "Gastro OPD". */
@@ -64,6 +65,11 @@ export interface SpecialtyInfo {
   photoCompare: boolean;
   /** DIG-133: the lesion description card (morphology, colour, distribution, site). */
   lesions: boolean;
+  /**
+   * DIG-127: printout sections left off by default (section ids, e.g. "family-and-social-history"),
+   * until the doctor saves their own choice. Required sections always print.
+   */
+  printHidden: readonly string[];
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -88,6 +94,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   eye: {
     opd: 'Eye OPD',
@@ -110,6 +117,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -118,8 +126,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'general medicine',
     tokenPrefix: 'M',
     layout: 'general',
-    photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    photoTypes: ['ecg', 'xray', 'sketch', 'other'],
+    icd10Group: 'medicine',
     painScore: true,
     sides: null,
     recovery: false,
@@ -132,6 +140,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -140,8 +149,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'paediatrics',
     tokenPrefix: 'P',
     layout: 'general',
-    photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    photoTypes: ['sketch', 'xray', 'other'],
+    icd10Group: 'child',
     painScore: false,
     sides: null,
     recovery: false,
@@ -154,6 +163,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -162,8 +172,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'orthopaedics',
     tokenPrefix: 'O',
     layout: 'general',
-    photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    photoTypes: ['xray', 'wound', 'sketch', 'other'],
+    icd10Group: 'ortho',
     painScore: true,
     sides: 'body',
     recovery: true,
@@ -176,6 +186,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: ['family-and-social-history'],
   },
   pain: {
     opd: 'Pain Clinic',
@@ -184,8 +195,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'pain medicine',
     tokenPrefix: 'C',
     layout: 'general',
-    photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    photoTypes: ['xray', 'sketch', 'other'],
+    icd10Group: 'pain',
     painScore: true,
     sides: 'body',
     recovery: false,
@@ -198,6 +209,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: ['family-and-social-history'],
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -206,8 +218,8 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     promptName: 'obstetrics and gynaecology',
     tokenPrefix: 'W',
     layout: 'general',
-    photoTypes: ['sketch', 'other'],
-    icd10Group: null,
+    photoTypes: ['usg_report', 'sketch', 'other'],
+    icd10Group: 'obgyn',
     painScore: false,
     sides: null,
     recovery: false,
@@ -220,6 +232,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: false,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
   // both record left / right / both (kidney, ureter, testis; skin lesions).
@@ -244,6 +257,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: true,
     photoCompare: false,
     lesions: false,
+    printHidden: [],
   },
   dermatology: {
     opd: 'Skin OPD',
@@ -266,6 +280,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     intimatePhotoReminder: true,
     photoCompare: true,
     lesions: true,
+    printHidden: [],
   },
 };
 

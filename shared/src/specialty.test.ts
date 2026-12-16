@@ -48,7 +48,15 @@ test('only eye gets the eye layout; gastro keeps its own; the new seven are gene
     assert.equal(SPECIALTY[s].layout, 'general', s);
     assert.equal(
       SPECIALTY[s].icd10Group,
-      { urology: 'urology', dermatology: 'skin' }[s as string] ?? null,
+      {
+        general_medicine: 'medicine',
+        paediatrics: 'child',
+        orthopaedics: 'ortho',
+        pain: 'pain',
+        gynaecology: 'obgyn',
+        urology: 'urology',
+        dermatology: 'skin',
+      }[s],
       s,
     );
     assert.ok(!SPECIALTY[s].photoTypes.includes('fundus'), s);

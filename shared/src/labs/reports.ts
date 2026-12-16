@@ -111,7 +111,18 @@ export type UploadKind = ReportKind | 'scan' | 'photo';
 // ---------------------------------------------------------------- visit photos (DIG-94)
 
 /** What a photo on a visit shows. Eye photos first; a photo of a paper sketch replaces drawing. */
-export const PHOTO_TYPES = ['fundus', 'slit_lamp', 'sketch', 'other', 'clinical'] as const;
+/** DIG-127 adds X-ray / film, wound, USG report and ECG photos. */
+export const PHOTO_TYPES = [
+  'fundus',
+  'slit_lamp',
+  'sketch',
+  'other',
+  'clinical',
+  'xray',
+  'wound',
+  'usg_report',
+  'ecg',
+] as const;
 export type PhotoType = (typeof PHOTO_TYPES)[number];
 
 export const PHOTO_TYPE_LABEL: Record<PhotoType, string> = {
@@ -120,6 +131,10 @@ export const PHOTO_TYPE_LABEL: Record<PhotoType, string> = {
   sketch: 'Sketch',
   other: 'Other',
   clinical: 'Clinical',
+  xray: 'X-ray / film',
+  wound: 'Wound',
+  usg_report: 'USG report',
+  ecg: 'ECG',
 };
 
 /** The eye a photo shows (eye consults; optional). */

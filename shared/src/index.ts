@@ -654,7 +654,16 @@ export function sortQueue<T extends { isMine: boolean; appointmentAt: string; pa
 
 /** Where a medicine goes. Eye routes need OD / OS / OU on every Rx line (DIG-70/71). */
 /** DIG-129: topical is for skin creams, ointments, gels, lotions and shampoos. */
-export const MEDICINE_ROUTES = ['oral', 'eye', 'topical'] as const;
+/** DIG-127 adds injections (IM / IV / local, said in the form), vaginal pessaries and gels, skin patches and inhalers. */
+export const MEDICINE_ROUTES = [
+  'oral',
+  'eye',
+  'topical',
+  'injection',
+  'vaginal',
+  'transdermal',
+  'inhaled',
+] as const;
 export type MedicineRoute = (typeof MEDICINE_ROUTES)[number];
 
 /**

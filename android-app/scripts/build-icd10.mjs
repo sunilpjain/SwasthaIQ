@@ -9,7 +9,8 @@
  *   node android-app/scripts/build-icd10.mjs path/to/icd10cm_order_2026.txt
  *
  * Keeps billable codes only (complete codes a doctor can record) in groups: gastro, eye, urology
- * and skin (DIG-129) first in the picker for that specialty, then common co-morbidities. Anything outside these is entered as Misc.
+ * and skin (DIG-129), obstetrics and gynaecology, pain, orthopaedics, paediatrics and general
+ * medicine (DIG-127), first in the picker for that specialty. Anything outside these is entered as Misc.
  * Writes android-app/src/consult/icd10/icd10-codes.json.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -70,29 +71,73 @@ const GROUPS = {
     ['R23', 'R23'],
     ['Q80', 'Q84'],
   ],
-  o: [
-    ['I10', 'I16'],
-    ['I20', 'I25'],
-    ['I48', 'I48'],
-    ['I50', 'I50'],
-    ['E10', 'E11'],
-    ['E03', 'E03'],
-    ['E05', 'E05'],
-    ['E78', 'E78'],
-    ['E66', 'E66'],
-    ['E55', 'E55'],
-    ['D50', 'D50'],
-    ['D64', 'D64'],
-    ['J44', 'J45'],
+  // DIG-127: obstetrics and gynaecology.
+  w: [
+    ['O00', 'O9A'],
+    ['N70', 'N98'],
+    ['Z30', 'Z39'],
+    ['C51', 'C58'],
+    ['D25', 'D28'],
+    ['E28', 'E28'],
+  ],
+  // DIG-127: pain medicine (spine pain, headache, neuralgia, chronic pain). Before ortho.
+  p: [
+    ['M50', 'M54'],
+    ['M79', 'M79'],
+    ['G43', 'G44'],
+    ['G50', 'G59'],
+    ['G89', 'G89'],
+    ['R51', 'R52'],
+  ],
+  // DIG-127: orthopaedics. Injuries: common limb and spine fractures and sprains, first visit only
+  // (7th character A), so the bundled list stays small.
+  m: [
+    ['M15', 'M25'],
+    ['M40', 'M49'],
+    ['M60', 'M77'],
+    ['M80', 'M81'],
+    ['Q65', 'Q79'],
+    ...[
+      'S12',
+      'S22',
+      'S32',
+      'S42',
+      'S43',
+      'S52',
+      'S53',
+      'S62',
+      'S63',
+      'S72',
+      'S73',
+      'S82',
+      'S83',
+      'S92',
+      'S93',
+    ].map((c) => [c, c]),
+  ],
+  // DIG-127: paediatrics (newborn, congenital, common childhood infections, development, well child).
+  c: [
+    ['P00', 'P96'],
+    ['Q00', 'Q99'],
+    ['H65', 'H67'],
+    ['J00', 'J22'],
+    ['A00', 'A09'],
+    ['E40', 'E46'],
+    ['F80', 'F98'],
+    ['R62', 'R62'],
+    ['Z00', 'Z29'],
+  ],
+  // DIG-127: general medicine (was the co-morbidity group).
+  n: [
+    ['I00', 'I99'],
+    ['J23', 'J99'],
+    ['E00', 'E89'],
+    ['A15', 'B99'],
+    ['D50', 'D89'],
+    ['F01', 'F79'],
+    ['G00', 'G99'],
     ['N18', 'N18'],
-    ['G40', 'G40'],
-    ['G43', 'G43'],
-    ['F32', 'F32'],
-    ['F41', 'F41'],
-    ['M54', 'M54'],
-    ['M17', 'M17'],
-    ['A15', 'A15'],
-    ['B20', 'B20'],
+    ['R50', 'R50'],
   ],
 };
 
@@ -101,9 +146,15 @@ function inRange(code, [from, to]) {
   return head >= from && head <= to;
 }
 
+/** Ortho injuries (S) only at the first visit; later-encounter and sequela codes are left out. */
+const keep = (g, code) => g !== 'm' || code[0] !== 'S' || (code.length === 7 && code[6] === 'A');
+
 function groupOf(code) {
-  // Eye first so diabetic retinopathy (E11.3x) is an eye code, not only a co-morbidity.
-  for (const g of ['e', 'g', 'u', 'd', 'o']) if (GROUPS[g].some((r) => inRange(code, r))) return g;
+  // Eye first so diabetic retinopathy (E11.3x) is an eye code, not only general medicine; pain
+  // before ortho so spine pain is a pain code. Each code is in one group.
+  for (const g of ['e', 'g', 'u', 'd', 'w', 'p', 'm', 'c', 'n']) {
+    if (GROUPS[g].some((r) => inRange(code, r))) return keep(g, code) ? g : null;
+  }
   return null;
 }
 
