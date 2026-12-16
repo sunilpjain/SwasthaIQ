@@ -4,6 +4,14 @@
  */
 
 import type { Specialty } from '@swasthyaiq/shared';
+import {
+  SPECIALTY_PATIENTS,
+  SPECIALTY_VISITS,
+  type SeedDose,
+  type SeedPhoto,
+  type SeedPregnancy,
+  type SeedRecoveryPlan,
+} from './seed-data-specialties';
 
 export type SeedUsername =
   | 'saiyam'
@@ -134,9 +142,17 @@ export interface SeedPatient {
   reason: string;
   allergies?: string[];
   conditions?: string[];
+  /** DIG-116: YYYY-MM-DD. */
+  dateOfBirth?: string;
+  /** DIG-125. */
+  pregnancy?: SeedPregnancy;
+  /** DIG-124: the open recovery plan. */
+  recovery?: SeedRecoveryPlan;
+  /** DIG-120: vaccine doses given (elsewhere). */
+  doses?: SeedDose[];
 }
 
-export const SEED_PATIENTS: SeedPatient[] = [
+const CLINIC_PATIENTS: SeedPatient[] = [
   {
     token: 'G1',
     fullName: 'Rakesh Desai',
@@ -307,6 +323,8 @@ export interface SeedRx {
   duration: string;
   taper?: string;
   instructionsEn?: string;
+  /** DIG-129: where to apply a topical medicine. */
+  applyTo?: string;
 }
 
 export interface SeedLab {
@@ -331,13 +349,15 @@ export interface SeedVisit {
   /** Tests ordered at this visit; `code` matches a lab test code when the test has a lab result. */
   investigations?: { name: string; code?: string }[];
   labs?: { date: string; labName: string; values: SeedLab[] };
+  /** DIG-132: synthetic clinical photos taken at this visit. */
+  photos?: SeedPhoto[];
 }
 
 const LAB_A = 'Sunrise Diagnostics (fictitious)';
 const LAB_B = 'Tapi Pathology Lab (fictitious)';
 
 /** 10 patients with 1–2 past visits; G5 and E3 are new. G6, E1, E2 have seen both doctors. */
-export const SEED_VISITS: SeedVisit[] = [
+const CLINIC_VISITS: SeedVisit[] = [
   // ---------------- R1 (Google Play review account only)
   {
     key: 'R1-v1',
@@ -792,3 +812,7 @@ export const SEED_VISITS: SeedVisit[] = [
     ],
   },
 ];
+
+/** The clinic's first two doctors' patients, the Play review patients, and DIG-118's specialty patients. */
+export const SEED_PATIENTS: SeedPatient[] = [...CLINIC_PATIENTS, ...SPECIALTY_PATIENTS];
+export const SEED_VISITS: SeedVisit[] = [...CLINIC_VISITS, ...SPECIALTY_VISITS];

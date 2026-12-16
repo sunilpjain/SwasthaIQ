@@ -82,12 +82,12 @@ export async function token(keys: Keys, o: TokenOpts): Promise<string> {
 }
 
 /** Drops and recreates the schema, runs migrations and the seed. */
-export async function freshDb(): Promise<Db> {
+export async function freshDb(files?: MemoryFileStore): Promise<Db> {
   const db = createDb({ connectionString: TEST_DB_URL, max: 5 });
   await sql`DROP SCHEMA IF EXISTS public CASCADE`.execute(db);
   await sql`CREATE SCHEMA public`.execute(db);
   await migrate(db);
-  await seed(db);
+  await seed(db, files);
   return db;
 }
 
@@ -110,10 +110,10 @@ export async function startApp(
     ocrReaders?: OcrReader[];
   } = {},
 ): Promise<TestApp> {
-  const db = await freshDb();
+  const files = new MemoryFileStore();
+  const db = await freshDb(files);
   const keys = await makeKeys();
   const cognito = new FakeCognitoAdmin();
-  const files = new MemoryFileStore();
   const jobs = new InlineJobQueue();
   const app = await createApp({
     db,

@@ -3,7 +3,11 @@ import { sql, type Transaction } from 'kysely';
 import { dailySchedule } from '../clinic/queue-schedule';
 import type { Db } from '../db/database';
 import type { Database } from '../db/schema';
+import { planTitle, RECOVERY_TEMPLATES } from '@swasthyaiq/shared';
+import type { FileStore } from '../files/file-store';
 import { SEED_PATIENTS, SEED_USERS, SEED_VISITS } from './seed-data';
+import { RECOVERY_PLAN_MARKER } from './seed-data-specialties';
+import { SEED_PHOTOS } from './seed-photos';
 
 /** Deterministic UUID (v5-style, SHA-1) so the seed is idempotent across runs and environments. */
 export function seedUuid(name: string): string {
@@ -24,7 +28,20 @@ export interface SeedResult {
  * Loads the users (admin, the nine doctors and the Play review account), the patients, today's queue and the pre-loaded visit history.
  * Idempotent: running it again creates nothing new and never touches visits made during testing.
  */
-export async function seed(db: Db): Promise<SeedResult> {
+export async function seed(db: Db, files?: FileStore): Promise<SeedResult> {
+  // DIG-118: synthetic photos go to the private bucket first (idempotent: same key, same bytes).
+  // Without a file store (a local run with no bucket) the photo rows are left out.
+  if (files) {
+    for (const v of SEED_VISITS) {
+      for (const ph of v.photos ?? []) {
+        await files.put(
+          photoKey(v.patient, ph.image),
+          Buffer.from(SEED_PHOTOS[ph.image]!, 'base64'),
+          'image/jpeg',
+        );
+      }
+    }
+  }
   return db.transaction().execute(async (trx) => {
     const userIds = new Map<string, string>();
     for (const u of SEED_USERS) {
@@ -65,6 +82,7 @@ export async function seed(db: Db): Promise<SeedResult> {
           token: p.token,
           full_name: p.fullName,
           age_years: p.ageYears,
+          date_of_birth: p.dateOfBirth ?? null,
           sex: p.sex,
           guardian_name: p.guardianName ?? null,
           phone: p.phone,
@@ -81,6 +99,67 @@ export async function seed(db: Db): Promise<SeedResult> {
           .id;
       patientIds.set(p.token, id);
       await seedConditions(trx, id, p.conditions ?? []);
+    }
+
+    // DIG-118: pregnancy records, recovery plans and vaccine doses. Fixed ids, so a re-run adds nothing.
+    for (const p of SEED_PATIENTS) {
+      const patientId = patientIds.get(p.token)!;
+      if (p.pregnancy) {
+        const g = p.pregnancy;
+        await trx
+          .insertInto('pregnancies')
+          .values({
+            id: seedUuid(`pregnancy:${p.token}`),
+            patient_id: patientId,
+            recorded_by: userIds.get(g.recordedBy)!,
+            lmp: g.lmp,
+            scan_edd: g.scanEdd,
+            gravida: g.gravida,
+            para: g.para,
+            living: g.living,
+            abortions: g.abortions,
+            normal_deliveries: g.normalDeliveries,
+            caesarean_deliveries: g.caesareanDeliveries,
+            risk_flags: g.risks,
+            risk_other: null,
+            outcome: g.outcome ?? null,
+            ended_on: g.endedOn ?? null,
+            breastfeeding_until: g.breastfeedingUntil ?? null,
+          })
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+      if (p.recovery) {
+        const r = p.recovery;
+        await trx
+          .insertInto('recovery_plans')
+          .values({
+            id: seedUuid(`recovery:${p.token}`),
+            patient_id: patientId,
+            doctor_id: userIds.get(r.doctor)!,
+            template: r.template,
+            title: planTitle(r.template, r.side, undefined),
+            side: r.side,
+            start_date: r.startDate,
+            milestones: JSON.stringify(RECOVERY_TEMPLATES[r.template].milestones),
+          })
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
+      for (const d of p.doses ?? []) {
+        await trx
+          .insertInto('immunisations')
+          .values({
+            id: seedUuid(`dose:${p.token}:${d.doseId}`),
+            patient_id: patientId,
+            dose_id: d.doseId,
+            given_on: d.givenOn,
+            elsewhere: true,
+            recorded_by: userIds.get(p.doctor)!,
+          })
+          .onConflict((oc) => oc.doNothing())
+          .execute();
+      }
     }
 
     // Today's queue with fictitious times. Re-running the seed only refreshes the reason, so a
@@ -136,7 +215,7 @@ export async function seed(db: Db): Promise<SeedResult> {
             visit_id: visitId,
             section: f.section,
             key: f.key,
-            value: f.value,
+            value: f.value === RECOVERY_PLAN_MARKER ? seedUuid(`recovery:${v.patient}`) : f.value,
             source: f.source ?? 'typed',
             confirmed: true,
             confidence: null,
@@ -169,6 +248,7 @@ export async function seed(db: Db): Promise<SeedResult> {
               duration: r.duration,
               taper: r.taper ?? null,
               instructions_en: r.instructionsEn ?? null,
+              apply_to: r.applyTo ?? null,
               instructions_local: null,
               instructions_language: null,
             })
@@ -223,6 +303,32 @@ export async function seed(db: Db): Promise<SeedResult> {
           .execute();
       }
 
+      // DIG-118: photo rows (taken during the consult, so not "added after signing").
+      if (files) {
+        for (const ph of v.photos ?? []) {
+          const bytes = Buffer.from(SEED_PHOTOS[ph.image]!, 'base64');
+          await trx
+            .insertInto('attachments')
+            .values({
+              id: seedUuid(`photo:${v.key}:${ph.image}`),
+              patient_id: patientId,
+              visit_id: visitId,
+              kind: 'photo',
+              photo_type: 'clinical',
+              body_site: ph.site,
+              photo_side: ph.side,
+              s3_key: photoKey(v.patient, ph.image),
+              mime_type: 'image/jpeg',
+              bytes: bytes.length,
+              pages: 1,
+              status: 'ready',
+              created_by: doctorId,
+              created_at: new Date(`${v.date}T11:00:00+05:30`),
+            })
+            .execute();
+        }
+      }
+
       // Sign last: from here on the visit and its children are read-only.
       await trx
         .updateTable('visits')
@@ -233,6 +339,11 @@ export async function seed(db: Db): Promise<SeedResult> {
 
     return { users: userIds.size, patients: patientIds.size, visitsCreated };
   });
+}
+
+/** Keys hold ids only, never names. */
+function photoKey(token: string, image: string): string {
+  return `patients/${seedUuid(`patient:${token}`)}/photos/${seedUuid(`photo-file:${image}`)}.jpg`;
 }
 
 /** "X (past)" is seeded as X, resolved; anything else as active. Same rule as migration 004. */

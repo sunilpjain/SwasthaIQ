@@ -48,9 +48,19 @@ Outputs you will need:
 Passwords are fixed and shared privately with each user. Run once per user, per environment, in a
 terminal (zsh or bash; the prompt hides what you type):
 
+First look up the pool id (use `swasthyaiq-demo-users` for demo). The user must already exist:
+new users appear only after the Auth stack that adds them is deployed.
+
 ```bash
-printf "Password for saiyam: "; stty -echo; read PW; stty echo; echo
-aws cognito-idp admin-set-user-password --region ap-south-1 --user-pool-id <UserPoolId> --username saiyam --password "$PW" --permanent
+POOL=$(aws cognito-idp list-user-pools --region ap-south-1 --max-results 20 --query "UserPools[?Name=='swasthyaiq-dev-users'].Id" --output text)
+aws cognito-idp list-users --region ap-south-1 --user-pool-id "$POOL" --query "Users[].Username" --output text
+```
+
+Then, for each user (change `U`):
+
+```bash
+U=saiyam; printf "Password for $U: "; stty -echo; read PW; stty echo; echo
+aws cognito-idp admin-set-user-password --region ap-south-1 --user-pool-id "$POOL" --username "$U" --password "$PW" --permanent
 unset PW
 ```
 
