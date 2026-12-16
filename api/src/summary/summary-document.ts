@@ -23,6 +23,7 @@ import {
 export const CLINIC_NAME = 'Arihant Clinic';
 export const MEDICATION_SECTION = 'medication-order';
 export const GLASSES_SECTION = 'glasses-prescription';
+export const VACCINES_SECTION = 'vaccines-due';
 
 const slug = (title: string) =>
   title
@@ -39,6 +40,8 @@ export interface SummaryPatient {
   allergies: string[];
   /** DIG-125: "Pregnant · 24 w 3 d · EDD …" on the visit day, for every specialty. */
   pregnancy?: string | null;
+  /** DIG-120: "Overdue: MMR-1 (from 1 Oct 2026)" on the visit day (paediatrics); optional when printing. */
+  vaccinesDue?: string[];
 }
 
 export interface SummaryDoctor {
@@ -131,6 +134,16 @@ export function buildSummaryDocument(
     ) {
       s.required = true;
     }
+  }
+
+  // DIG-120: after the medication order, before the plan; the doctor can leave it off.
+  if (patient.vaccinesDue?.length) {
+    const at = sections.findIndex((s) => /plan|advice|follow-up|review-after/.test(s.id));
+    sections.splice(at === -1 ? sections.length : at, 0, {
+      id: VACCINES_SECTION,
+      title: 'Vaccines due',
+      lines: patient.vaccinesDue,
+    });
   }
 
   // DIG-105: the glasses prescription follows the medication order.

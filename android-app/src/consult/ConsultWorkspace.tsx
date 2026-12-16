@@ -75,6 +75,7 @@ import {
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
 import PainCard from './PainSection';
 import GrowthCard from './GrowthSection';
+import ImmunisationConsultCard from './ImmunisationSection';
 import PregnancyBadge from '../patient/PregnancyBadge';
 import RecoveryCard from './RecoverySection';
 import { SideTagChips } from './SideControls';
@@ -869,6 +870,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       d={d}
                       readOnly={readOnly}
                       patient={p}
+                      date={editing?.visitDate ?? followUpDate(0, now)}
+                    />
+                  ) : null}
+                  {SPECIALTY[specialty].immunisation ? (
+                    <ImmunisationConsultCard
+                      d={d}
+                      readOnly={readOnly}
+                      patient={p}
+                      initial={load.patient.immunisations}
                       date={editing?.visitDate ?? followUpDate(0, now)}
                     />
                   ) : null}

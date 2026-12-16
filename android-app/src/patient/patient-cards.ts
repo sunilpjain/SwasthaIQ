@@ -9,6 +9,7 @@ import {
 } from '@swasthyaiq/shared';
 import type { CardInfo } from '../ui/accordion';
 import { growthCard, growthLineText } from './growth-view';
+import { immunisationCard } from './immunisation-view';
 import { labText } from './summary-view';
 
 /** One-line summaries of the patient summary cards (DIG-103). */
@@ -17,7 +18,13 @@ export function patientCards(
   medicineCount: number,
   lastVisit: string | null,
   /** Cards only some specialties see: pain (DIG-123), recovery (DIG-124). */
-  show: { pain?: boolean; recovery?: boolean; pregnancy?: boolean; growth?: boolean } = {},
+  show: {
+    pain?: boolean;
+    recovery?: boolean;
+    pregnancy?: boolean;
+    growth?: boolean;
+    immunisation?: boolean;
+  } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
   today = '',
 ): CardInfo[] {
@@ -49,6 +56,7 @@ export function patientCards(
         ]
       : []),
     ...(show.growth ? [growthSummary(d)] : []),
+    ...(show.immunisation ? [immunisationSummaryCard(d, today)] : []),
     ...(show.pain
       ? [
           {
@@ -84,6 +92,16 @@ function growthSummary(d: PatientDetail): CardInfo {
     id: 'growth',
     summary: first ? growthLineText(first) : null,
     attention: card.falls.length > 0 || card.lines.some((l) => l.warn),
+  };
+}
+
+/** DIG-120: "2 overdue · next due 14 Jan 2027", amber when a dose is overdue. */
+function immunisationSummaryCard(d: PatientDetail, today: string): CardInfo {
+  const card = immunisationCard(d.patient, d.immunisations, today);
+  return {
+    id: 'immunisation',
+    summary: card.line ?? (d.patient.dateOfBirth ? null : 'Add date of birth for the schedule'),
+    attention: card.attention,
   };
 }
 

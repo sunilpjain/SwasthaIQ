@@ -482,6 +482,25 @@ export interface RecoveryPlansTable {
 }
 
 /** DIG-125 (migration 034): one ongoing pregnancy per patient. */
+/** DIG-120 (migration 036): vaccine doses; read-only once their visit is signed. */
+export interface ImmunisationsTable {
+  id: Generated<string>;
+  patient_id: string;
+  dose_id: string;
+  given_on: DateCol;
+  elsewhere: Generated<boolean>;
+  brand: string | null;
+  batch: string | null;
+  source: Generated<'typed' | 'scanned'>;
+  visit_id: string | null;
+  replaces: string | null;
+  reason: string | null;
+  removed: Generated<boolean>;
+  recorded_by: string;
+  created_at: Generated<Date>;
+  updated_at: Generated<Date>;
+}
+
 export interface PregnanciesTable {
   id: Generated<string>;
   patient_id: string;
@@ -520,6 +539,7 @@ export interface Database {
   rx_lines: RxLinesTable;
   recovery_plans: RecoveryPlansTable;
   pregnancies: PregnanciesTable;
+  immunisations: ImmunisationsTable;
   rx_overrides: RxOverridesTable;
   visit_documents: VisitDocumentsTable;
   print_preferences: PrintPreferencesTable;

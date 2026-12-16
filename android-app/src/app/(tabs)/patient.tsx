@@ -20,6 +20,7 @@ import {
   type PatientDetail,
 } from '@swasthyaiq/shared';
 import { growthCard, growthLineText } from '../../patient/growth-view';
+import { immunisationCard } from '../../patient/immunisation-view';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
@@ -143,6 +144,8 @@ export default function PatientScreen() {
   // DIG-119: paediatrics only.
   const showGrowth = !!info?.growth;
   const growth = showGrowth ? growthCard(d.growth, p) : null;
+  // DIG-120: paediatrics only.
+  const showImmunisation = !!info?.immunisation;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -150,7 +153,13 @@ export default function PatientScreen() {
     d,
     meds.length,
     last ? `${last.meta} · ${last.diagnosis}` : null,
-    { pain: showPain, recovery: showRecovery, pregnancy: showPregnancy, growth: showGrowth },
+    {
+      pain: showPain,
+      recovery: showRecovery,
+      pregnancy: showPregnancy,
+      growth: showGrowth,
+      immunisation: showImmunisation,
+    },
     today,
   );
   const ongoing = d.pregnancy?.state === 'pregnant' ? d.pregnancy.pregnancy : null;
@@ -365,6 +374,32 @@ export default function PatientScreen() {
               ) : (
                 <Text style={cardStyles.empty}>No recovery plan. Start one in the consult.</Text>
               )}
+            </Card>
+          ) : null}
+
+          {showImmunisation ? (
+            <Card
+              id="immunisation"
+              title="Immunisation"
+              action={p.dateOfBirth ? 'Open' : undefined}
+              onAction={() => router.push({ pathname: '/immunisation', params: { patientId: p.id } })}
+            >
+              {(() => {
+                const card = immunisationCard(p, d.immunisations, today);
+                if (!card.line) {
+                  return <Text style={cardStyles.empty}>Add the date of birth to see the IAP schedule.</Text>;
+                }
+                return (
+                  <>
+                    <Text style={cardStyles.lineText}>{card.line}</Text>
+                    {card.overdue.map((r) => (
+                      <Text key={r.dose.id} style={[cardStyles.lineText, { color: colors.warning }]}>
+                        Overdue: {r.dose.label}
+                      </Text>
+                    ))}
+                  </>
+                );
+              })()}
             </Card>
           ) : null}
 

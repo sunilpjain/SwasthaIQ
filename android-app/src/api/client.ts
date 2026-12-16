@@ -51,6 +51,9 @@ import type {
   ScanReading,
   VisitPhoto,
   VisitScan,
+  ImmunisationCorrection,
+  ImmunisationInput,
+  ImmunisationRecord,
 } from '@swasthyaiq/shared';
 
 /** Error codes the API returns in `{ code }`; the app maps them to messages and actions. */
@@ -144,6 +147,33 @@ export class ApiClient {
   stopBreastfeeding(patientId: string, pregnancyId: string): Promise<Pregnancy> {
     const path = `/patients/${encodeURIComponent(patientId)}/pregnancies/${encodeURIComponent(pregnancyId)}/stop-breastfeeding`;
     return this.request('POST', path, true, {});
+  }
+  /** DIG-120 */
+  immunisations(patientId: string): Promise<ImmunisationRecord[]> {
+    return this.request('GET', `/patients/${encodeURIComponent(patientId)}/immunisations`);
+  }
+  recordImmunisation(patientId: string, input: ImmunisationInput): Promise<ImmunisationRecord> {
+    return this.request('POST', `/patients/${encodeURIComponent(patientId)}/immunisations`, true, input);
+  }
+  updateImmunisation(
+    patientId: string,
+    recordId: string,
+    input: ImmunisationInput,
+  ): Promise<ImmunisationRecord> {
+    const path = `/patients/${encodeURIComponent(patientId)}/immunisations/${encodeURIComponent(recordId)}`;
+    return this.request('PUT', path, true, input);
+  }
+  deleteImmunisation(patientId: string, recordId: string): Promise<null> {
+    const path = `/patients/${encodeURIComponent(patientId)}/immunisations/${encodeURIComponent(recordId)}`;
+    return this.request('DELETE', path);
+  }
+  correctImmunisation(
+    patientId: string,
+    recordId: string,
+    input: ImmunisationCorrection,
+  ): Promise<ImmunisationRecord> {
+    const path = `/patients/${encodeURIComponent(patientId)}/immunisations/${encodeURIComponent(recordId)}/correct`;
+    return this.request('POST', path, true, input);
   }
   /** DIG-124 */
   startRecovery(patientId: string, input: RecoveryPlanInput): Promise<RecoveryProgress> {
