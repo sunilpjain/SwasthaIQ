@@ -46,8 +46,9 @@ import type {
   VisitAmendmentInput,
   VisitDetail,
   VisitDraftInput,
-  PhotoEye,
-  PhotoType,
+  BodySite,
+  PatientPhoto,
+  PhotoDetails,
   ScanReading,
   VisitPhoto,
   VisitScan,
@@ -368,17 +369,23 @@ export class ApiClient {
     visitId: string,
     input: {
       clientUploadId: string;
-      photoType: PhotoType;
-      eye: PhotoEye | null;
       file: { name: string; data: Blob };
-    },
+    } & PhotoDetails,
   ): Promise<VisitPhoto> {
     const form = new FormData();
     form.append('photoType', input.photoType);
     if (input.eye) form.append('eye', input.eye);
+    // DIG-132: clinical photos name their body site (and side).
+    if (input.bodySite) form.append('bodySite', input.bodySite);
+    if (input.side) form.append('side', input.side);
     form.append('clientUploadId', input.clientUploadId);
     form.append('files', input.file.data, input.file.name);
     return this.request('POST', `/visits/${encodeURIComponent(visitId)}/photos`, true, form, 120_000);
+  }
+  /** DIG-132: the patient's photos across visits, oldest visit first; with a site, that site only. */
+  patientPhotos(patientId: string, site?: BodySite): Promise<PatientPhoto[]> {
+    const q = site ? `?site=${encodeURIComponent(site)}` : '';
+    return this.request('GET', `/patients/${encodeURIComponent(patientId)}/photos${q}`);
   }
   /** DIG-94: removes a photo from a draft visit (the visit's own doctor only). */
   async removePhoto(id: string): Promise<void> {

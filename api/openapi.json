@@ -1249,6 +1249,25 @@
         ]
       }
     },
+    "/patients/{id}/photos": {
+      "get": {
+        "operationId": "PhotosController_forPatient",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "photos"
+        ]
+      }
+    },
     "/photos/{id}": {
       "delete": {
         "operationId": "PhotosController_remove",

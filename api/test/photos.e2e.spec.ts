@@ -179,4 +179,76 @@ describe('visit photos (DIG-94)', () => {
     await upload(visitId, admin).expect(403);
     await upload(randomUUID(), samradnyee).expect(404);
   });
+
+  describe('clinical photos by body site (DIG-132)', () => {
+    const E2 = seedUuid('patient:E2');
+    const forPatient = (site?: string, tok = samradnyee) =>
+      http()
+        .get(`/patients/${E2}/photos${site ? `?site=${site}` : ''}`)
+        .set('Authorization', `Bearer ${tok}`);
+
+    it('keeps a clinical photo with its body site and side', async () => {
+      const visitId = await draftVisit(samradnyee, E2);
+      const photo = (
+        await upload(visitId, samradnyee, {
+          photoType: 'clinical',
+          bodySite: 'forearm',
+          side: 'right',
+        }).expect(201)
+      ).body as VisitPhoto;
+      expect(photo).toMatchObject({ photoType: 'clinical', bodySite: 'forearm', side: 'right', eye: null });
+    });
+
+    it('error: a clinical photo needs a site from the list; other types have none', async () => {
+      const visitId = await draftVisit(samradnyee, E2);
+      expect((await upload(visitId, samradnyee, { photoType: 'clinical' }).expect(400)).body.code).toBe(
+        'body_site_needed',
+      );
+      expect(
+        (await upload(visitId, samradnyee, { photoType: 'clinical', bodySite: 'groin' }).expect(400)).body
+          .code,
+      ).toBe('bad_body_site');
+      expect(
+        (
+          await upload(visitId, samradnyee, { photoType: 'clinical', bodySite: 'face', side: 'top' }).expect(
+            400,
+          )
+        ).body.code,
+      ).toBe('bad_side');
+      expect(
+        (await upload(visitId, samradnyee, { photoType: 'sketch', bodySite: 'face' }).expect(400)).body.code,
+      ).toBe('body_site_clinical_only');
+    });
+
+    it('lists one site across visits, oldest visit first, with visit dates', async () => {
+      const older = await draftVisit(samradnyee, E2);
+      await t.db.updateTable('visits').set({ visit_date: '2026-10-01' }).where('id', '=', older).execute();
+      await upload(older, samradnyee, { photoType: 'clinical', bodySite: 'forearm', side: 'right' }).expect(
+        201,
+      );
+      await sign(older, 60 * 24 * 60);
+      const newer = await draftVisit(samradnyee, E2);
+      await upload(newer, samradnyee, { photoType: 'clinical', bodySite: 'scalp' }).expect(201);
+      await upload(newer, samradnyee, { photoType: 'sketch' }).expect(201);
+
+      const all = (await forPatient().expect(200)).body as { photoType: string }[];
+      expect(all.some((p) => p.photoType === 'sketch')).toBe(true);
+      const forearm = (await forPatient('forearm').expect(200)).body as {
+        visitDate: string;
+        bodySite: string;
+      }[];
+      expect(forearm.length).toBeGreaterThanOrEqual(2);
+      expect(forearm.every((p) => p.bodySite === 'forearm')).toBe(true);
+      expect(forearm[0]?.visitDate).toBe('2026-10-01');
+      expect(forearm.map((p) => p.visitDate)).toEqual([...forearm.map((p) => p.visitDate)].sort());
+      // Any doctor can compare; the admin can't, and the site must be on the list.
+      await forPatient('forearm', saiyam).expect(200);
+      await forPatient('forearm', admin).expect(403);
+      await forPatient('groin').expect(400);
+      await http()
+        .get(`/patients/${randomUUID()}/photos`)
+        .set('Authorization', `Bearer ${samradnyee}`)
+        .expect(404);
+    });
+  });
 });

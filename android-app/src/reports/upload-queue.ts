@@ -3,8 +3,7 @@ import {
   REPORT_MAX_PAGES,
   type PatientReport,
   type ReportMimeType,
-  type PhotoEye,
-  type PhotoType,
+  type PhotoDetails,
   type UploadKind,
   type VisitPhoto,
   type VisitScan,
@@ -35,7 +34,7 @@ export interface QueuedUpload {
   /** DIG-62: 'scan' = pages scanned in a consult, always with their visit. DIG-94: so is 'photo'. */
   kind: UploadKind;
   /** DIG-94: what the photo shows (kind 'photo' only). */
-  photo?: { photoType: PhotoType; eye: PhotoEye | null };
+  photo?: PhotoDetails;
   files: PickedFile[];
   createdAt: string;
   state: UploadState;
