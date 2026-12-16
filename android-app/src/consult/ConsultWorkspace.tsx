@@ -52,7 +52,7 @@ import { suggestDiagnoses } from './icd10/suggestions';
 import PhraseChips, { togglePhrase } from './PhraseChips';
 import PickChips from '../pick-lists/PickChips';
 import { phraseStats } from '../pick-lists/pick-lists';
-import { allergyEntries, checkRx, overridesFor } from '@swasthyaiq/shared';
+import { allergyEntries, checkRx, overridesFor, pregnancyContext } from '@swasthyaiq/shared';
 import RxSection, { cachedMedicines } from './rx/RxSection';
 import ReportsCard from '../reports/ReportsCard';
 import PhotosCard from '../photos/PhotosCard';
@@ -311,6 +311,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
     otherRx: load.patient.currentMedicines
       .filter((r) => r.doctorId !== me.id)
       .map((r) => ({ by: doctorLabel(r.doctorId, r.doctorName, me.id), lines: r.lines })),
+    // DIG-126: pregnant (weeks on the visit day) or breastfeeding, whatever the specialty.
+    pregnancy: pregnancyContext(load.patient.pregnancy, editing?.visitDate ?? followUpDate(0, now)),
   });
   const field = (key: string) => state.fields[key];
   // DIG-103: what each folded card shows.

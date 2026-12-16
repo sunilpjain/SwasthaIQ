@@ -213,7 +213,8 @@ export interface RxOverridesTable {
   id: Generated<string>;
   visit_id: string;
   rx_line_id: string;
-  kind: 'allergy' | 'duplicate';
+  /** DIG-126 (migration 035) adds 'pregnancy'. */
+  kind: 'allergy' | 'duplicate' | 'pregnancy';
   rule: string;
   overridden_by: string;
   created_at: Generated<Date>;

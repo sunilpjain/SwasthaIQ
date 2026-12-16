@@ -16,6 +16,7 @@ const med = (
   route,
   therapeuticClass: cls,
   allergyClasses: allergy,
+  pregnancyRule: 'safe',
   defaults: { dose: '1', frequency: '1-0-0-0', timing: null, duration: '5 days' },
 });
 const CAT = [
@@ -134,6 +135,22 @@ describe('Rx advisory checks (DIG-71)', () => {
     });
     expect(w.map((x) => x.text)).toEqual(['Dr. Saiyam already prescribes pantoprazole.']);
     expect(rules([line('1', null, 'pantoprazole 40 mg')], [], other)).toEqual(['1 duplicate:other-doctor']);
+  });
+
+  it('adds a pregnancy warning next to an allergy warning, rule ids only (DIG-126)', () => {
+    const cat = CAT.map((m) => (m.id === 'diclo' ? { ...m, pregnancyRule: 'nsaid' as const } : m));
+    const w = checkRx({
+      lines: [line('a', 'diclo', 'diclofenac 50 mg')],
+      catalogue: cat,
+      allergies: ['nsaid'],
+      otherRx: [],
+      pregnancy: { state: 'pregnant', weeks: 24 },
+    });
+    expect(w.map((x) => [x.kind, x.rule, x.text])).toEqual([
+      ['allergy', 'allergy:nsaid', 'Diclofenac: NSAID allergy recorded (“nsaid”).'],
+      ['pregnancy', 'pregnancy:nsaid:avoid', 'NSAID: avoid after 20 weeks of pregnancy'],
+    ]);
+    expect(overridesFor(w).map((o) => o.rule)).toEqual(['allergy:nsaid', 'pregnancy:nsaid:avoid']);
   });
 
   it('reads allergies from the list and the note, ignoring "no known allergies"', () => {
