@@ -17,6 +17,7 @@ const detail = (pain: PatientDetail['pain']): PatientDetail =>
     growth: [],
     immunisations: [],
     development: [],
+    ipss: null,
   }) as PatientDetail;
 
 describe('patient summary cards: pain (DIG-123)', () => {
@@ -28,6 +29,15 @@ describe('patient summary cards: pain (DIG-123)', () => {
     expect(
       patientCards(detail(null), 0, null, { pain: true }).find((c) => c.id === 'pain')?.summary,
     ).toBeNull();
+  });
+
+  it('shows the IPSS for urology, amber when severe (DIG-130)', () => {
+    const d = { ...detail(null), ipss: { total: 14, qol: 4, visitDate: '2026-11-30', previous: 21 } };
+    const card = patientCards(d, 0, null, { ipss: true }).find((c) => c.id === 'ipss');
+    expect(card).toEqual({ id: 'ipss', summary: 'IPSS 14 (moderate) · QoL 4 · was 21', attention: false });
+    const severe = { ...d, ipss: { total: 24, qol: 5, visitDate: '2026-11-30', previous: null } };
+    expect(patientCards(severe, 0, null, { ipss: true }).find((c) => c.id === 'ipss')?.attention).toBe(true);
+    expect(patientCards(d, 0, null, { pain: true }).some((c) => c.id === 'ipss')).toBe(false);
   });
 
   it('shows recovery for orthopaedics, amber when a milestone is behind (DIG-124)', () => {

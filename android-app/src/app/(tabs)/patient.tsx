@@ -14,6 +14,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ageSex,
   followUpDate,
+  ipssChangeLine,
   painChangeLine,
   recoveryLine,
   specialtyInfo,
@@ -149,6 +150,8 @@ export default function PatientScreen() {
   const showImmunisation = !!info?.immunisation;
   // DIG-121: paediatrics only.
   const showDevelopment = !!info?.development;
+  // DIG-130: urology only.
+  const showIpss = !!info?.ipss;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -163,6 +166,7 @@ export default function PatientScreen() {
       growth: showGrowth,
       immunisation: showImmunisation,
       development: showDevelopment,
+      ipss: showIpss,
     },
     today,
   );
@@ -480,6 +484,24 @@ export default function PatientScreen() {
                 </Text>
               ) : (
                 <Text style={cardStyles.empty}>No pain score recorded yet.</Text>
+              )}
+            </Card>
+          ) : null}
+
+          {showIpss ? (
+            <Card
+              id="ipss"
+              title="IPSS"
+              action={d.ipss ? 'Trend' : undefined}
+              onAction={() => router.push({ pathname: '/trend', params: { patientId: p.id, code: 'IPSS' } })}
+            >
+              {d.ipss ? (
+                <Text style={cardStyles.lineText}>
+                  {ipssChangeLine(d.ipss.total, d.ipss.qol, d.ipss.previous)}
+                  <Text style={styles.labDate}> {shortDate(d.ipss.visitDate)}</Text>
+                </Text>
+              ) : (
+                <Text style={cardStyles.empty}>No IPSS recorded yet.</Text>
               )}
             </Card>
           ) : null}

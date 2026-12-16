@@ -602,6 +602,15 @@ export interface PatientDetail {
   immunisations: ImmunisationRecord[];
   /** DIG-121: milestone marks from signed visits, oldest first; empty over 18. */
   development: DevelopmentEntry[];
+  /** DIG-130: the newest IPSS total from a signed visit (any doctor), and the one before it. */
+  ipss: IpssSummary | null;
+}
+
+export interface IpssSummary {
+  total: number;
+  qol: number | null;
+  visitDate: string;
+  previous: number | null;
 }
 
 export interface PainSummary {
@@ -728,6 +737,7 @@ export * from './note/consult-fields';
 export * from './note/eye-fields';
 export * from './note/gastro-fields';
 export * from './note/pain-fields';
+export * from './note/ipss';
 export * from './note/body-side';
 export * from './note/recovery';
 export * from './note/pregnancy';

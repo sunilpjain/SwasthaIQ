@@ -139,6 +139,8 @@ const LABELS: Record<string, string> = {
   'pain.site': 'Pain site',
   'pain.character': 'Pain type',
   'pain.worse_with': 'Pain worse with',
+  'ipss.total': 'IPSS total (0–35)',
+  'ipss.qol': 'IPSS quality of life (0–6)',
 };
 
 const words = (s: string) => {

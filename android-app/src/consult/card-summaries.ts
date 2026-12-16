@@ -8,6 +8,9 @@ import {
   glassesTable,
   glassesWarnings,
   linesMissingEye,
+  IPSS_FIELD_KEYS,
+  ipssLine,
+  ipssResult,
   PAIN_FIELD_KEYS,
   RECOVERY_FIELD,
   tidyRom,
@@ -141,11 +144,17 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     // DIG-115: general exam and one systemic examination box; DIG-123: pain after the vitals.
     const pain = SPECIALTY[specialty].painScore ? [card('pain', [painLine(f)], PAIN_FIELD_KEYS, f)] : [];
     const recovery = SPECIALTY[specialty].recovery ? [recoveryCard(f)] : [];
+    // DIG-130: amber while the IPSS is partly filled.
+    const ipssPartial = ipssResult(f)?.total === null;
+    const ipss = SPECIALTY[specialty].ipss
+      ? [{ ...card('ipss', [ipssLine(f)], IPSS_FIELD_KEYS, f), ...(ipssPartial ? { attention: true } : {}) }]
+      : [];
     return [
       complaint,
       history,
       vitals,
       ...pain,
+      ...ipss,
       ...recovery,
       general,
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
