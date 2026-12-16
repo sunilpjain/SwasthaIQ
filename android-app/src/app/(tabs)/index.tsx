@@ -11,9 +11,8 @@ import {
   View,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import type { QueueEntry } from '@swasthyaiq/shared';
+import { specialtyInfo, type QueueEntry } from '@swasthyaiq/shared';
 import { api, useSession } from '../../auth/SessionProvider';
-import { SPECIALTY_OPD } from '../../consult/specialty';
 import ProfileMenu from '../../components/ProfileMenu';
 import { openConsult } from '../../queue/open-consult';
 import { queueStore as store } from '../../queue/queue-instance';
@@ -142,7 +141,7 @@ export default function QueueScreen() {
         {me ? (
           <Text style={styles.headerDoctor}>
             {me.displayName}
-            {me.specialty ? ` · ${SPECIALTY_OPD[me.specialty]}` : ''}
+            {me.specialty ? ` · ${specialtyInfo(me.specialty).opd}` : ''}
           </Text>
         ) : null}
       </View>

@@ -1,6 +1,6 @@
 import { MEDICINES } from '../medicines/catalogue';
 import { matchInvestigation, matchMedicine, proposalsFromStructure } from './structure-map';
-import { fieldSpecs, structureSchema, type StructuredNote } from './structure-prompt';
+import { fieldSpecs, structureSchema, structureSystem, type StructuredNote } from './structure-prompt';
 
 const NOW = new Date('2026-12-05T05:00:00.000Z'); // Sat 5 Dec, IST
 const empty: StructuredNote = {
@@ -39,6 +39,18 @@ describe('dictation structuring map (DIG-59)', () => {
       properties: { fields: { items: { properties: { key: { enum: string[] } } } } };
     };
     expect(schema.properties.fields.items.properties.key.enum).toEqual(eye);
+  });
+
+  it('gives the new specialties the general fields and their own clinic name (DIG-115)', () => {
+    for (const s of ['general_medicine', 'paediatrics', 'orthopaedics', 'pain', 'gynaecology'] as const) {
+      const keys = fieldSpecs(s).map((f) => f.key);
+      expect(keys).toEqual(expect.arrayContaining(['exam.general', 'exam.systemic', 'plan.plan']));
+      expect(keys.some((k) => k.startsWith('gastro.') || k.startsWith('eye.'))).toBe(false);
+    }
+    expect(structureSystem('orthopaedics')).toContain('an Indian orthopaedics clinic');
+    expect(structureSystem('gastro')).toContain('an Indian surgical gastroenterology clinic');
+    expect(structureSystem('eye')).toContain('an Indian ophthalmology clinic');
+    expect(fieldSpecs('gastro').map((f) => f.key)).not.toContain('exam.systemic');
   });
 
   it('keeps known fields in note order, merges repeats and drops unknown keys and blank values', () => {
@@ -215,6 +227,12 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(matchInvestigation('usg abdomen', 'gastro')).toEqual({ testName: 'USG abdomen', testCode: null });
     expect(matchInvestigation('Hemoglobin', 'gastro')).toEqual({ testName: 'Haemoglobin', testCode: 'HB' });
     expect(matchInvestigation('OCT macula', 'gastro')).toEqual({ testName: 'OCT macula', testCode: null });
+    // DIG-115: a new specialty finds its own chips and the other clinics' chips.
+    expect(matchInvestigation('x-ray', 'orthopaedics')).toEqual({ testName: 'X-ray', testCode: null });
+    expect(matchInvestigation('USG abdomen', 'gynaecology')).toEqual({
+      testName: 'USG abdomen',
+      testCode: null,
+    });
     const items = proposalsFromStructure(
       note({
         investigations: [

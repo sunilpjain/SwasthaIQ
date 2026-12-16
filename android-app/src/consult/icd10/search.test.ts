@@ -15,6 +15,16 @@ describe('ICD-10 search (bundled, offline)', () => {
     expect(findCode('Z99.9')).toBeUndefined(); // outside the bundled groups: use Misc
   });
 
+  it('shows one ICD-10 section for a specialty with no group of its own yet (DIG-115)', () => {
+    const sections = searchCodes('hypertension', {
+      specialty: 'general_medicine',
+      favourites: [],
+      recent: [],
+    });
+    expect(titles(sections)).toEqual(['ICD-10']);
+    expect(codes(sections, 'ICD-10')).toContain('I10');
+  });
+
   it('finds by code prefix, with or without the dot', () => {
     expect(codes(searchCodes('K21.9', gastro), 'Gastro')[0]).toBe('K21.9');
     expect(codes(searchCodes('k219', gastro), 'Gastro')[0]).toBe('K21.9');

@@ -31,6 +31,9 @@ describe('visit record and timeline (DIG-49)', () => {
     expect(
       visitTag(v({ doctorId: 'x', doctorName: 'Dr. Saiyam Shah', doctorSpecialty: 'gastro' }), 'me'),
     ).toBe('By Dr. Saiyam · Surgical gastro');
+    expect(
+      visitTag(v({ doctorId: 'x', doctorName: 'Dr. Asha Rao', doctorSpecialty: 'paediatrics' }), 'me'),
+    ).toBe('By Dr. Asha · Paediatrics');
   });
 
   it('filters the timeline by doctor, newest first', () => {

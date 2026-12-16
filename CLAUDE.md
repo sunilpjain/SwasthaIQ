@@ -53,6 +53,7 @@ pnpm synth                    # cdk synth for all stacks
 
 - TypeScript strict everywhere. No `any`. No `console.*` in app code; use `logger` from `api/src/logging/logger.ts`.
 - New endpoint checklist: role decorator (`@Roles('doctor')` or `@Roles('admin')`), happy-path and error test in `api/test`, shared response type in `shared/src`, then regenerate `api/openapi.json` (`pnpm --filter api openapi`).
+- Anything that differs by specialty goes in `shared/src/specialty.ts` (names, layout, photo types, token prefix) or a `Record<Specialty, …>` list. Never branch on `=== 'eye'` with gastro as the fallback; a missing specialty means `DEFAULT_SPECIALTY` (general medicine) (DIG-115).
 - Safety checks (allergy, duplicate, eye missing) are deterministic code with test tables. Never an LLM. They warn and never block.
 - Every AI call records units in `usage_events` (seconds, pages, tokens) so the admin dashboard can show same-day cost.
 - Infra changes need a CDK assertion test in `infra/test`. Every resource carries the tag `project = arihant-prototype`.

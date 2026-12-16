@@ -8,6 +8,7 @@ import {
   glassesTable,
   glassesWarnings,
   linesMissingEye,
+  SPECIALTY,
   VITALS,
   type Diagnosis,
   type InvestigationOrder,
@@ -81,7 +82,8 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     historyKeys,
     f,
   );
-  if (specialty === 'eye') {
+  const layout = SPECIALTY[specialty].layout;
+  if (layout === 'eye') {
     const examKeys = EXAM_ROWS.flatMap((r) => eyeKeys(r.key));
     const examFilled = EXAM_ROWS.filter((r) => v(f, eyeKey('OD', r.key)) || v(f, eyeKey('OS', r.key))).length;
     return [
@@ -112,12 +114,24 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
       vitals,
     ];
   }
+  const general = card('general', [v(f, FIELD.generalExam)], [FIELD.generalExam], f);
+  if (layout === 'general') {
+    // DIG-115: general exam and one systemic examination box.
+    return [
+      complaint,
+      history,
+      vitals,
+      general,
+      card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
+      { id: 'photos', summary: null, attention: false, filled: false },
+    ];
+  }
   const paKeys = [GASTRO_FIELD.perAbdomen, GASTRO_FIELD.otherSystems, GASTRO_FIELD.alarmFeatures];
   return [
     complaint,
     history,
     vitals,
-    card('general', [v(f, FIELD.generalExam)], [FIELD.generalExam], f),
+    general,
     card(
       'pa',
       paKeys.map((k) => v(f, k)),
@@ -161,7 +175,7 @@ export function orderCards(specialty: Specialty, n: NoteState, now: Date): CardI
     planKeys,
     f,
   );
-  if (specialty === 'eye') {
+  if (SPECIALTY[specialty].layout === 'eye') {
     const surgery = card(
       'surgery',
       [v(f, EYE_FIELD.surgeryEye), v(f, EYE_FIELD.surgeryIol)],

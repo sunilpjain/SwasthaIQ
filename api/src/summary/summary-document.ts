@@ -7,6 +7,8 @@ import {
   lineSig,
   lineTitle,
   shortDate,
+  specialtyInfo,
+  specialtyOrDefault,
   type NoteField,
   type PrintCopyInput,
   type Sex,
@@ -54,7 +56,7 @@ export function buildSummaryDocument(
   const fields: Record<string, NoteField> = {};
   for (const f of visit.fields) fields[`${f.section}.${f.key}`] = f;
   const review = buildReview({
-    specialty: doctor.specialty ?? 'gastro',
+    specialty: specialtyOrDefault(doctor.specialty),
     fields,
     diagnoses: visit.diagnoses,
     investigations: visit.investigations,
@@ -85,7 +87,7 @@ export function buildSummaryDocument(
   });
 
   const sections: SummarySection[] = [];
-  const glasses = doctor.specialty === 'eye' ? glassesTable(fields) : null;
+  const glasses = specialtyInfo(doctor.specialty).layout === 'eye' ? glassesTable(fields) : null;
   for (const s of review.sections) {
     const id = slug(s.title);
     if (id === GLASSES_SECTION && glasses) {

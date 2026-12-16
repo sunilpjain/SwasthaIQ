@@ -3,12 +3,12 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting, no melena.",
+        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting. No melena.",
         "confidence": 0.95
       },
       {
         "key": "history.past_medical",
-        "value": "Known case of diabetes mellitus for 5 years, on metformin",
+        "value": "Known case of diabetes mellitus on metformin for 5 years",
         "confidence": 0.95
       },
       {
@@ -84,14 +84,21 @@
       {
         "label": "Gastro-oesophageal reflux disease",
         "icd10_code": "K21.9",
-        "certainty": "provisional",
+        "certainty": "final",
         "eye": null,
-        "confidence": 0.9
+        "confidence": 0.88
       },
       {
         "label": "Peptic ulcer disease",
         "icd10_code": "K27.9",
         "certainty": "provisional",
+        "eye": null,
+        "confidence": 0.85
+      },
+      {
+        "label": "Type 2 diabetes mellitus",
+        "icd10_code": "E11.9",
+        "certainty": "final",
         "eye": null,
         "confidence": 0.85
       }
@@ -102,7 +109,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Right upper quadrant pain, on and off, for 6 months; associated with fatty food intolerance",
+        "value": "Right upper quadrant pain on and off for 6 months, associated with fatty food intolerance",
         "confidence": 0.82
       },
       {
@@ -132,7 +139,7 @@
       },
       {
         "key": "assessment.assessment",
-        "value": "Symptomatic cholelithiasis; USG shows multiple gallbladder calculi with CBD 5 mm",
+        "value": "Symptomatic cholelithiasis; USG shows multiple gallbladder calculi, CBD 5 mm",
         "confidence": 0.9
       },
       {
@@ -164,12 +171,12 @@
       {
         "heard": "CBC",
         "name": "CBC",
-        "confidence": 0.93
+        "confidence": 0.95
       },
       {
         "heard": "LFT",
         "name": "LFT",
-        "confidence": 0.93
+        "confidence": 0.95
       },
       {
         "heard": "PT-INR",
@@ -198,16 +205,16 @@
       {
         "key": "complaint.chief_complaint",
         "value": "Follow-up case of acute pancreatitis; abdominal pain reduced, tolerating orally",
-        "confidence": 0.94
-      },
-      {
-        "key": "vitals.weight_kg",
-        "value": "68",
-        "confidence": 0.94
+        "confidence": 0.93
       },
       {
         "key": "vitals.temperature_f",
         "value": "98.6",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.weight_kg",
+        "value": "68",
         "confidence": 0.94
       },
       {
@@ -216,9 +223,14 @@
         "confidence": 0.95
       },
       {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.85
+      },
+      {
         "key": "plan.advice",
         "value": "No alcohol; low fat diet",
-        "confidence": 0.95
+        "confidence": 0.94
       }
     ],
     "medicines": [
@@ -232,7 +244,7 @@
         "timing": null,
         "duration": "2 weeks",
         "eye": null,
-        "confidence": 0.95
+        "confidence": 0.94
       },
       {
         "heard": "Tab Ondansetron 4 mg",
@@ -244,19 +256,19 @@
         "timing": null,
         "duration": null,
         "eye": null,
-        "confidence": 0.94
+        "confidence": 0.93
       }
     ],
     "investigations": [
       {
         "heard": "S. amylase",
         "name": "Serum amylase",
-        "confidence": 0.95
+        "confidence": 0.94
       },
       {
         "heard": "S. lipase",
         "name": "Serum lipase",
-        "confidence": 0.95
+        "confidence": 0.94
       }
     ],
     "diagnoses": [
@@ -265,7 +277,7 @@
         "icd10_code": "K85.9",
         "certainty": "final",
         "eye": null,
-        "confidence": 0.92
+        "confidence": 0.9
       }
     ],
     "follow_up_days": 7
@@ -349,7 +361,7 @@
       },
       {
         "key": "plan.plan",
-        "value": "Phacoemulsification with PCIOL implantation, right eye",
+        "value": "Phacoemulsification with PCIOL right eye",
         "confidence": 0.93
       }
     ],
@@ -361,7 +373,7 @@
         "form": "eye drops",
         "dose": null,
         "frequency": "1-1-1-1",
-        "timing": "Start 2 days pre-op",
+        "timing": null,
         "duration": "1 week",
         "eye": "OD",
         "confidence": 0.88
@@ -370,11 +382,11 @@
     "investigations": [],
     "diagnoses": [
       {
-        "label": "Immature senile cataract, right eye",
-        "icd10_code": "H25.9",
+        "label": "Nuclear sclerotic cataract, right eye",
+        "icd10_code": "H25.11",
         "certainty": "final",
         "eye": "OD",
-        "confidence": 0.85
+        "confidence": 0.88
       }
     ],
     "follow_up_days": null
@@ -384,7 +396,7 @@
       {
         "key": "complaint.chief_complaint",
         "value": "Itching and redness in both eyes for 1 week, with watering",
-        "confidence": 0.93
+        "confidence": 0.92
       },
       {
         "key": "eye.re_va_unaided",
@@ -450,7 +462,7 @@
         "timing": null,
         "duration": null,
         "eye": "OU",
-        "confidence": 0.72
+        "confidence": 0.8
       }
     ],
     "investigations": [],
@@ -460,7 +472,7 @@
         "icd10_code": "H10.45",
         "certainty": "final",
         "eye": "OU",
-        "confidence": 0.88
+        "confidence": 0.9
       }
     ],
     "follow_up_days": 14
@@ -469,8 +481,8 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Left eye redness and pain since yesterday, following dust particle entry",
-        "confidence": 0.94
+        "value": "Left eye redness and pain since yesterday, following entry of dust particle",
+        "confidence": 0.95
       },
       {
         "key": "eye.le_va_unaided",
@@ -479,8 +491,8 @@
       },
       {
         "key": "eye.le_cornea",
-        "value": "Small epithelial defect, fluorescein staining positive, no infiltrate",
-        "confidence": 0.92
+        "value": "Small epithelial defect, fluorescein positive, no infiltrate",
+        "confidence": 0.93
       },
       {
         "key": "eye.le_conjunctiva",
@@ -490,7 +502,7 @@
     ],
     "medicines": [
       {
-        "heard": "Moxifloxacin",
+        "heard": "Moxifloxacin 0.5% E/D",
         "generic": "moxifloxacin",
         "strength": "0.5%",
         "form": "eye drops",
@@ -505,7 +517,7 @@
     "investigations": [],
     "diagnoses": [
       {
-        "label": "Corneal epithelial defect / abrasion, left eye",
+        "label": "Corneal epithelial defect (abrasion), left eye",
         "icd10_code": "S05.02",
         "certainty": "final",
         "eye": "OS",

@@ -8,6 +8,8 @@ import {
   NO_ALARM_FEATURES,
   OTHER_LAB_CODE,
   PROPOSAL_CONFIDENCE_REVIEW,
+  SPECIALTIES,
+  SPECIALTY,
   followUpDate,
   followUpLabel,
   iopWarning,
@@ -151,7 +153,7 @@ function rxItems(note: StructuredNote, specialty: Specialty, catalogue: readonly
       line = withoutId(lineFromMedicine(hit, ''));
     } else {
       const l = withoutId(lineFromText([generic, tidy(m.strength)].filter(Boolean).join(' '), ''));
-      line = { ...l, form: tidy(m.form) || (specialty === 'eye' ? 'Eye drops' : l.form) };
+      line = { ...l, form: tidy(m.form) || (SPECIALTY[specialty].layout === 'eye' ? 'Eye drops' : l.form) };
       if (/eye/i.test(line.form)) line.route = 'eye';
       confidence = Math.min(confidence, NOT_LISTED);
     }
@@ -182,7 +184,7 @@ export function matchInvestigation(name: string, specialty: Specialty): Investig
     .trim();
   const chips = [
     ...INVESTIGATION_CHIPS[specialty],
-    ...INVESTIGATION_CHIPS[specialty === 'eye' ? 'gastro' : 'eye'],
+    ...SPECIALTIES.filter((s) => s !== specialty).flatMap((s) => INVESTIGATION_CHIPS[s]),
   ];
   const chip = chips.find((c) => c.testName.toLowerCase() === n);
   if (chip) return chip;
@@ -230,7 +232,7 @@ function diagnosisItems(note: StructuredNote, specialty: Specialty): Item[] {
       icd10Code: coded ? code : null,
       label: label.charAt(0).toUpperCase() + label.slice(1),
       certainty: d.certainty === 'provisional' ? 'provisional' : 'final',
-      ...(specialty === 'eye' && d.eye ? { eye: d.eye } : {}),
+      ...(SPECIALTY[specialty].layout === 'eye' && d.eye ? { eye: d.eye } : {}),
     };
     const tags = [diagnosis.eye, diagnosis.certainty === 'provisional' ? 'Provisional' : null].filter(
       Boolean,

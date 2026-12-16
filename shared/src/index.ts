@@ -14,7 +14,16 @@ export const SAMPLE_REG_NO_NOTE = 'sample — not a real registration number';
 export const ROLES = ['doctor', 'admin'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const SPECIALTIES = ['gastro', 'eye'] as const;
+/** DIG-115: five specialties added for Sprint 5; their details are in specialty.ts. */
+export const SPECIALTIES = [
+  'gastro',
+  'eye',
+  'general_medicine',
+  'paediatrics',
+  'orthopaedics',
+  'pain',
+  'gynaecology',
+] as const;
 export type Specialty = (typeof SPECIALTIES)[number];
 
 /** Where a consult-note field value came from (shown as a badge on every field). */
@@ -816,5 +825,6 @@ export * from './labs/reports';
 export * from './labs/lab-parse';
 export * from './dictation';
 export * from './added-patients';
+export * from './specialty';
 export * from './feedback';
 export * from './crash';

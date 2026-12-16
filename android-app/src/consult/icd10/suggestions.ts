@@ -1,7 +1,14 @@
-import type { Diagnosis, EyeSide, PatientCondition, Specialty, VisitSummary } from '@swasthyaiq/shared';
+import {
+  eyeKey,
+  SPECIALTY,
+  type Diagnosis,
+  type EyeSide,
+  type PatientCondition,
+  type Specialty,
+  type VisitSummary,
+} from '@swasthyaiq/shared';
 import { shortDate } from '../../patient/summary-view';
 import type { DraftField } from '../draft-store';
-import { eyeKey } from '@swasthyaiq/shared';
 import { findCode } from './search';
 
 /**
@@ -120,9 +127,11 @@ export function suggestDiagnoses(input: SuggestionInput): Suggestion[] {
   const candidates: Suggestion[] = [];
 
   // 1. What's in this consult.
-  if (input.specialty === 'eye') {
+  // The new specialties (DIG-115) have no text rules yet: only conditions and earlier diagnoses.
+  const layout = SPECIALTY[input.specialty].layout;
+  if (layout === 'eye') {
     candidates.push(...eyeRuleSuggestions(input.fields));
-  } else {
+  } else if (layout === 'gastro') {
     const t = text(input.fields, GASTRO_TEXT);
     for (const r of GASTRO_RULES) {
       if (r.all.every((group) => group.some((w) => t.includes(w)))) {

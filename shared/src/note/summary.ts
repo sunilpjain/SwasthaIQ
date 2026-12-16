@@ -7,6 +7,7 @@ import { GASTRO_FIELD } from './gastro-fields';
 import { glassesTable, glassesWarnings } from './glasses';
 import { linesMissingEye } from './rx-checks';
 import { lineSig, lineTitle } from './rx-lines';
+import { specialtyInfo } from '../specialty';
 
 /**
  * The on-phone review before signing (DIG-95), in the DIG-29 summary order. Built from the draft
@@ -87,7 +88,7 @@ function pair(fields: Record<string, NoteField>, key: string, label: string, uni
 
 export function buildReview(input: ReviewInput): Review {
   const f = input.fields;
-  const eye = input.specialty === 'eye';
+  const eye = specialtyInfo(input.specialty).layout === 'eye';
   const allergy = [
     input.knownAllergies.length ? `Known: ${input.knownAllergies.join(', ')}` : 'No known allergies',
     f[FIELD.allergies]?.value.trim(),
@@ -147,6 +148,7 @@ export function buildReview(input: ReviewInput): Review {
     add(
       'Systemic examination',
       lines(
+        line(f, FIELD.systemicExam),
         line(f, GASTRO_FIELD.perAbdomen, 'Per abdomen'),
         line(f, GASTRO_FIELD.otherSystems, 'Other systems'),
         line(f, GASTRO_FIELD.alarmFeatures, 'Alarm features'),

@@ -122,6 +122,7 @@ const LABELS: Record<string, string> = {
   [FIELD.spo2]: 'SpO₂',
   [FIELD.rbs]: 'RBS',
   [FIELD.generalExam]: 'General examination',
+  [FIELD.systemicExam]: 'Systemic examination',
   [FIELD.assessment]: 'Assessment',
   [FIELD.plan]: 'Plan',
   [FIELD.advice]: 'Advice',

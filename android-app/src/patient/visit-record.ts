@@ -1,9 +1,7 @@
-import type { Specialty, Trend, VisitDetail, VisitSummary } from '@swasthyaiq/shared';
+import { specialtyInfo, type Trend, type VisitDetail, type VisitSummary } from '@swasthyaiq/shared';
 import { doctorLabel, shortDate } from './summary-view';
 
 /** DIG-49 helpers for the timeline, the visit record and trends. Pure, so they are tested. */
-
-const SPECIALTY: Record<Specialty, string> = { gastro: 'Surgical gastro', eye: 'Ophthalmology' };
 
 /** "You", or "By Dr. Saiyam · Surgical gastro" for the other doctor's visit. */
 export function visitTag(
@@ -12,7 +10,7 @@ export function visitTag(
 ): string {
   if (v.doctorId === myUserId) return 'You';
   const who = doctorLabel(v.doctorId, v.doctorName, myUserId);
-  return `By ${who}${v.doctorSpecialty ? ` · ${SPECIALTY[v.doctorSpecialty]}` : ''}`;
+  return `By ${who}${v.doctorSpecialty ? ` · ${specialtyInfo(v.doctorSpecialty).short}` : ''}`;
 }
 
 /** The doctors who have visits for this patient, for the timeline filter. */

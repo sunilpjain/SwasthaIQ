@@ -34,6 +34,26 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(firstToOpen(cards)).toEqual(['history']);
   });
 
+  it('gives the new specialties the general cards: no P/A, no eye cards (DIG-115)', () => {
+    const cards = historyCards(
+      'orthopaedics',
+      note({ fields: { 'exam.systemic': typed('Right knee effusion') } }),
+    );
+    expect(cards.map((c) => [c.id, c.summary])).toEqual([
+      ['complaint', null],
+      ['history', null],
+      ['vitals', null],
+      ['general', null],
+      ['systemic', 'Right knee effusion'],
+      ['photos', null],
+    ]);
+    expect(orderCards('gynaecology', note(), now).map((c) => c.id)).toEqual([
+      'diagnosis',
+      'medication',
+      'plan',
+    ]);
+  });
+
   it('flags unconfirmed dictated values, and skips the photos card when choosing what to open', () => {
     const cards = historyCards(
       'eye',

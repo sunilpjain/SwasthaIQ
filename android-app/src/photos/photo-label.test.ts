@@ -1,5 +1,6 @@
 import type { VisitPhoto } from '@swasthyaiq/shared';
-import { photoLine, photoTitle, PHOTO_TYPE_ORDER } from './photo-label';
+import { SPECIALTY } from '@swasthyaiq/shared';
+import { photoLine, photoTitle } from './photo-label';
 
 const photo: VisitPhoto = {
   id: 'ph1',
@@ -30,7 +31,7 @@ describe('visit photo labels (DIG-94)', () => {
   });
 
   it('offers eye types first in an eye consult, sketch first in gastro', () => {
-    expect(PHOTO_TYPE_ORDER.eye[0]).toBe('fundus');
-    expect(PHOTO_TYPE_ORDER.gastro).toEqual(['sketch', 'other']);
+    expect(SPECIALTY.eye.photoTypes[0]).toBe('fundus');
+    expect(SPECIALTY.gastro.photoTypes).toEqual(['sketch', 'other']);
   });
 });

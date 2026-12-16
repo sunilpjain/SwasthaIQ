@@ -1,0 +1,125 @@
+import type { Specialty } from './index';
+import type { PhotoType } from './labs/reports';
+
+/**
+ * DIG-115: everything that differs by specialty, in one place, so a new specialty never falls back
+ * to gastro or eye screens. Lists that are long (complaint, procedure and investigation chips) stay
+ * in their own files as `Record<Specialty, …>`, so the compiler makes every specialty fill them.
+ *
+ * The content for the five specialties added in Sprint 5 is a general placeholder until DIG-127.
+ */
+
+/**
+ * Which examination and plan sections the consult shows:
+ * - gastro: general exam, P/A card with alarm features, gastro plan-type chips;
+ * - eye: vision, IOP, slit-lamp exam, dilatation, surgery and glasses cards;
+ * - general: general exam and one free-text systemic examination box.
+ */
+export type ConsultLayout = 'gastro' | 'eye' | 'general';
+
+/** Which group of the bundled ICD-10 list comes first in the picker; null = no specialty group yet. */
+export type Icd10Group = 'gastro' | 'eye';
+
+export interface SpecialtyInfo {
+  /** Queue header: "Gastro OPD". */
+  opd: string;
+  /** Visit record line: "By Dr X · Surgical gastro". */
+  short: string;
+  /** Letterhead under the doctor's name. */
+  full: string;
+  /** Inside the dictation prompt: "an Indian … clinic". */
+  promptName: string;
+  /** Seed patient tokens: G1, E1 … ("N" is taken by added patients, "R" by the Play reviewer). */
+  tokenPrefix: string;
+  layout: ConsultLayout;
+  /** Photo types offered, first one preselected (DIG-94). */
+  photoTypes: readonly PhotoType[];
+  icd10Group: Icd10Group | null;
+}
+
+export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
+  gastro: {
+    opd: 'Gastro OPD',
+    short: 'Surgical gastro',
+    full: 'Surgical Gastroenterology',
+    promptName: 'surgical gastroenterology',
+    tokenPrefix: 'G',
+    layout: 'gastro',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: 'gastro',
+  },
+  eye: {
+    opd: 'Eye OPD',
+    short: 'Ophthalmology',
+    full: 'Ophthalmology',
+    promptName: 'ophthalmology',
+    tokenPrefix: 'E',
+    layout: 'eye',
+    photoTypes: ['fundus', 'slit_lamp', 'sketch', 'other'],
+    icd10Group: 'eye',
+  },
+  general_medicine: {
+    opd: 'Medicine OPD',
+    short: 'General medicine',
+    full: 'General Medicine',
+    promptName: 'general medicine',
+    tokenPrefix: 'M',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+  },
+  paediatrics: {
+    opd: 'Paediatrics OPD',
+    short: 'Paediatrics',
+    full: 'Paediatrics',
+    promptName: 'paediatrics',
+    tokenPrefix: 'P',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+  },
+  orthopaedics: {
+    opd: 'Ortho OPD',
+    short: 'Orthopaedics',
+    full: 'Orthopaedics',
+    promptName: 'orthopaedics',
+    tokenPrefix: 'O',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+  },
+  pain: {
+    opd: 'Pain Clinic',
+    short: 'Pain clinic',
+    full: 'Pain Medicine',
+    promptName: 'pain medicine',
+    tokenPrefix: 'C',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+  },
+  gynaecology: {
+    opd: 'Gynaec OPD',
+    short: 'Obstetrics & gynaecology',
+    full: 'Obstetrics & Gynaecology',
+    promptName: 'obstetrics and gynaecology',
+    tokenPrefix: 'W',
+    layout: 'general',
+    photoTypes: ['sketch', 'other'],
+    icd10Group: null,
+  },
+};
+
+/**
+ * A doctor with no specialty (or one this app version doesn't know yet, e.g. an older phone after a
+ * new specialty is added) gets the general lists, never gastro or eye.
+ */
+export const DEFAULT_SPECIALTY: Specialty = 'general_medicine';
+
+export function specialtyOrDefault(s: string | null | undefined): Specialty {
+  return s && s in SPECIALTY ? (s as Specialty) : DEFAULT_SPECIALTY;
+}
+
+export function specialtyInfo(s: string | null | undefined): SpecialtyInfo {
+  return SPECIALTY[specialtyOrDefault(s)];
+}

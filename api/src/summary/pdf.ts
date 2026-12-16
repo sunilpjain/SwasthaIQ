@@ -1,7 +1,13 @@
 import { join } from 'node:path';
 import * as fontkit from 'fontkit';
 import PDFDocument from 'pdfkit';
-import { IST_OFFSET_MS, shortDate, type SummaryDocument, type SummarySection } from '@swasthyaiq/shared';
+import {
+  IST_OFFSET_MS,
+  shortDate,
+  SPECIALTY,
+  type SummaryDocument,
+  type SummarySection,
+} from '@swasthyaiq/shared';
 
 /**
  * A4 consultation summary with the prescription (DIG-72, layout DIG-29). Server-rendered with
@@ -151,8 +157,6 @@ function istStamp(iso: string): string {
   return `${shortDate(d.toISOString(), true)}, ${time}`;
 }
 
-const SPECIALTY = { gastro: 'Surgical Gastroenterology', eye: 'Ophthalmology' } as const;
-
 function header(pdf: Pdf, doc: SummaryDocument, label = 'CONSULTATION SUMMARY'): void {
   const m = PAGE.margin;
   // Placeholder logo: a filled circle with the initial.
@@ -174,7 +178,7 @@ function header(pdf: Pdf, doc: SummaryDocument, label = 'CONSULTATION SUMMARY'):
     .fontSize(13)
     .fillColor(COLOR.text)
     .text(doc.doctor.name, right, m, { width: 260, align: 'right' });
-  const sub = [doc.doctor.qualifications, doc.doctor.specialty ? SPECIALTY[doc.doctor.specialty] : null]
+  const sub = [doc.doctor.qualifications, doc.doctor.specialty ? SPECIALTY[doc.doctor.specialty].full : null]
     .filter(Boolean)
     .join(' · ');
   if (sub)

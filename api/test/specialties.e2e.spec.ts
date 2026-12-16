@@ -1,0 +1,45 @@
+import request from 'supertest';
+import { sql } from 'kysely';
+import { SPECIALTIES, type MedicineCatalogue, type UserSummary } from '@swasthyaiq/shared';
+import { startApp, type TestApp } from './helpers';
+
+describe('more specialties (DIG-115)', () => {
+  let t: TestApp;
+  const http = () => request(t.app.getHttpServer());
+
+  beforeAll(async () => {
+    t = await startApp();
+  });
+
+  afterAll(async () => {
+    await t.app.close();
+    await t.db.destroy();
+  });
+
+  const setSpecialty = (specialty: string) =>
+    sql`UPDATE users SET specialty = ${specialty} WHERE username = 'saiyam'`.execute(t.db);
+
+  it('the database accepts every specialty the app knows, and nothing else', async () => {
+    for (const s of SPECIALTIES) await setSpecialty(s);
+    await expect(setSpecialty('dermatology')).rejects.toThrow(/users_specialty_check/);
+    await setSpecialty('gastro');
+  });
+
+  it('a doctor of a new specialty signs in and gets the whole catalogue to search', async () => {
+    await setSpecialty('orthopaedics');
+    const tok = await t.tokenFor('saiyam');
+    const me = (await http().get('/me').set('Authorization', `Bearer ${tok}`).expect(200))
+      .body as UserSummary;
+    expect(me.specialty).toBe('orthopaedics');
+    const cat = (await http().get('/medicines').set('Authorization', `Bearer ${tok}`).expect(200))
+      .body as MedicineCatalogue;
+    // No orthopaedic list yet (DIG-127): every medicine is offered for search, no order sets.
+    expect(cat.medicines.length).toBeGreaterThan(0);
+    expect(cat.orderSets).toEqual([]);
+    await setSpecialty('gastro');
+  });
+
+  it('error: a missing token is refused', async () => {
+    await http().get('/me').expect(401);
+  });
+});
