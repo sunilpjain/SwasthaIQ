@@ -180,12 +180,14 @@ export interface RxLinesTable {
   position: number;
   medicine_brand: string | null;
   medicine_id: string | null;
-  route: 'oral' | 'eye' | null;
+  route: 'oral' | 'eye' | 'topical' | null;
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;
   /** DIG-124 (migration 033). */
   side: ColumnType<BodySide | null, BodySide | null | undefined, BodySide | null>;
+  /** DIG-129 (migration 038). */
+  apply_to: ColumnType<string | null, string | null | undefined, string | null>;
   dose: string;
   frequency: string;
   timing: string | null;

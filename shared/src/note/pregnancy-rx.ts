@@ -112,6 +112,40 @@ export const PREGNANCY_RULES = {
     pregnancy: whole('caution', 'use in pregnancy only if needed'),
     breastfeeding: { level: 'avoid', text: 'avoid while breastfeeding (breathing problems in babies)' },
   },
+  // DIG-129: urology and dermatology.
+  retinoid: {
+    label: 'Oral retinoid',
+    pregnancy: whole('avoid', 'avoid in pregnancy: causes birth defects; needs reliable contraception'),
+    breastfeeding: { level: 'avoid', text: 'avoid while breastfeeding' },
+  },
+  'topical-retinoid': {
+    label: 'Topical retinoid',
+    pregnancy: whole('caution', 'better avoided in pregnancy'),
+    breastfeeding: { level: 'caution', text: 'keep off the breast area' },
+  },
+  methotrexate: {
+    label: 'Methotrexate',
+    pregnancy: whole('avoid', 'avoid in pregnancy: causes miscarriage and birth defects'),
+    breastfeeding: { level: 'avoid', text: 'avoid while breastfeeding' },
+  },
+  'five-ari': {
+    label: '5-alpha-reductase inhibitor',
+    pregnancy: whole('avoid', 'avoid in pregnancy; pregnant women should not handle broken tablets'),
+    breastfeeding: { level: 'avoid', text: 'not for women who are breastfeeding' },
+  },
+  'azole-antifungal': {
+    label: 'Oral azole antifungal',
+    pregnancy: whole('caution', 'avoid long or high-dose courses in pregnancy'),
+    breastfeeding: { level: 'caution', text: 'use with care while breastfeeding' },
+  },
+  nitrofurantoin: {
+    label: 'Nitrofurantoin',
+    pregnancy: [
+      { fromWeek: 0, level: 'safe', text: '' },
+      { fromWeek: 36, level: 'avoid', text: 'avoid near term (from 36 weeks)' },
+    ],
+    breastfeeding: { level: 'caution', text: 'avoid if the baby is under 1 month or has G6PD deficiency' },
+  },
 } satisfies Record<string, PregnancyRule>;
 
 export type PregnancyRuleId = keyof typeof PREGNANCY_RULES;

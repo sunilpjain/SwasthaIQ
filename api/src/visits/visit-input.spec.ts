@@ -270,6 +270,7 @@ describe('parseRxLines (DIG-70)', () => {
         form: 'Eye drops',
         eye: null,
         side: null,
+        applyTo: null,
         dose: '1 drop',
         frequency: '1-1-1-1',
         timing: null,

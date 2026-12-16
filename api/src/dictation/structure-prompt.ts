@@ -162,8 +162,28 @@ const PAIN: FieldSpec[] = [
   },
 ];
 
+/**
+ * DIG-129: the systemic examination box in words the specialty uses. Null keeps the general hint.
+ */
+const EXAM_HINT: Record<Specialty, string | null> = {
+  gastro: null,
+  eye: null,
+  general_medicine: null,
+  paediatrics: null,
+  orthopaedics: null,
+  pain: null,
+  gynaecology: null,
+  urology:
+    'Urological examination: abdomen and loins (renal angle tenderness, palpable kidney or bladder), external genitalia, scrotum and testes, DRE (prostate size, consistency, nodules, median sulcus)',
+  dermatology:
+    'Skin examination: each lesion’s type (macule, papule, plaque, vesicle, pustule, nodule, wheal), colour, scale, size, shape, distribution and body sites; hair, nails and mucosa',
+};
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
-  let specs = SPECS[SPECIALTY[specialty].layout];
+  const hint = EXAM_HINT[specialty];
+  let specs = SPECS[SPECIALTY[specialty].layout].map((s) =>
+    hint && s.key === FIELD.systemicExam ? { ...s, hint } : s,
+  );
   if (SPECIALTY[specialty].growth) {
     const afterWeight = specs.findIndex((s) => s.key === FIELD.weight) + 1;
     specs = [...specs.slice(0, afterWeight), ...GROWTH, ...specs.slice(afterWeight)];
@@ -233,6 +253,8 @@ export function structureSystem(specialty: Specialty, source: NoteSource = 'dict
     '  tablets, capsules or drops per time ("1", "2 drops"), never the strength. Give strength, form, dose,',
     '  frequency, timing and duration only as said, else null. frequency uses the 1-0-0-1 morning-noon-evening-night form when said as OD/BD/TDS/QID,',
     '  "twice a day", "at night" etc.; "SOS" for as needed. eye is OD, OS or OU for eye drops when said.',
+    '  For creams, ointments, gels, lotions and shampoos, dose is the amount ("thin layer") and apply_to is',
+    '  where on the body ("both elbows", "scalp") when said, else null; apply_to is null for other medicines.',
     '- investigations: tests the doctor orders now. heard is as in the transcript. name is the clinic’s own name',
     `  when the test is one of: ${clinicTests(specialty)}; otherwise the standard short test name. Referrals (e.g.`,
     '  endoscopy at another centre) and surgery are not investigations: they go in plan.plan.',
@@ -263,6 +285,8 @@ export interface StructuredMedicine {
   timing: string | null;
   duration: string | null;
   eye: 'OD' | 'OS' | 'OU' | null;
+  /** DIG-129: body site for a topical medicine. Always sent by the model; optional in old test notes. */
+  apply_to?: string | null;
   confidence: number;
 }
 
@@ -327,6 +351,7 @@ export function structureSchema(specialty: Specialty): Record<string, unknown> {
             'timing',
             'duration',
             'eye',
+            'apply_to',
             'confidence',
           ],
           properties: {
@@ -339,6 +364,7 @@ export function structureSchema(specialty: Specialty): Record<string, unknown> {
             timing: nullable('string'),
             duration: nullable('string'),
             eye: eyeSide,
+            apply_to: nullable('string'),
             confidence,
           },
         },

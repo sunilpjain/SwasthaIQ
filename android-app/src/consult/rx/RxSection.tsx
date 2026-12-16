@@ -312,7 +312,15 @@ function LineEditor({
           />
         </View>
       ) : null}
-      {input('Dose', l.dose, (v) => onChange({ dose: v }))}
+      {l.route === 'topical'
+        ? input(
+            'Apply to (optional)',
+            l.applyTo ?? '',
+            (v) => onChange({ applyTo: v.slice(0, 80) || null }),
+            'e.g. both elbows, scalp',
+          )
+        : null}
+      {input(l.route === 'topical' ? 'Amount' : 'Dose', l.dose, (v) => onChange({ dose: v }))}
       <PickChips
         list="rx_frequency"
         defaults={asOptions(FREQUENCY_CHIPS)}

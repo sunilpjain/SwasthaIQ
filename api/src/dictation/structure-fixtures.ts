@@ -1,7 +1,8 @@
 import type { Specialty } from '@swasthyaiq/shared';
 
 /**
- * DIG-59: ten scripted dictations (synthetic, no real patients), gastro and eye, in the four
+ * DIG-59: scripted dictations (synthetic, no real patients), gastro and eye (DIG-129: urology and
+ * dermatology too), in the four
  * languages, written the way Sarvam returns code-mixed speech: English medical words in Latin
  * script inside Indic sentences. Each lists what the structured note must contain.
  *
@@ -22,6 +23,8 @@ export interface StructureFixture {
     absent?: string[];
     /** Generic names that must be proposed as Rx lines. */
     medicines?: string[];
+    /** DIG-129: generic name → where a topical line must say to apply it. */
+    applyTo?: Record<string, RegExp>;
     /** Rx lines that must be flagged (amber) for the doctor. */
     flaggedMedicines?: string[];
     /** Test names that must be proposed. */
@@ -272,6 +275,102 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       absent: ['eye.re_cornea', 'eye.re_conjunctiva', 'eye.re_va_unaided'],
       medicines: ['moxifloxacin'],
       followUpDays: 3,
+    },
+  },
+  // DIG-129: urology and dermatology.
+  {
+    id: 'uro-en-bph',
+    specialty: 'urology',
+    language: 'en',
+    transcript:
+      'Sixty-eight year old man with poor stream, straining and getting up four times at night to pass urine ' +
+      'for one year. No blood in urine, no burning. Known hypertensive on amlodipine. BP 140 by 90. ' +
+      'Abdomen soft, bladder not palpable. DRE: prostate grade two enlarged, smooth, firm, median sulcus ' +
+      'obliterated, no nodule. Impression benign prostatic hyperplasia with LUTS. Start tamsulosin 0.4 mg ' +
+      'at bedtime for one month. Get PSA, USG KUB with post-void residual and uroflowmetry. ' +
+      'Reduce fluids after 7 pm. Review in four weeks.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/stream/, /strain/, /night|nocturia/, /1 year|one year/],
+        'history.past_medical': [/hypertens/],
+        'vitals.bp': [/^140\/90$/],
+        'exam.systemic': [/prostate/, /smooth/, /no nodule/],
+        'plan.advice': [/fluid/],
+      },
+      medicines: ['tamsulosin'],
+      investigations: ['PSA', 'USG KUB with PVR', 'Uroflowmetry'],
+      diagnoses: [/prostat/i],
+      followUpDays: 28,
+    },
+  },
+  {
+    id: 'uro-hi-stone',
+    specialty: 'urology',
+    language: 'hi',
+    transcript:
+      'पेशेंट को left side flank में बहुत तेज़ दर्द है, कल रात से, groin की तरफ जाता है। Pain score आठ है। ' +
+      'उल्टी एक बार हुई। पेशाब में जलन है, बुखार नहीं है। Left renal angle tenderness है। ' +
+      'USG में left lower ureter में 6 mm stone है, mild hydronephrosis. Diagnosis left ureteric calculus. ' +
+      'Diclofenac 100 SR दिन में एक बार पाँच दिन, tamsulosin 0.4 रात को चार हफ्ते। ' +
+      'CT KUB, urine routine और serum creatinine करवाइए। रोज़ तीन लीटर पानी पीना है। दो हफ्ते बाद दिखाइए।',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/left/, /flank|loin/, /groin/, /no fever/],
+        'pain.score': [/^8$/],
+        'exam.systemic': [/renal angle/],
+        'plan.advice': [/3 (litre|l)|three litre/],
+      },
+      medicines: ['diclofenac', 'tamsulosin'],
+      investigations: ['CT KUB', 'Urine routine', 'Serum creatinine'],
+      diagnoses: [/ureter|calculus|stone/i],
+      followUpDays: 14,
+    },
+  },
+  {
+    id: 'derm-en-psoriasis',
+    specialty: 'dermatology',
+    language: 'en',
+    transcript:
+      'Thirty-five year old man with itchy red scaly patches on both elbows and knees for two years, worse in ' +
+      'winter. No joint pain. Nails show pitting. On examination well-defined erythematous plaques with silvery ' +
+      'scales over both elbows and knees, about five percent of the body. Auspitz sign positive. ' +
+      'Diagnosis chronic plaque psoriasis. Clobetasol 0.05% cream thin layer on the elbow and knee plaques ' +
+      'once a day for two weeks, calcipotriol ointment at night on the same plaques, and an emollient ' +
+      'three times a day. Get LFT and lipid profile. Avoid hot water baths. Review after one month.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/scal/, /elbow/, /2 years|two years/],
+        'exam.systemic': [/plaque/, /silver/, /elbow/],
+        'plan.advice': [/hot water/],
+      },
+      medicines: ['clobetasol', 'calcipotriol'],
+      applyTo: { clobetasol: /elbow/ },
+      investigations: ['LFT', 'Lipid profile'],
+      diagnoses: [/psoriasis/i],
+      followUpDays: 30,
+    },
+  },
+  {
+    id: 'derm-gu-tinea',
+    specialty: 'dermatology',
+    language: 'gu',
+    transcript:
+      'દર્દીને બંને groin માં અને કમર પર ખૂબ ખંજવાળ છે, એક મહિનાથી, ઘરમાં પત્નીને પણ છે. ' +
+      'Examination માં annular erythematous plaques with raised scaly border, central clearing, both groins ' +
+      'અને waist પર. KOH mount કરાવો. Diagnosis tinea cruris et corporis. Luliconazole cream groin અને ' +
+      'કમર પર દિવસમાં એક વાર ચાર અઠવાડિયા, terbinafine 250 દિવસમાં એક વાર બે અઠવાડિયા, ' +
+      'levocetirizine રાત્રે. કપડાં રોજ ધોવા અને તડકામાં સૂકવવા. બે અઠવાડિયા પછી બતાવો.',
+    expect: {
+      fields: {
+        'complaint.chief_complaint': [/itch/, /groin/, /1 month|one month/],
+        'exam.systemic': [/annular/, /scal/],
+        'plan.advice': [/cloth|wash/],
+      },
+      medicines: ['luliconazole', 'terbinafine', 'levocetirizine'],
+      applyTo: { luliconazole: /groin/ },
+      investigations: ['KOH mount'],
+      diagnoses: [/tinea/i],
+      followUpDays: 14,
     },
   },
 ];

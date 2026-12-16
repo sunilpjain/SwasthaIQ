@@ -220,6 +220,7 @@ export function parseRxLines(v: unknown, path: string): RxLineInput[] {
       form: str(l, 'form', p, LIMITS.rxTextChars).trim(),
       eye: oneOf(l, 'eye', p, EYES) ?? null,
       side: oneOf(l, 'side', p, BODY_SIDES) ?? null,
+      applyTo: optText(l, 'applyTo', p, 80),
       dose: str(l, 'dose', p, LIMITS.rxTextChars, true).trim(),
       frequency: str(l, 'frequency', p, LIMITS.rxTextChars, true).trim(),
       timing: optText(l, 'timing', p, LIMITS.rxTextChars),

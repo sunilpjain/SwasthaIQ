@@ -36,6 +36,11 @@ export function checkFixture(f: Pick<StructureFixture, 'expect'>, items: Item[])
     const line = rx.find((i) => generic(i).startsWith(m));
     if (line && line.confidence >= PROPOSAL_CONFIDENCE_REVIEW) out.push(`medicine ${m}: should be flagged`);
   }
+  for (const [m, p] of Object.entries(f.expect.applyTo ?? {})) {
+    const line = rx.find((i) => generic(i).startsWith(m));
+    const where = line?.payload?.kind === 'rx_line' ? (line.payload.line.applyTo ?? '') : '';
+    if (!new RegExp(p.source, 'i').test(where)) out.push(`medicine ${m}: apply to expected ${p}`);
+  }
 
   const tests = items.flatMap((i) => (i.payload?.kind === 'investigation' ? [i.payload.order.testName] : []));
   for (const t of f.expect.investigations ?? []) {

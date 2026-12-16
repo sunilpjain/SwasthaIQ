@@ -52,11 +52,12 @@ type RxRow = {
   prescription_id: string;
   medicine_brand: string | null;
   medicine_id: string | null;
-  route: 'oral' | 'eye' | null;
+  route: 'oral' | 'eye' | 'topical' | null;
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;
   side: BodySide | null;
+  apply_to: string | null;
   dose: string;
   frequency: string;
   timing: string | null;
@@ -77,6 +78,7 @@ export function toRxLine(l: RxRow): RxLine {
     form: l.form,
     eye: l.eye,
     side: l.side,
+    applyTo: l.apply_to,
     dose: l.dose,
     frequency: l.frequency,
     timing: l.timing,
