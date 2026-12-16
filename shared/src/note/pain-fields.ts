@@ -35,6 +35,10 @@ export const PAIN_SITES = [
   'Head',
   'Chest',
   'Abdomen',
+  // DIG-128: urology (renal colic, retention).
+  'Flank / loin',
+  'Groin',
+  'Suprapubic',
   'Widespread',
 ] as const;
 

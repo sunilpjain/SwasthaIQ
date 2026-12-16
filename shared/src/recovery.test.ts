@@ -121,6 +121,8 @@ test('one side control: eye and body styles, and which specialties have them', (
       ['eye', 'eye'],
       ['orthopaedics', 'body'],
       ['pain', 'body'],
+      ['urology', 'body'],
+      ['dermatology', 'body'],
     ],
   );
   assert.deepEqual(

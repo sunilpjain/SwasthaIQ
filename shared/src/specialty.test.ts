@@ -32,10 +32,19 @@ test('token prefixes are single letters, unique, and not the added-patient or re
   assert.ok(!prefixes.includes('R'), 'R is for the Play reviewer patients');
 });
 
-test('only eye gets the eye layout; gastro keeps its own; the new five are general', () => {
+test('only eye gets the eye layout; gastro keeps its own; the new seven are general', () => {
   assert.equal(SPECIALTY.eye.layout, 'eye');
   assert.equal(SPECIALTY.gastro.layout, 'gastro');
-  for (const s of ['general_medicine', 'paediatrics', 'orthopaedics', 'pain', 'gynaecology'] as const) {
+  const added = [
+    'general_medicine',
+    'paediatrics',
+    'orthopaedics',
+    'pain',
+    'gynaecology',
+    'urology',
+    'dermatology',
+  ] as const;
+  for (const s of added) {
     assert.equal(SPECIALTY[s].layout, 'general', s);
     assert.equal(SPECIALTY[s].icd10Group, null, s);
     assert.ok(!SPECIALTY[s].photoTypes.includes('fundus'), s);
@@ -45,7 +54,7 @@ test('only eye gets the eye layout; gastro keeps its own; the new five are gener
 test('a missing or unknown specialty falls back to general medicine, never gastro', () => {
   assert.equal(specialtyOrDefault(null), 'general_medicine');
   assert.equal(specialtyOrDefault(undefined), 'general_medicine');
-  assert.equal(specialtyOrDefault('dermatology'), 'general_medicine');
+  assert.equal(specialtyOrDefault('cardiology'), 'general_medicine');
   assert.equal(specialtyOrDefault('eye'), 'eye');
   assert.equal(specialtyInfo(null).layout, 'general');
 });
@@ -70,4 +79,17 @@ test('review: the general layout prints the systemic examination box; no eye sec
     ['Right knee: effusion, ROM 0–90°'],
   );
   assert.ok(!r.sections.some((s) => s.title === 'Vision & refraction'));
+});
+
+test('DIG-128: urology and dermatology defaults', () => {
+  assert.equal(SPECIALTY.urology.tokenPrefix, 'U');
+  assert.equal(SPECIALTY.dermatology.tokenPrefix, 'D');
+  assert.equal(SPECIALTY.urology.painScore, true);
+  assert.equal(SPECIALTY.dermatology.painScore, false);
+  for (const s of ['urology', 'dermatology'] as const) {
+    assert.equal(SPECIALTY[s].sides, 'body', s);
+    assert.equal(specialtyOrDefault(s), s);
+    const c = SPECIALTY[s];
+    assert.ok(!c.recovery && !c.pregnancyCard && !c.growth && !c.immunisation && !c.development, s);
+  }
 });

@@ -127,6 +127,9 @@ export const INVESTIGATION_CHIPS: Record<Specialty, InvestigationOrder[]> = {
   orthopaedics: generalTests(),
   pain: generalTests(),
   gynaecology: generalTests(),
+  // DIG-128: general placeholders until DIG-129.
+  urology: generalTests(),
+  dermatology: generalTests(),
 };
 
 export function toggleInvestigation(
