@@ -89,6 +89,36 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(odd[0]?.confidence).toBeLessThan(0.85);
   });
 
+  it('asks paediatrics for length, height and head after the weight (DIG-119)', () => {
+    const paeds = fieldSpecs('paediatrics').map((f) => f.key);
+    const at = paeds.indexOf('vitals.weight_kg');
+    expect(paeds.slice(at + 1, at + 4)).toEqual([
+      'vitals.length_cm',
+      'vitals.height_cm',
+      'vitals.head_circ_cm',
+    ]);
+    for (const s of ['gastro', 'eye', 'general_medicine', 'orthopaedics'] as const) {
+      expect(fieldSpecs(s).map((f) => f.key)).not.toContain('vitals.length_cm');
+    }
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'vitals.length_cm', value: '72 cm', confidence: 0.95 },
+          { key: 'vitals.head_circ_cm', value: '450', confidence: 0.95 },
+        ],
+      }),
+      'paediatrics',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [`${i.section}.${i.key}`, i.value])).toEqual([
+      ['vitals.length_cm', '72'],
+      ['vitals.head_circ_cm', '450'],
+    ]);
+    expect(items[0]?.confidence).toBe(0.95);
+    expect(items[1]?.confidence).toBeLessThan(0.85); // 450 cm: for the doctor to check
+  });
+
   it('keeps known fields in note order, merges repeats and drops unknown keys and blank values', () => {
     const items = proposalsFromStructure(
       note({

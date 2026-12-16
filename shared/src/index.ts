@@ -8,6 +8,7 @@ import type { BodySide, EyeSide } from './note/body-side';
 import type { RecoveryProgress } from './note/recovery';
 import type { Pregnancy, PregnancyState } from './note/pregnancy';
 import type { PregnancyRuleId } from './note/pregnancy-rx';
+import type { GrowthVisit } from './growth/growth';
 
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
@@ -183,7 +184,10 @@ export interface Patient {
   id: string;
   token: string; // G1–G6, E1–E6; N1, N2… for patients added in the app (DIG-106)
   fullName: string;
+  /** Whole years; worked out from dateOfBirth (today, India time) when there is one. */
   ageYears: number;
+  /** DIG-116: YYYY-MM-DD, when known. Show the age with ageLabel() / ageSex(). */
+  dateOfBirth: string | null;
   sex: Sex;
   guardianName: string | null;
   phone: string | null;
@@ -583,6 +587,11 @@ export interface PatientDetail {
   pendingTests: PendingTest[];
   /** DIG-123: the newest pain score from a signed visit (any doctor), and the one before it. */
   pain: PainSummary | null;
+  /**
+   * DIG-119: weight, length / height and head circumference from signed visits (any doctor), oldest
+   * first; empty for patients over 18. Centiles are worked out in shared/src/growth.
+   */
+  growth: GrowthVisit[];
 }
 
 export interface PainSummary {
@@ -856,5 +865,10 @@ export * from './labs/lab-parse';
 export * from './dictation';
 export * from './added-patients';
 export * from './specialty';
+export * from './age';
+export * from './growth/growth';
+export { lmsZ, normalCdf, type LmsRow } from './growth/lms';
+export { WHO_SOURCE } from './growth/who-lms';
+export { IAP_SOURCE } from './growth/iap';
 export * from './feedback';
 export * from './crash';

@@ -6,6 +6,8 @@ import {
   INVESTIGATION_CHIPS,
   LIST_PROPOSAL_FIELD,
   NO_ALARM_FEATURES,
+  GROWTH_FIELD_KEYS,
+  growthWarning,
   PAIN_FIELD,
   painScore,
   OTHER_LAB_CODE,
@@ -102,6 +104,11 @@ function fieldItems(note: StructuredNote, specialty: Specialty): Item[] {
     if (VITAL_KEYS.has(f.key)) {
       value = value.replace(/\s*(mmhg|\/min|bpm|kg|%|mg\/dl|°f|f)$/i, '').trim();
       if (vitalWarning(f.key as FieldKey, value)) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+    }
+    if (GROWTH_FIELD_KEYS.includes(f.key)) {
+      // DIG-119: "75 cm" → "75"; a value outside a child's range is for the doctor to check.
+      value = value.replace(/\s*cm$/i, '').trim();
+      if (growthWarning(f.key, value)) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
     }
     if (f.key === PAIN_FIELD.score) {
       // DIG-123: "6/10" → "6"; anything that isn't a whole 0–10 is for the doctor to check.

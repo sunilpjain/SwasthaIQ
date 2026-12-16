@@ -7,7 +7,8 @@ import {
   InternalServerErrorException,
   NotFoundException,
 } from '@nestjs/common';
-import type { AddedPatient, NewPatientInput, QueueStatus } from '@swasthyaiq/shared';
+import type { AddedPatient, QueueStatus } from '@swasthyaiq/shared';
+import type { NewPatient } from './added-patient-input';
 import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { isSameIstDay, istMidnight, nextFreeSlot } from '../clinic/queue-schedule';
@@ -31,7 +32,7 @@ export class AddedPatientsService {
   constructor(@Inject(DB) private readonly db: Db) {}
 
   /** Adds the patient with the next free N token; the adding doctor becomes their doctor. */
-  async add(user: AuthUser, input: Required<NewPatientInput>): Promise<AddedPatient> {
+  async add(user: AuthUser, input: NewPatient): Promise<AddedPatient> {
     for (let attempt = 1; ; attempt += 1) {
       try {
         const id = await this.db.transaction().execute(async (trx) => {
@@ -46,6 +47,7 @@ export class AddedPatientsService {
               token: `N${Number(last.n) + 1}`,
               full_name: input.fullName,
               age_years: input.ageYears,
+              date_of_birth: input.dateOfBirth,
               sex: input.sex,
               phone: input.phone,
               primary_doctor_id: user.id,

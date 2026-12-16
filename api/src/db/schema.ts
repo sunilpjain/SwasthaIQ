@@ -45,6 +45,8 @@ export interface PatientsTable {
   token: string;
   full_name: string;
   age_years: number;
+  /** DIG-116 (migration 032): YYYY-MM-DD, when known. */
+  date_of_birth: ColumnType<string | null, string | null | undefined, string | null>;
   sex: 'M' | 'F' | 'O';
   guardian_name: string | null;
   phone: string | null;

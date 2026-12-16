@@ -47,6 +47,8 @@ export interface SpecialtyInfo {
    * breastfeeding banner whatever this says.
    */
   pregnancyCard: boolean;
+  /** DIG-119: length / height and head circumference in the consult, and the Growth card with centiles. */
+  growth: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -63,6 +65,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: null,
     recovery: false,
     pregnancyCard: false,
+    growth: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -77,6 +80,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: 'eye',
     recovery: false,
     pregnancyCard: false,
+    growth: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -91,6 +95,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: null,
     recovery: false,
     pregnancyCard: false,
+    growth: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -105,6 +110,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: null,
     recovery: false,
     pregnancyCard: false,
+    growth: true,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -119,6 +125,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: 'body',
     recovery: true,
     pregnancyCard: false,
+    growth: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -133,6 +140,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: 'body',
     recovery: false,
     pregnancyCard: false,
+    growth: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -147,6 +155,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     sides: null,
     recovery: false,
     pregnancyCard: true,
+    growth: false,
   },
 };
 

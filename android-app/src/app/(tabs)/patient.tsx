@@ -12,12 +12,14 @@ import {
 } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import {
+  ageSex,
   followUpDate,
   painChangeLine,
   recoveryLine,
   specialtyInfo,
   type PatientDetail,
 } from '@swasthyaiq/shared';
+import { growthCard, growthLineText } from '../../patient/growth-view';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
@@ -138,6 +140,9 @@ export default function PatientScreen() {
   const info = me ? specialtyInfo(me.specialty) : null;
   const showPain = !!info?.painScore;
   const showRecovery = !!info?.recovery;
+  // DIG-119: paediatrics only.
+  const showGrowth = !!info?.growth;
+  const growth = showGrowth ? growthCard(d.growth, p) : null;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -145,7 +150,7 @@ export default function PatientScreen() {
     d,
     meds.length,
     last ? `${last.meta} · ${last.diagnosis}` : null,
-    { pain: showPain, recovery: showRecovery, pregnancy: showPregnancy },
+    { pain: showPain, recovery: showRecovery, pregnancy: showPregnancy, growth: showGrowth },
     today,
   );
   const ongoing = d.pregnancy?.state === 'pregnant' ? d.pregnancy.pregnancy : null;
@@ -201,7 +206,7 @@ export default function PatientScreen() {
           </Pressable>
           <View style={{ flex: 1 }}>
             <Text style={styles.name} accessibilityRole="header">
-              {p.fullName} · {p.ageYears} {p.sex}
+              {p.fullName} · {ageSex(p)}
             </Text>
             {subtitle ? <Text style={styles.headerSub}>{subtitle}</Text> : null}
           </View>
@@ -360,6 +365,35 @@ export default function PatientScreen() {
               ) : (
                 <Text style={cardStyles.empty}>No recovery plan. Start one in the consult.</Text>
               )}
+            </Card>
+          ) : null}
+
+          {growth ? (
+            <Card
+              id="growth"
+              title="Growth"
+              action={growth.lines.length ? 'Chart' : undefined}
+              onAction={() => router.push({ pathname: '/growth', params: { patientId: p.id } })}
+            >
+              {growth.lines.length === 0 ? (
+                <Text style={cardStyles.empty}>No growth readings yet. Record them in the consult.</Text>
+              ) : (
+                <Text style={styles.labDate}>{shortDate(growth.date!)}</Text>
+              )}
+              {growth.lines.map((l) => (
+                <Text
+                  key={l.measure}
+                  style={[cardStyles.lineText, l.warn ? { color: colors.warning } : null]}
+                >
+                  {growthLineText(l)}
+                  {l.warn ? ` · ${l.warn}` : ''}
+                </Text>
+              ))}
+              {growth.falls.map((f) => (
+                <Text key={f} style={[cardStyles.lineText, { color: colors.warning }]}>
+                  {f}
+                </Text>
+              ))}
             </Card>
           ) : null}
 

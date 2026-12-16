@@ -8,6 +8,7 @@ import {
   type PatientDetail,
 } from '@swasthyaiq/shared';
 import type { CardInfo } from '../ui/accordion';
+import { growthCard, growthLineText } from './growth-view';
 import { labText } from './summary-view';
 
 /** One-line summaries of the patient summary cards (DIG-103). */
@@ -16,7 +17,7 @@ export function patientCards(
   medicineCount: number,
   lastVisit: string | null,
   /** Cards only some specialties see: pain (DIG-123), recovery (DIG-124). */
-  show: { pain?: boolean; recovery?: boolean; pregnancy?: boolean } = {},
+  show: { pain?: boolean; recovery?: boolean; pregnancy?: boolean; growth?: boolean } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
   today = '',
 ): CardInfo[] {
@@ -47,6 +48,7 @@ export function patientCards(
           },
         ]
       : []),
+    ...(show.growth ? [growthSummary(d)] : []),
     ...(show.pain
       ? [
           {
@@ -72,6 +74,17 @@ export function patientCards(
       attention: flagged.length > 0,
     },
   ];
+}
+
+/** DIG-119: the folded Growth card: the latest weight line, amber on a centile warning or a fall. */
+function growthSummary(d: PatientDetail): CardInfo {
+  const card = growthCard(d.growth, d.patient);
+  const first = card.lines.find((l) => l.measure === 'weight') ?? card.lines[0];
+  return {
+    id: 'growth',
+    summary: first ? growthLineText(first) : null,
+    attention: card.falls.length > 0 || card.lines.some((l) => l.warn),
+  };
 }
 
 /** DIG-125: "Pregnant · 24 w 3 d · EDD 12 Mar 2027 · G2 P1 L1 A0 · Anaemia" (gynaecology card). */
