@@ -13,6 +13,10 @@ import {
   stonesValue,
   stoneWarning,
   URO_FIELD,
+  LESIONS_FIELD,
+  lesionIncomplete,
+  lesionsValue,
+  parseLesions,
   URO_SECTION,
   uroNumber,
   uroWarning,
@@ -138,6 +142,13 @@ function fieldItems(note: StructuredNote, specialty: Specialty): Item[] {
       confidence = Math.min(confidence, DOUBTFUL_NUMBER);
     } else if (f.key.startsWith(`${URO_SECTION}.`) && uroNumber(value) !== null) {
       value = String(uroNumber(value));
+    }
+    if (f.key === LESIONS_FIELD) {
+      // DIG-133: tidy chip words; a lesion without morphology or site is for the doctor to finish.
+      const lesions = parseLesions(value);
+      if (!lesions.length || lesions.some(lesionIncomplete))
+        confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+      if (lesions.length) value = lesionsValue(lesions);
     }
     if (f.key === IPSS_FIELD.total || f.key === IPSS_FIELD.qol) {
       // DIG-130: "14/35" → "14"; anything outside 0–35 (QoL 0–6) is for the doctor to check.

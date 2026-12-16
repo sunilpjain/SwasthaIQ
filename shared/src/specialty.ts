@@ -62,6 +62,8 @@ export interface SpecialtyInfo {
   intimatePhotoReminder: boolean;
   /** DIG-132: clinical photos compared by body site on the patient screen. */
   photoCompare: boolean;
+  /** DIG-133: the lesion description card (morphology, colour, distribution, site). */
+  lesions: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -85,6 +87,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -106,6 +109,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -127,6 +131,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -148,6 +153,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -169,6 +175,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -190,6 +197,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -211,6 +219,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: false,
     photoCompare: false,
+    lesions: false,
   },
   // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
   // both record left / right / both (kidney, ureter, testis; skin lesions).
@@ -234,6 +243,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: true,
     intimatePhotoReminder: true,
     photoCompare: false,
+    lesions: false,
   },
   dermatology: {
     opd: 'Skin OPD',
@@ -255,6 +265,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     urologyFindings: false,
     intimatePhotoReminder: true,
     photoCompare: true,
+    lesions: true,
   },
 };
 

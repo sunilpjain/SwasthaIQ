@@ -152,6 +152,26 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(loose.map((i) => [i.value, i.confidence < 0.85])).toEqual([['right lower ureter 6 mm', true]]);
   });
 
+  it('DIG-133: dermatology lesions after the systemic exam, tidied, amber when incomplete', () => {
+    const derm = fieldSpecs('dermatology').map((f) => f.key);
+    expect(derm[derm.indexOf('exam.systemic') + 1]).toBe('derm.lesions');
+    expect(fieldSpecs('urology').some((f) => f.key === 'derm.lesions')).toBe(false);
+    const run = (value: string) =>
+      proposalsFromStructure(
+        note({ fields: [{ key: 'derm.lesions', value, confidence: 0.95 }] }),
+        'dermatology',
+        MEDICINES,
+        NOW,
+      ).map((i) => [`${i.section}.${i.key}`, i.value, i.confidence < 0.85]);
+    expect(run('plaque, scale · erythematous · symmetrical, extensor · arm · both · 3cm')).toEqual([
+      ['derm.lesions', 'Plaque, Scale · Erythematous · Symmetrical, Extensor · Arm · Both · 3 cm', false],
+    ]);
+    // No site: kept, but for the doctor to finish.
+    expect(run('Papule · Skin-coloured · umbilicated')).toEqual([
+      ['derm.lesions', 'Papule · Skin-coloured · umbilicated', true],
+    ]);
+  });
+
   it('asks paediatrics for length, height and head after the weight (DIG-119)', () => {
     const paeds = fieldSpecs('paediatrics').map((f) => f.key);
     const at = paeds.indexOf('vitals.weight_kg');

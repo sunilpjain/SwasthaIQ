@@ -34,6 +34,21 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(firstToOpen(cards)).toEqual(['history']);
   });
 
+  it('gives dermatology a lesions card, one line each, amber when a lesion lacks its site (DIG-133)', () => {
+    const lesions = (value: string) =>
+      historyCards('dermatology', note({ fields: { 'derm.lesions': typed(value) } })).find(
+        (c) => c.id === 'lesions',
+      );
+    expect(lesions('Plaque, Scale · Erythematous · Symmetrical, Extensor · Arm · Both · 3 cm')).toMatchObject(
+      {
+        summary: 'Erythematous scaly plaques, symmetrical, extensor · both arms · 3 cm',
+        attention: false,
+      },
+    );
+    expect(lesions('Papule · Skin-coloured')?.attention).toBe(true);
+    expect(historyCards('urology', note()).some((c) => c.id === 'lesions')).toBe(false);
+  });
+
   it('gives urology a findings card after the systemic exam, amber on an odd value (DIG-131)', () => {
     const cards = historyCards(
       'urology',
