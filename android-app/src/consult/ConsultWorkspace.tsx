@@ -73,6 +73,7 @@ import {
   PROCEDURE_CHIPS,
 } from './pick-lists';
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
+import PainCard from './PainSection';
 import { addEyeTag, eyeLineEnd, type EyeSide } from '@swasthyaiq/shared';
 import {
   DilatationCard,
@@ -837,6 +838,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                   <ReportsCard patientId={p.id} visitId={state.visitId} canAdd />
 
                   {!eye ? vitalsCard : null}
+                  {SPECIALTY[specialty].painScore ? <PainCard d={d} readOnly={readOnly} /> : null}
 
                   {eye ? (
                     <>

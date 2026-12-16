@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import type { PatientDetail } from '@swasthyaiq/shared';
+import { painChangeLine, specialtyInfo, type PatientDetail } from '@swasthyaiq/shared';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
@@ -118,7 +118,8 @@ export default function PatientScreen() {
   const last = lastVisitLines(d, myId);
   const now = new Date();
   // DIG-103: what each folded card shows.
-  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null);
+  const showPain = me ? specialtyInfo(me.specialty).painScore : false;
+  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null, showPain);
   const lastTag = d.lastVisit ? versionTag(d.lastVisit, now, istTime) : null;
   // DIG-97: the signing doctor can edit a signed visit; it is saved as a new version.
   const editVisit = (visitId: string) => {
@@ -247,6 +248,24 @@ export default function PatientScreen() {
               <Text style={cardStyles.empty}>No previous visits. This is the patient’s first visit.</Text>
             )}
           </Card>
+
+          {showPain ? (
+            <Card
+              id="pain"
+              title="Pain"
+              action={d.pain ? 'Trend' : undefined}
+              onAction={() => router.push({ pathname: '/trend', params: { patientId: p.id, code: 'PAIN' } })}
+            >
+              {d.pain ? (
+                <Text style={cardStyles.lineText}>
+                  {painChangeLine(d.pain.score, d.pain.previous)}
+                  <Text style={styles.labDate}> {shortDate(d.pain.visitDate)}</Text>
+                </Text>
+              ) : (
+                <Text style={cardStyles.empty}>No pain score recorded yet.</Text>
+              )}
+            </Card>
+          ) : null}
 
           <Card
             id="labs"

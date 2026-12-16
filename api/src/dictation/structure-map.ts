@@ -6,6 +6,8 @@ import {
   INVESTIGATION_CHIPS,
   LIST_PROPOSAL_FIELD,
   NO_ALARM_FEATURES,
+  PAIN_FIELD,
+  painScore,
   OTHER_LAB_CODE,
   PROPOSAL_CONFIDENCE_REVIEW,
   SPECIALTIES,
@@ -100,6 +102,12 @@ function fieldItems(note: StructuredNote, specialty: Specialty): Item[] {
     if (VITAL_KEYS.has(f.key)) {
       value = value.replace(/\s*(mmhg|\/min|bpm|kg|%|mg\/dl|°f|f)$/i, '').trim();
       if (vitalWarning(f.key as FieldKey, value)) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+    }
+    if (f.key === PAIN_FIELD.score) {
+      // DIG-123: "6/10" → "6"; anything that isn't a whole 0–10 is for the doctor to check.
+      const n = painScore(value);
+      if (n === null) confidence = Math.min(confidence, DOUBTFUL_NUMBER);
+      else value = String(n);
     }
     if (/^eye\.(re|le)_iop$/.test(f.key)) {
       value = value.replace(/\s*mmhg$/i, '').trim();

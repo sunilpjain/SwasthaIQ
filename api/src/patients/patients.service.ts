@@ -13,6 +13,7 @@ import type {
   PatientConditionInput,
   PatientConditionUpdate,
   PatientDetail,
+  PainSummary,
   PendingTest,
   PrescriptionSummary,
   RxLine,
@@ -21,6 +22,7 @@ import type {
   TrendOption,
   VisitSummary,
 } from '@swasthyaiq/shared';
+import { painScore } from '@swasthyaiq/shared';
 import { sql } from 'kysely';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
@@ -71,6 +73,20 @@ function isUniqueViolation(err: unknown): boolean {
   return (err as { code?: string }).code === '23505';
 }
 
+const PAIN_TREND_NAME = 'Pain score (0–10)';
+
+/** The newest score and the one before it, for "Pain 4/10 (was 7)". */
+export function painSummary(rows: { visit_date: string; value: string }[]): PainSummary | null {
+  const last = rows[rows.length - 1];
+  if (!last) return null;
+  const prev = rows[rows.length - 2];
+  return {
+    score: painScore(last.value)!,
+    visitDate: last.visit_date,
+    previous: prev ? painScore(prev.value) : null,
+  };
+}
+
 @Injectable()
 export class PatientsService {
   constructor(@Inject(DB) private readonly db: Db) {}
@@ -114,12 +130,13 @@ export class PatientsService {
       .executeTakeFirst();
     if (!p) throw new NotFoundException({ code: 'not_found', message: 'Patient not found' });
 
-    const [allVisits, conditions, prescriptions, latestLabs, pendingTests] = await Promise.all([
+    const [allVisits, conditions, prescriptions, latestLabs, pendingTests, painRows] = await Promise.all([
       this.visitSummaries(patientId),
       this.conditions(patientId),
       this.signedPrescriptions(patientId),
       this.latestLabs(patientId),
       this.pendingTests(patientId),
+      this.painRows(patientId),
     ]);
 
     // One per doctor: the newest signed prescription each has written (list is newest first).
@@ -137,6 +154,7 @@ export class PatientsService {
       currentMedicines,
       latestLabs,
       pendingTests,
+      pain: painSummary(painRows),
     };
   }
 
@@ -162,6 +180,8 @@ export class PatientsService {
     }));
     const iopVisits = new Set(iop.map((r) => r.visit_id)).size;
     if (iopVisits) out.unshift({ code: 'IOP', name: 'IOP (eye pressure)', count: iopVisits });
+    const pain = await this.painRows(patientId);
+    if (pain.length) out.unshift({ code: 'PAIN', name: PAIN_TREND_NAME, count: pain.length });
     return out;
   }
 
@@ -175,6 +195,24 @@ export class PatientsService {
       const n = Number.parseFloat(t.replace(',', '.'));
       return Number.isFinite(n) ? n : null;
     };
+    if (c === 'PAIN') {
+      const rows = await this.painRows(patientId);
+      if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No pain scores yet' });
+      return {
+        code: 'PAIN',
+        name: PAIN_TREND_NAME,
+        unit: '/10',
+        refRange: null,
+        points: rows.map((r) => ({
+          date: r.visit_date,
+          value: painScore(r.value),
+          text: r.value,
+          flag: null,
+          series: 'Pain',
+          visitId: r.visit_id,
+        })),
+      };
+    }
     if (c === 'IOP') {
       const rows = await this.iopRows(patientId);
       return {
@@ -224,6 +262,22 @@ export class PatientsService {
         visitId: null,
       })),
     };
+  }
+
+  /** DIG-123: pain scores from signed visits (any doctor), oldest first; text that isn't 0–10 is left out. */
+  private async painRows(patientId: string) {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.id as visit_id', 'visits.visit_date', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', 'pain')
+      .where('consult_fields.key', '=', 'score')
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    return rows.filter((r) => painScore(r.value) !== null);
   }
 
   /** IOP per eye from signed visits (the signed note; see DIG-97 for edits). */

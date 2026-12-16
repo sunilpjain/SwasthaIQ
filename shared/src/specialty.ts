@@ -35,6 +35,8 @@ export interface SpecialtyInfo {
   /** Photo types offered, first one preselected (DIG-94). */
   photoTypes: readonly PhotoType[];
   icd10Group: Icd10Group | null;
+  /** DIG-123: the 0–10 pain score card in the consult and on the patient summary. */
+  painScore: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -47,6 +49,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'gastro',
     photoTypes: ['sketch', 'other'],
     icd10Group: 'gastro',
+    painScore: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -57,6 +60,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'eye',
     photoTypes: ['fundus', 'slit_lamp', 'sketch', 'other'],
     icd10Group: 'eye',
+    painScore: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -67,6 +71,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'general',
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
+    painScore: true,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -77,6 +82,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'general',
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
+    painScore: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -87,6 +93,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'general',
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
+    painScore: true,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -97,6 +104,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'general',
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
+    painScore: true,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -107,6 +115,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     layout: 'general',
     photoTypes: ['sketch', 'other'],
     icd10Group: null,
+    painScore: false,
   },
 };
 

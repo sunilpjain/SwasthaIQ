@@ -4,6 +4,7 @@ import { FIELD, followUpLabel, VITALS, vitalWarning } from './consult-fields';
 import type { NoteField } from './fields';
 import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fields';
 import { GASTRO_FIELD } from './gastro-fields';
+import { painLine } from './pain-fields';
 import { glassesTable, glassesWarnings } from './glasses';
 import { linesMissingEye } from './rx-checks';
 import { lineSig, lineTitle } from './rx-lines';
@@ -155,6 +156,10 @@ export function buildReview(input: ReviewInput): Review {
       ),
     );
   }
+
+  // DIG-123: one line, whichever doctor recorded it.
+  const pain = painLine(f);
+  add('Pain', pain ? [{ text: pain }] : []);
 
   add(
     'Diagnosis (ICD-10)',

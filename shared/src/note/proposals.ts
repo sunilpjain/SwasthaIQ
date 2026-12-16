@@ -134,6 +134,11 @@ const LABELS: Record<string, string> = {
   'gastro.other_systems': 'Other systems',
   'gastro.alarm_features': 'Alarm features',
   'plan.plan_type': 'Plan type',
+  'pain.score': 'Pain score (0–10)',
+  'pain.side': 'Pain side',
+  'pain.site': 'Pain site',
+  'pain.character': 'Pain type',
+  'pain.worse_with': 'Pain worse with',
 };
 
 const words = (s: string) => {

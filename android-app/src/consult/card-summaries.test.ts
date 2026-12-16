@@ -37,16 +37,25 @@ describe('accordion card summaries (DIG-103)', () => {
   it('gives the new specialties the general cards: no P/A, no eye cards (DIG-115)', () => {
     const cards = historyCards(
       'orthopaedics',
-      note({ fields: { 'exam.systemic': typed('Right knee effusion') } }),
+      note({
+        fields: {
+          'exam.systemic': typed('Right knee effusion'),
+          'pain.score': typed('6'),
+          'pain.side': typed('Right'),
+          'pain.site': typed('Knee'),
+        },
+      }),
     );
     expect(cards.map((c) => [c.id, c.summary])).toEqual([
       ['complaint', null],
       ['history', null],
       ['vitals', null],
+      ['pain', 'Pain 6/10 · Right knee'], // DIG-123
       ['general', null],
       ['systemic', 'Right knee effusion'],
       ['photos', null],
     ]);
+    expect(historyCards('paediatrics', note()).some((c) => c.id === 'pain')).toBe(false);
     expect(orderCards('gynaecology', note(), now).map((c) => c.id)).toEqual([
       'diagnosis',
       'medication',

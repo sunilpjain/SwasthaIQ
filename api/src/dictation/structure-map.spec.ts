@@ -53,6 +53,42 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(fieldSpecs('gastro').map((f) => f.key)).not.toContain('exam.systemic');
   });
 
+  it('asks for the pain score after the vitals where the specialty records one (DIG-123)', () => {
+    const ortho = fieldSpecs('orthopaedics').map((f) => f.key);
+    expect(ortho.slice(ortho.indexOf('vitals.rbs') + 1, ortho.indexOf('vitals.rbs') + 3)).toEqual([
+      'pain.score',
+      'pain.side',
+    ]);
+    expect(fieldSpecs('pain').map((f) => f.key)).toContain('pain.worse_with');
+    for (const s of ['gastro', 'eye', 'paediatrics', 'gynaecology'] as const) {
+      expect(fieldSpecs(s).some((f) => f.key.startsWith('pain.'))).toBe(false);
+    }
+    const items = proposalsFromStructure(
+      note({
+        fields: [
+          { key: 'pain.score', value: '6/10', confidence: 0.95 },
+          { key: 'pain.side', value: 'right', confidence: 0.95 },
+          { key: 'pain.site', value: 'Knee', confidence: 0.95 },
+        ],
+      }),
+      'orthopaedics',
+      MEDICINES,
+      NOW,
+    );
+    expect(items.map((i) => [`${i.section}.${i.key}`, i.value, i.confidence])).toEqual([
+      ['pain.score', '6', 0.95],
+      ['pain.side', 'Right', 0.95],
+      ['pain.site', 'Knee', 0.95],
+    ]);
+    const odd = proposalsFromStructure(
+      note({ fields: [{ key: 'pain.score', value: '12', confidence: 0.95 }] }),
+      'pain',
+      MEDICINES,
+      NOW,
+    );
+    expect(odd[0]?.confidence).toBeLessThan(0.85);
+  });
+
   it('keeps known fields in note order, merges repeats and drops unknown keys and blank values', () => {
     const items = proposalsFromStructure(
       note({

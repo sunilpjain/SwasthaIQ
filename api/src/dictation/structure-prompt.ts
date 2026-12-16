@@ -10,6 +10,10 @@ import {
   IOP_METHODS,
   LAB_TESTS,
   NO_ALARM_FEATURES,
+  PAIN_CHARACTERS,
+  PAIN_FIELD,
+  PAIN_SIDES,
+  PAIN_WORSE_WITH,
   PLAN_TYPES,
   PURPOSES,
   SPECIALTIES,
@@ -132,8 +136,29 @@ const GENERAL: FieldSpec[] = [
 
 const SPECS: Record<ConsultLayout, FieldSpec[]> = { gastro: GASTRO, eye: EYE, general: GENERAL };
 
+/** DIG-123: for the specialties with a pain score; asked for right after the vitals. */
+const PAIN: FieldSpec[] = [
+  {
+    key: PAIN_FIELD.score,
+    hint: 'Pain score on the 0–10 scale, one whole number only ("about six out of ten" is 6); only when a score is said',
+  },
+  { key: PAIN_FIELD.side, hint: 'Side of the pain', options: PAIN_SIDES },
+  { key: PAIN_FIELD.site, hint: 'Where the pain is, body areas comma-separated, e.g. Knee, Lower back' },
+  {
+    key: PAIN_FIELD.character,
+    hint: `Kind of pain, comma-separated, usual terms: ${PAIN_CHARACTERS.join(', ')}`,
+  },
+  {
+    key: PAIN_FIELD.worseWith,
+    hint: `What makes it worse, comma-separated, usual terms: ${PAIN_WORSE_WITH.join(', ')}`,
+  },
+];
+
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
-  return SPECS[SPECIALTY[specialty].layout];
+  const specs = SPECS[SPECIALTY[specialty].layout];
+  if (!SPECIALTY[specialty].painScore) return specs;
+  const afterVitals = specs.findIndex((s) => s.key === FIELD.rbs) + 1;
+  return [...specs.slice(0, afterVitals), ...PAIN, ...specs.slice(afterVitals)];
 }
 
 /** The clinic's test names: the specialty's chips, then the other specialties', then the lab test list. */
