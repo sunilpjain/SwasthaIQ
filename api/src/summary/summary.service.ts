@@ -5,7 +5,13 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { PrintCopyInput, PrintSections, SummaryDocument } from '@swasthyaiq/shared';
+import {
+  pregnancyLine,
+  type PrintCopyInput,
+  type PrintSections,
+  type SummaryDocument,
+} from '@swasthyaiq/shared';
+import { PregnancyService } from '../patients/pregnancy.service';
 import { AuditService } from '../audit/audit.service';
 import type { AuthUser } from '../auth/auth.decorators';
 import { DB, type Db } from '../db/database';
@@ -37,11 +43,12 @@ export class SummaryService {
     private readonly visits: VisitsService,
     @Inject(FILES) private readonly files: FileStore,
     private readonly audit: AuditService,
+    private readonly pregnancies: PregnancyService,
   ) {}
 
   async document(visitId: string): Promise<SummaryDocument> {
     const visit = await this.visits.detail(visitId);
-    const [patient, doctor] = await Promise.all([
+    const [patient, doctor, pregnancy] = await Promise.all([
       this.db
         .selectFrom('patients')
         .select(['full_name', 'age_years', 'sex', 'allergies'])
@@ -52,6 +59,8 @@ export class SummaryService {
         .select(['display_name', 'specialty', 'qualifications', 'registration_no'])
         .where('id', '=', visit.doctorId)
         .executeTakeFirstOrThrow(),
+      // DIG-125: as it was on the visit day, so a reprint later says the same.
+      this.pregnancies.on(visit.patientId, visit.visitDate),
     ]);
     return buildSummaryDocument(
       visit,
@@ -60,6 +69,7 @@ export class SummaryService {
         ageYears: patient.age_years,
         sex: patient.sex,
         allergies: patient.allergies,
+        pregnancy: pregnancyLine(pregnancy, visit.visitDate),
       },
       {
         displayName: doctor.display_name,

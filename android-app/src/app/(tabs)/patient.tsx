@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Modal,
   Pressable,
   RefreshControl,
@@ -9,15 +10,22 @@ import {
   Text,
   View,
 } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { painChangeLine, recoveryLine, specialtyInfo, type PatientDetail } from '@swasthyaiq/shared';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import {
+  followUpDate,
+  painChangeLine,
+  recoveryLine,
+  specialtyInfo,
+  type PatientDetail,
+} from '@swasthyaiq/shared';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
 import ProfileMenu from '../../components/ProfileMenu';
 import { canEdit, versionTag } from '../../consult/amend';
 import Card, { cardStyles } from '../../patient/Card';
-import { patientCards } from '../../patient/patient-cards';
+import PregnancyBadge from '../../patient/PregnancyBadge';
+import { patientCards, pregnancySummary } from '../../patient/patient-cards';
 import { filterTimeline, timelineDoctors, visitTag } from '../../patient/visit-record';
 import Chip, { Chips } from '../../consult/Chip';
 import { Accordion, AccordionBar } from '../../ui/accordion';
@@ -72,6 +80,15 @@ export default function PatientScreen() {
     void fetchPatient();
   }, [fetchPatient]);
 
+  // DIG-125: back from the pregnancy form, show what was saved (quietly; the first focus is the load above).
+  const focused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (focused.current) void fetchPatient();
+      focused.current = true;
+    }, [fetchPatient]),
+  );
+
   if (!id) {
     return (
       <Placeholder title="Patient" sprint="the Queue tab">
@@ -121,10 +138,33 @@ export default function PatientScreen() {
   const info = me ? specialtyInfo(me.specialty) : null;
   const showPain = !!info?.painScore;
   const showRecovery = !!info?.recovery;
-  const cards = patientCards(d, meds.length, last ? `${last.meta} · ${last.diagnosis}` : null, {
-    pain: showPain,
-    recovery: showRecovery,
-  });
+  // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
+  const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
+  const today = followUpDate(0, now);
+  const cards = patientCards(
+    d,
+    meds.length,
+    last ? `${last.meta} · ${last.diagnosis}` : null,
+    { pain: showPain, recovery: showRecovery, pregnancy: showPregnancy },
+    today,
+  );
+  const ongoing = d.pregnancy?.state === 'pregnant' ? d.pregnancy.pregnancy : null;
+  const feeding = d.pregnancy?.state === 'breastfeeding' ? d.pregnancy.pregnancy : null;
+  const stopFeeding = () =>
+    Alert.alert('End breastfeeding?', 'The patient will no longer show as breastfeeding.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'End',
+        onPress: async () => {
+          try {
+            await api.stopBreastfeeding(p.id, feeding!.id);
+            await fetchPatient();
+          } catch {
+            Alert.alert('Not changed', 'Try again when you are online.');
+          }
+        },
+      },
+    ]);
   const lastTag = d.lastVisit ? versionTag(d.lastVisit, now, istTime) : null;
   // DIG-97: the signing doctor can edit a signed visit; it is saved as a new version.
   const editVisit = (visitId: string) => {
@@ -174,6 +214,7 @@ export default function PatientScreen() {
         ) : (
           <Text style={styles.headerSub}>No known allergies</Text>
         )}
+        <PregnancyBadge status={d.pregnancy} indent={MIN_TAP + spacing.sm} />
         {status ? <Text style={styles.headerStatus}>{status}</Text> : null}
       </View>
 
@@ -253,6 +294,55 @@ export default function PatientScreen() {
               <Text style={cardStyles.empty}>No previous visits. This is the patient’s first visit.</Text>
             )}
           </Card>
+
+          {showPregnancy ? (
+            <Card id="pregnancy" title="Pregnancy">
+              {d.pregnancy ? (
+                <Text style={cardStyles.lineText}>{pregnancySummary(d, today)}</Text>
+              ) : (
+                <Text style={cardStyles.empty}>No pregnancy recorded.</Text>
+              )}
+              <View style={styles.pregnancyActions}>
+                {ongoing ? (
+                  <>
+                    <Pressable
+                      style={styles.editLink}
+                      onPress={() =>
+                        router.push({ pathname: '/pregnancy', params: { patientId: p.id, mode: 'edit' } })
+                      }
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.outlineText}>Edit</Text>
+                    </Pressable>
+                    <Pressable
+                      style={styles.editLink}
+                      onPress={() =>
+                        router.push({ pathname: '/pregnancy', params: { patientId: p.id, mode: 'end' } })
+                      }
+                      accessibilityRole="button"
+                    >
+                      <Text style={styles.outlineText}>End pregnancy</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <Pressable
+                    style={styles.editLink}
+                    onPress={() =>
+                      router.push({ pathname: '/pregnancy', params: { patientId: p.id, mode: 'record' } })
+                    }
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.outlineText}>Record pregnancy</Text>
+                  </Pressable>
+                )}
+                {feeding ? (
+                  <Pressable style={styles.editLink} onPress={stopFeeding} accessibilityRole="button">
+                    <Text style={styles.outlineText}>End breastfeeding</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            </Card>
+          ) : null}
 
           {showRecovery ? (
             <Card id="recovery" title="Recovery">
@@ -443,6 +533,7 @@ export default function PatientScreen() {
 }
 
 const styles = StyleSheet.create({
+  pregnancyActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   visitOther: { borderLeftWidth: 4, borderLeftColor: colors.secondary, paddingLeft: spacing.sm },
   editLink: { alignSelf: 'flex-start', minHeight: MIN_TAP, justifyContent: 'center' },
   screen: { flex: 1, backgroundColor: colors.surfaceContainer },

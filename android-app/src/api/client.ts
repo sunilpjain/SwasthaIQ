@@ -23,6 +23,9 @@ import type {
   Patient,
   PatientCondition,
   PatientConditionInput,
+  Pregnancy,
+  PregnancyEndInput,
+  PregnancyInput,
   RecoveryPlan,
   RecoveryPlanInput,
   RecoveryProgress,
@@ -125,6 +128,22 @@ export class ApiClient {
   /** DIG-99: adds an allergy to the patient's list (no-op if already there). */
   addAllergy(patientId: string, name: string): Promise<AllergyList> {
     return this.request('POST', `/patients/${encodeURIComponent(patientId)}/allergies`, true, { name });
+  }
+  /** DIG-125 */
+  recordPregnancy(patientId: string, input: PregnancyInput): Promise<Pregnancy> {
+    return this.request('POST', `/patients/${encodeURIComponent(patientId)}/pregnancies`, true, input);
+  }
+  updatePregnancy(patientId: string, pregnancyId: string, input: PregnancyInput): Promise<Pregnancy> {
+    const path = `/patients/${encodeURIComponent(patientId)}/pregnancies/${encodeURIComponent(pregnancyId)}`;
+    return this.request('PUT', path, true, input);
+  }
+  endPregnancy(patientId: string, pregnancyId: string, input: PregnancyEndInput): Promise<Pregnancy> {
+    const path = `/patients/${encodeURIComponent(patientId)}/pregnancies/${encodeURIComponent(pregnancyId)}/end`;
+    return this.request('POST', path, true, input);
+  }
+  stopBreastfeeding(patientId: string, pregnancyId: string): Promise<Pregnancy> {
+    const path = `/patients/${encodeURIComponent(patientId)}/pregnancies/${encodeURIComponent(pregnancyId)}/stop-breastfeeding`;
+    return this.request('POST', path, true, {});
   }
   /** DIG-124 */
   startRecovery(patientId: string, input: RecoveryPlanInput): Promise<RecoveryProgress> {

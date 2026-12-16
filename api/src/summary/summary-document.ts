@@ -35,6 +35,8 @@ export interface SummaryPatient {
   ageYears: number;
   sex: Sex;
   allergies: string[];
+  /** DIG-125: "Pregnant · 24 w 3 d · EDD …" on the visit day, for every specialty. */
+  pregnancy?: string | null;
 }
 
 export interface SummaryDoctor {
@@ -87,6 +89,10 @@ export function buildSummaryDocument(
   });
 
   const sections: SummarySection[] = [];
+  // DIG-125: first, and never left off a printout: it matters to whoever reads the prescription.
+  if (patient.pregnancy) {
+    sections.push({ id: 'pregnancy', title: 'Pregnancy', lines: [patient.pregnancy], required: true });
+  }
   const glasses = specialtyInfo(doctor.specialty).layout === 'eye' ? glassesTable(fields) : null;
   for (const s of review.sections) {
     const id = slug(s.title);

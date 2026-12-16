@@ -42,6 +42,11 @@ export interface SpecialtyInfo {
   sides: SideStyle | null;
   /** DIG-124: recovery plans with milestones after surgery or injury. */
   recovery: boolean;
+  /**
+   * DIG-125: the full pregnancy card (record, edit, end). Every doctor sees the pregnant or
+   * breastfeeding banner whatever this says.
+   */
+  pregnancyCard: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -57,6 +62,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: false,
     sides: null,
     recovery: false,
+    pregnancyCard: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -70,6 +76,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: false,
     sides: 'eye',
     recovery: false,
+    pregnancyCard: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -83,6 +90,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: true,
     sides: null,
     recovery: false,
+    pregnancyCard: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -96,6 +104,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: false,
     sides: null,
     recovery: false,
+    pregnancyCard: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -109,6 +118,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: true,
     sides: 'body',
     recovery: true,
+    pregnancyCard: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -122,6 +132,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: true,
     sides: 'body',
     recovery: false,
+    pregnancyCard: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -135,6 +146,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     painScore: false,
     sides: null,
     recovery: false,
+    pregnancyCard: true,
   },
 };
 

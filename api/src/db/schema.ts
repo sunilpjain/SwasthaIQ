@@ -1,6 +1,12 @@
 /** Kysely table types. Keep in step with migrations/*.sql. */
 import type { ColumnType, Generated } from 'kysely';
-import type { BodySide, RecoveryMilestone, RecoveryTemplateId, Specialty } from '@swasthyaiq/shared';
+import type {
+  BodySide,
+  PregnancyOutcome,
+  RecoveryMilestone,
+  RecoveryTemplateId,
+  Specialty,
+} from '@swasthyaiq/shared';
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 type DateCol = ColumnType<string, string, string>;
@@ -472,6 +478,28 @@ export interface RecoveryPlansTable {
   created_at: Generated<Date>;
 }
 
+/** DIG-125 (migration 034): one ongoing pregnancy per patient. */
+export interface PregnanciesTable {
+  id: Generated<string>;
+  patient_id: string;
+  recorded_by: string;
+  lmp: ColumnType<string | null, string | null, string | null>;
+  scan_edd: ColumnType<string | null, string | null, string | null>;
+  gravida: number;
+  para: number;
+  living: number;
+  abortions: number;
+  normal_deliveries: number;
+  caesarean_deliveries: number;
+  risk_flags: string[];
+  risk_other: string | null;
+  outcome: ColumnType<PregnancyOutcome | null, PregnancyOutcome | null | undefined, PregnancyOutcome | null>;
+  ended_on: ColumnType<string | null, string | null | undefined, string | null>;
+  breastfeeding_until: ColumnType<string | null, string | null | undefined, string | null>;
+  created_at: Generated<Date>;
+  updated_at: ColumnType<Date, Date | string | undefined, Date | string>;
+}
+
 export interface Database {
   users: UsersTable;
   session_revocations: SessionRevocationsTable;
@@ -488,6 +516,7 @@ export interface Database {
   prescriptions: PrescriptionsTable;
   rx_lines: RxLinesTable;
   recovery_plans: RecoveryPlansTable;
+  pregnancies: PregnanciesTable;
   rx_overrides: RxOverridesTable;
   visit_documents: VisitDocumentsTable;
   print_preferences: PrintPreferencesTable;
