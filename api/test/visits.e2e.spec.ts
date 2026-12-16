@@ -253,6 +253,7 @@ describe('visits and consult note (DIG-41)', () => {
             role: i === 0 ? 'primary' : 'comorbidity',
             certainty: 'final',
             eye: null,
+            side: null,
             diagnosedOn: null,
           })),
           investigations: null,
@@ -466,6 +467,7 @@ describe('visits and consult note (DIG-41)', () => {
           role: 'comorbidity',
           certainty: 'final',
           eye: null,
+          side: null,
           diagnosedOn: v.visitDate,
         },
         {
@@ -475,6 +477,7 @@ describe('visits and consult note (DIG-41)', () => {
           role: 'primary',
           certainty: 'provisional',
           eye: 'OU',
+          side: null,
           diagnosedOn: '2026-11-20',
         },
       ]);

@@ -1,4 +1,5 @@
-import type { Eye, EyeSide } from '../index';
+import type { Eye } from '../index';
+import { addLineTag, EYE_SIDES, tagLineEnd, taggedLines, type EyeSide } from './body-side';
 
 /**
  * Eye section for Dr. Samradnyee (DIG-52), following her clinic's EMR order:
@@ -102,16 +103,12 @@ export const COVER_TEST_OPTIONS = ['Ortho', 'Esophoria', 'Exophoria', 'Esotropia
  */
 /** DIG-101: the eyes that already have a complaint line ("OD: …"). */
 export function eyesWithLines(text: string): Set<EyeSide> {
-  const out = new Set<EyeSide>();
-  for (const m of text.matchAll(/^\s*(OD|OS|OU)\s*:/gim)) out.add(m[1]!.toUpperCase() as EyeSide);
-  return out;
+  return taggedLines(text, EYE_SIDES) as Set<EyeSide>;
 }
 
 /** Starts a complaint line for this eye, unless it already has one. */
 export function addEyeTag(text: string, eye: EyeSide): string {
-  if (eyesWithLines(text).has(eye)) return text;
-  const t = text.replace(/\s+$/, '');
-  return t ? `${t}\n${eye}: ` : `${eye}: `;
+  return addLineTag(text, eye, EYE_SIDES);
 }
 
 /**
@@ -119,11 +116,7 @@ export function addEyeTag(text: string, eye: EyeSide): string {
  * first complaint line, or null if there is none.
  */
 export function eyeLineEnd(text: string, eye: EyeSide): number | null {
-  const re = /^\s*(OD|OS|OU)\s*:.*$/gim;
-  for (const m of text.matchAll(re)) {
-    if (m[1]!.toUpperCase() === eye) return m.index + m[0].length;
-  }
-  return null;
+  return tagLineEnd(text, eye, EYE_SIDES);
 }
 
 /** Prescriptions are stored as RE / LE / BE; the doctor's view always shows OD / OS / OU. */

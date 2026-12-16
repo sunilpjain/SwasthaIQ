@@ -1,4 +1,4 @@
-import { painChangeLine, type PatientDetail } from '@swasthyaiq/shared';
+import { painChangeLine, recoveryLine, type PatientDetail } from '@swasthyaiq/shared';
 import type { CardInfo } from '../ui/accordion';
 import { labText } from './summary-view';
 
@@ -7,8 +7,8 @@ export function patientCards(
   d: PatientDetail,
   medicineCount: number,
   lastVisit: string | null,
-  /** DIG-123: only for doctors whose specialty records a pain score. */
-  showPain = false,
+  /** Cards only some specialties see: pain (DIG-123), recovery (DIG-124). */
+  show: { pain?: boolean; recovery?: boolean } = {},
 ): CardInfo[] {
   const open = d.conditions.filter((c) => c.status !== 'resolved');
   const flagged = d.latestLabs.filter((l) => l.flag);
@@ -26,7 +26,17 @@ export function patientCards(
       attention: false,
     },
     { id: 'last-visit', summary: lastVisit, attention: false },
-    ...(showPain
+    ...(show.recovery
+      ? [
+          {
+            id: 'recovery',
+            summary: d.recovery ? recoveryLine(d.recovery) : null,
+            // Amber when a milestone is behind (fixed rule; warns only).
+            attention: !!d.recovery?.milestones.some((m) => m.state === 'behind'),
+          },
+        ]
+      : []),
+    ...(show.pain
       ? [
           {
             id: 'pain',

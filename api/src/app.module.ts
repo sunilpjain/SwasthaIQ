@@ -55,6 +55,7 @@ import { UsageService } from './usage/usage.service';
 import { PatientsController } from './patients/patients.controller';
 import { PatientsService } from './patients/patients.service';
 import { AddedPatientsService } from './patients/added-patients.service';
+import { RecoveryService } from './patients/recovery.service';
 import { DiagnosesController } from './visits/diagnoses.controller';
 import { ProposalsController } from './visits/proposals.controller';
 import { ProposalsService } from './visits/proposals.service';
@@ -147,6 +148,7 @@ export class AppModule {
         ClinicService,
         PatientsService,
         AddedPatientsService,
+        RecoveryService,
         VisitsService,
         MedicinesService,
         SummaryService,

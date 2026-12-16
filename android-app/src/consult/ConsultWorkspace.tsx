@@ -74,7 +74,9 @@ import {
 } from './pick-lists';
 import { GastroExamCard, GastroPlanChips } from './GastroSections';
 import PainCard from './PainSection';
-import { addEyeTag, eyeLineEnd, type EyeSide } from '@swasthyaiq/shared';
+import RecoveryCard from './RecoverySection';
+import { SideTagChips } from './SideControls';
+import { addEyeTag, addLineTag, eyeLineEnd, SIDE_TAGS, tagLineEnd, type EyeSide } from '@swasthyaiq/shared';
 import {
   DilatationCard,
   ExamCard,
@@ -175,6 +177,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   const [savingEdit, setSavingEdit] = useState(false);
   // DIG-101: where an eye chip asks the complaint box to put its cursor.
   const [complaintCursor, setComplaintCursor] = useState<CursorRequest | null>(null);
+  const [proceduresCursor, setProceduresCursor] = useState<CursorRequest | null>(null);
   const amendmentId = useRef<string | null>(null);
   // Re-run the Rx checks once the medicine catalogue has loaded (DIG-71).
   const [, setCatalogueReady] = useState(0);
@@ -333,6 +336,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
       cursor={cursor}
     />
   );
+
+  /** DIG-124: a side chip starts a "Right: " procedure line, the same way as eye complaints. */
+  function tagProcedure(tag: string) {
+    const tags = SIDE_TAGS.body;
+    const next = addLineTag(d.value(FIELD.procedures), tag, tags);
+    d.setField(FIELD.procedures, next);
+    const at = tagLineEnd(next, tag, tags);
+    if (at !== null) setProceduresCursor((c) => ({ at, n: (c?.n ?? 0) + 1 }));
+  }
 
   /** DIG-101: an eye chip starts that eye's line if needed, then puts the cursor at its end. */
   function tagEye(eye: EyeSide) {
@@ -800,6 +812,15 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       'Past medical history',
                       'e.g. Type 2 diabetes for 8 years, on metformin',
                     )}
+                    {SPECIALTY[specialty].sides === 'body' ? (
+                      <SideTagChips
+                        sideStyle="body"
+                        label="Side · tap to start or go to that side’s line"
+                        text={d.value(FIELD.procedures)}
+                        onTag={tagProcedure}
+                        readOnly={readOnly}
+                      />
+                    ) : null}
                     <PhraseChips
                       d={d}
                       field={FIELD.procedures}
@@ -807,7 +828,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       options={PROCEDURE_CHIPS[specialty]}
                       readOnly={readOnly}
                     />
-                    {text(FIELD.procedures, 'Past procedures and surgeries')}
+                    {text(FIELD.procedures, 'Past procedures and surgeries', undefined, proceduresCursor)}
                     <Text style={styles.known}>
                       Known allergies: {p.allergies.length ? p.allergies.join(', ') : 'none recorded'}
                     </Text>
@@ -839,6 +860,20 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
 
                   {!eye ? vitalsCard : null}
                   {SPECIALTY[specialty].painScore ? <PainCard d={d} readOnly={readOnly} /> : null}
+                  {SPECIALTY[specialty].recovery ? (
+                    <RecoveryCard
+                      d={d}
+                      readOnly={readOnly}
+                      patientId={p.id}
+                      progress={load.patient.recovery}
+                      visitDate={editing?.visitDate ?? followUpDate(0, now)}
+                      onPlanChanged={(recovery) =>
+                        setLoad((l) =>
+                          l.status === 'ready' ? { ...l, patient: { ...l.patient, recovery } } : l,
+                        )
+                      }
+                    />
+                  ) : null}
 
                   {eye ? (
                     <>
@@ -927,6 +962,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       readOnly={readOnly}
                       warnings={rxWarnings}
                       onCatalogue={() => setCatalogueReady((n) => n + 1)}
+                      sides={SPECIALTY[specialty].sides}
                     />
                   </Card>
                   {eye ? <GlassesCard d={d} readOnly={readOnly} /> : null}

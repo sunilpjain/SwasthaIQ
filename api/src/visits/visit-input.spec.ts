@@ -47,7 +47,7 @@ describe('parseDraft', () => {
     });
     expect(d.fields).toHaveLength(1);
     // Tags default when left out: first Primary, the rest Co-morbidity, all Final (DIG-53).
-    const defaults = { certainty: 'final', eye: null, diagnosedOn: null };
+    const defaults = { certainty: 'final', eye: null, side: null, diagnosedOn: null };
     expect(d.diagnoses).toEqual([
       { kind: 'icd10', icd10Code: 'K21.0', label: 'GERD', role: 'primary', ...defaults },
       { kind: 'misc', icd10Code: null, label: 'Post-op review', role: 'comorbidity', ...defaults },
@@ -164,6 +164,7 @@ describe('parseDiagnoses', () => {
         role: 'comorbidity',
         certainty: 'provisional',
         eye: 'OU',
+        side: null,
         diagnosedOn: '2026-11-25',
       },
       {
@@ -173,6 +174,7 @@ describe('parseDiagnoses', () => {
         role: 'primary',
         certainty: 'final',
         eye: null,
+        side: null,
         diagnosedOn: null,
       },
     ]);
@@ -267,6 +269,7 @@ describe('parseRxLines (DIG-70)', () => {
         medicineGeneric: 'moxifloxacin 0.5%',
         form: 'Eye drops',
         eye: null,
+        side: null,
         dose: '1 drop',
         frequency: '1-1-1-1',
         timing: null,

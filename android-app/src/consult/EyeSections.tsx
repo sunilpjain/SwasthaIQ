@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, Text, TextInput, View, type KeyboardTypeOptions 
 import {
   COATINGS,
   EYE_SIDES,
-  eyesWithLines,
   GLASSES_FIELD,
   GLASSES_ROWS,
   GLASSES_USES,
@@ -34,6 +33,7 @@ import {
   type TableRow,
 } from '@swasthyaiq/shared';
 import FieldBox from './FieldBox';
+import { SideTagChips } from './SideControls';
 
 /** Cards for Dr. Samradnyee's eye consult (DIG-52, hi-fi screen 4b). OD and OS side by side. */
 
@@ -339,16 +339,14 @@ export function EyeTagChips({
   /** DIG-101: the complaint text, so an eye that already has a line shows as selected. */
   complaint: string;
 }) {
-  const tagged = eyesWithLines(complaint);
   return (
-    <View style={{ gap: spacing.xs }}>
-      <Text style={chipStyles.chipLabel}>Eye · tap to start or go to that eye’s line</Text>
-      <Chips>
-        {EYE_SIDES.map((e) => (
-          <Chip key={e} label={e} selected={tagged.has(e)} disabled={readOnly} onPress={() => onTag(e)} />
-        ))}
-      </Chips>
-    </View>
+    <SideTagChips
+      sideStyle="eye"
+      label="Eye · tap to start or go to that eye’s line"
+      text={complaint}
+      onTag={(t) => onTag(t as (typeof EYE_SIDES)[number])}
+      readOnly={readOnly}
+    />
   );
 }
 

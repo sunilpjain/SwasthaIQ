@@ -9,6 +9,8 @@ import {
   glassesWarnings,
   linesMissingEye,
   PAIN_FIELD_KEYS,
+  RECOVERY_FIELD,
+  tidyRom,
   painLine,
   SPECIALTY,
   VITALS,
@@ -49,6 +51,24 @@ const v = (f: Record<string, NoteField>, key: string) => f[key]?.value.trim() ||
 /** Dictated or scanned values the doctor has not confirmed yet, among these keys. */
 const unconfirmed = (f: Record<string, NoteField>, keys: string[]) =>
   keys.some((k) => f[k] && f[k]!.source !== 'typed' && !f[k]!.confirmed && f[k]!.value.trim());
+
+/** DIG-124: "ROM 0–80° · Partial weight-bearing · 2 reached" from this visit's note. */
+function recoveryCard(f: Record<string, NoteField>): CardInfo {
+  const keys = Object.keys(f).filter((k) => k.startsWith('recovery.'));
+  const reached = keys.filter((k) => k.startsWith('recovery.ms_') && v(f, k)).length;
+  const rom = v(f, RECOVERY_FIELD.rom);
+  const wb = v(f, RECOVERY_FIELD.weightBearing);
+  return card(
+    'recovery',
+    [
+      rom ? `ROM ${tidyRom(rom)}°` : null,
+      wb ? `${wb} weight-bearing` : null,
+      reached ? `${reached} reached` : null,
+    ],
+    keys,
+    f,
+  );
+}
 
 function card(
   id: string,
@@ -120,11 +140,13 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
   if (layout === 'general') {
     // DIG-115: general exam and one systemic examination box; DIG-123: pain after the vitals.
     const pain = SPECIALTY[specialty].painScore ? [card('pain', [painLine(f)], PAIN_FIELD_KEYS, f)] : [];
+    const recovery = SPECIALTY[specialty].recovery ? [recoveryCard(f)] : [];
     return [
       complaint,
       history,
       vitals,
       ...pain,
+      ...recovery,
       general,
       card('systemic', [v(f, FIELD.systemicExam)], [FIELD.systemicExam], f),
       { id: 'photos', summary: null, attention: false, filled: false },

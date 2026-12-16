@@ -43,6 +43,10 @@ describe('accordion card summaries (DIG-103)', () => {
           'pain.score': typed('6'),
           'pain.side': typed('Right'),
           'pain.site': typed('Knee'),
+          'recovery.plan': typed('plan-1'),
+          'recovery.rom': typed('0-80'),
+          'recovery.weight_bearing': typed('Partial'),
+          'recovery.ms_tkr_walker': typed('2026-12-14'),
         },
       }),
     );
@@ -51,11 +55,14 @@ describe('accordion card summaries (DIG-103)', () => {
       ['history', null],
       ['vitals', null],
       ['pain', 'Pain 6/10 · Right knee'], // DIG-123
+      ['recovery', 'ROM 0–80° · Partial weight-bearing · 1 reached'], // DIG-124
       ['general', null],
       ['systemic', 'Right knee effusion'],
       ['photos', null],
     ]);
     expect(historyCards('paediatrics', note()).some((c) => c.id === 'pain')).toBe(false);
+    // Recovery is orthopaedics only; pain clinic has pain but no recovery card.
+    expect(historyCards('pain', note()).map((c) => c.id)).not.toContain('recovery');
     expect(orderCards('gynaecology', note(), now).map((c) => c.id)).toEqual([
       'diagnosis',
       'medication',

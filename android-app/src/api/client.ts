@@ -23,6 +23,9 @@ import type {
   Patient,
   PatientCondition,
   PatientConditionInput,
+  RecoveryPlan,
+  RecoveryPlanInput,
+  RecoveryProgress,
   PatientConditionUpdate,
   PatientDetail,
   PatientReport,
@@ -122,6 +125,14 @@ export class ApiClient {
   /** DIG-99: adds an allergy to the patient's list (no-op if already there). */
   addAllergy(patientId: string, name: string): Promise<AllergyList> {
     return this.request('POST', `/patients/${encodeURIComponent(patientId)}/allergies`, true, { name });
+  }
+  /** DIG-124 */
+  startRecovery(patientId: string, input: RecoveryPlanInput): Promise<RecoveryProgress> {
+    return this.request('POST', `/patients/${encodeURIComponent(patientId)}/recovery-plans`, true, input);
+  }
+  closeRecovery(patientId: string, planId: string): Promise<RecoveryPlan> {
+    const path = `/patients/${encodeURIComponent(patientId)}/recovery-plans/${encodeURIComponent(planId)}/close`;
+    return this.request('POST', path, true, {});
   }
   addCondition(patientId: string, input: PatientConditionInput): Promise<PatientCondition> {
     return this.request('POST', `/patients/${encodeURIComponent(patientId)}/conditions`, true, input);

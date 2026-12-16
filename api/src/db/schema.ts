@@ -1,6 +1,6 @@
 /** Kysely table types. Keep in step with migrations/*.sql. */
 import type { ColumnType, Generated } from 'kysely';
-import type { Specialty } from '@swasthyaiq/shared';
+import type { BodySide, RecoveryMilestone, RecoveryTemplateId, Specialty } from '@swasthyaiq/shared';
 
 type Timestamp = ColumnType<Date, Date | string | undefined, Date | string>;
 type DateCol = ColumnType<string, string, string>;
@@ -129,6 +129,8 @@ export interface VisitDiagnosesTable {
   certainty: Generated<'provisional' | 'final'>;
   eye: 'OD' | 'OS' | 'OU' | null;
   diagnosed_on: DateCol | null;
+  /** DIG-124 (migration 033). */
+  side: ColumnType<BodySide | null, BodySide | null | undefined, BodySide | null>;
 }
 
 export interface VisitAmendmentsTable {
@@ -174,6 +176,8 @@ export interface RxLinesTable {
   medicine_generic: string;
   form: string;
   eye: 'RE' | 'LE' | 'BE' | null;
+  /** DIG-124 (migration 033). */
+  side: ColumnType<BodySide | null, BodySide | null | undefined, BodySide | null>;
   dose: string;
   frequency: string;
   timing: string | null;
@@ -454,6 +458,20 @@ export interface UsageEventsTable {
   at: Timestamp;
 }
 
+/** DIG-124 (migration 033): one open plan per patient. */
+export interface RecoveryPlansTable {
+  id: Generated<string>;
+  patient_id: string;
+  doctor_id: string;
+  template: RecoveryTemplateId;
+  title: string;
+  side: BodySide | null;
+  start_date: DateCol;
+  milestones: ColumnType<RecoveryMilestone[], string, string>;
+  closed_on: ColumnType<string | null, string | null | undefined, string | null>;
+  created_at: Generated<Date>;
+}
+
 export interface Database {
   users: UsersTable;
   session_revocations: SessionRevocationsTable;
@@ -469,6 +487,7 @@ export interface Database {
   consult_fields: ConsultFieldsTable;
   prescriptions: PrescriptionsTable;
   rx_lines: RxLinesTable;
+  recovery_plans: RecoveryPlansTable;
   rx_overrides: RxOverridesTable;
   visit_documents: VisitDocumentsTable;
   print_preferences: PrintPreferencesTable;

@@ -50,7 +50,7 @@ describe('prescription in the consult (DIG-70)', () => {
   it('saves the Rx with the draft and returns it', async () => {
     const res = await put({ rxLines: [line()], rxClientUpdatedAt: T1 }).expect(200);
     const v = res.body as VisitDetail;
-    expect(v.rxLines).toEqual([{ ...line(), medicineBrand: null }]);
+    expect(v.rxLines).toEqual([{ ...line(), side: null, medicineBrand: null }]);
   });
 
   it('keeps the newest edit when saves arrive out of order', async () => {
