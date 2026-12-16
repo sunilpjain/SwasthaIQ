@@ -16,6 +16,7 @@ const detail = (pain: PatientDetail['pain']): PatientDetail =>
     pregnancy: null,
     growth: [],
     immunisations: [],
+    development: [],
   }) as PatientDetail;
 
 describe('patient summary cards: pain (DIG-123)', () => {

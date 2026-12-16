@@ -10,6 +10,7 @@ import {
 import type { CardInfo } from '../ui/accordion';
 import { growthCard, growthLineText } from './growth-view';
 import { immunisationCard } from './immunisation-view';
+import { developmentCard } from './development-view';
 import { labText } from './summary-view';
 
 /** One-line summaries of the patient summary cards (DIG-103). */
@@ -24,6 +25,7 @@ export function patientCards(
     pregnancy?: boolean;
     growth?: boolean;
     immunisation?: boolean;
+    development?: boolean;
   } = {},
   /** ISO date today (IST), for the weeks of pregnancy. */
   today = '',
@@ -57,6 +59,7 @@ export function patientCards(
       : []),
     ...(show.growth ? [growthSummary(d)] : []),
     ...(show.immunisation ? [immunisationSummaryCard(d, today)] : []),
+    ...(show.development ? [developmentSummaryCard(d, today)] : []),
     ...(show.pain
       ? [
           {
@@ -92,6 +95,16 @@ function growthSummary(d: PatientDetail): CardInfo {
     id: 'growth',
     summary: first ? growthLineText(first) : null,
     attention: card.falls.length > 0 || card.lines.some((l) => l.warn),
+  };
+}
+
+/** DIG-121: "Possible delay: language" (amber) or "On track". */
+function developmentSummaryCard(d: PatientDetail, today: string): CardInfo {
+  const card = developmentCard(d.patient, d.development, today);
+  return {
+    id: 'development',
+    summary: card.line ?? (d.patient.dateOfBirth ? 'Not assessed yet' : 'Add date of birth for milestones'),
+    attention: card.attention,
   };
 }
 

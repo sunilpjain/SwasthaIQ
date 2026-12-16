@@ -51,6 +51,8 @@ export interface SpecialtyInfo {
   growth: boolean;
   /** DIG-120: the IAP immunisation record, the Immunisation card and the "Vaccines due" print section. */
   immunisation: boolean;
+  /** DIG-121: the developmental milestones checklist and the Development card. */
+  development: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -69,6 +71,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: false,
     immunisation: false,
+    development: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -85,6 +88,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: false,
     immunisation: false,
+    development: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -101,6 +105,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: false,
     immunisation: false,
+    development: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -117,6 +122,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: true,
     immunisation: true,
+    development: true,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -133,6 +139,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: false,
     immunisation: false,
+    development: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -149,6 +156,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: false,
     growth: false,
     immunisation: false,
+    development: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -165,6 +173,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     pregnancyCard: true,
     growth: false,
     immunisation: false,
+    development: false,
   },
 };
 

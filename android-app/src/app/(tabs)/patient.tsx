@@ -21,6 +21,7 @@ import {
 } from '@swasthyaiq/shared';
 import { growthCard, growthLineText } from '../../patient/growth-view';
 import { immunisationCard } from '../../patient/immunisation-view';
+import { developmentCard } from '../../patient/development-view';
 import { ApiError } from '../../api/client';
 import { api, useSession } from '../../auth/SessionProvider';
 import Placeholder from '../../components/Placeholder';
@@ -146,6 +147,8 @@ export default function PatientScreen() {
   const growth = showGrowth ? growthCard(d.growth, p) : null;
   // DIG-120: paediatrics only.
   const showImmunisation = !!info?.immunisation;
+  // DIG-121: paediatrics only.
+  const showDevelopment = !!info?.development;
   // DIG-125: the full card for gynaecology, female patients only; the banner is for everyone.
   const showPregnancy = !!info?.pregnancyCard && p.sex === 'F';
   const today = followUpDate(0, now);
@@ -159,6 +162,7 @@ export default function PatientScreen() {
       pregnancy: showPregnancy,
       growth: showGrowth,
       immunisation: showImmunisation,
+      development: showDevelopment,
     },
     today,
   );
@@ -374,6 +378,36 @@ export default function PatientScreen() {
               ) : (
                 <Text style={cardStyles.empty}>No recovery plan. Start one in the consult.</Text>
               )}
+            </Card>
+          ) : null}
+
+          {showDevelopment ? (
+            <Card id="development" title="Development">
+              {(() => {
+                const card = developmentCard(p, d.development, today);
+                if (!p.dateOfBirth) {
+                  return <Text style={cardStyles.empty}>Add the date of birth to see the milestones.</Text>;
+                }
+                if (!card.line) {
+                  return (
+                    <Text style={cardStyles.empty}>
+                      No milestones recorded yet. Mark them in the consult.
+                    </Text>
+                  );
+                }
+                return (
+                  <>
+                    <Text style={[cardStyles.lineText, card.attention && { color: colors.warning }]}>
+                      {card.line}
+                    </Text>
+                    {card.delayed.map((r) => (
+                      <Text key={r.milestone.id} style={[cardStyles.lineText, { color: colors.warning }]}>
+                        Not yet: {r.milestone.label} (by {r.milestone.by} m)
+                      </Text>
+                    ))}
+                  </>
+                );
+              })()}
             </Card>
           ) : null}
 

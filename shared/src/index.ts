@@ -10,6 +10,7 @@ import type { Pregnancy, PregnancyState } from './note/pregnancy';
 import type { PregnancyRuleId } from './note/pregnancy-rx';
 import type { GrowthVisit } from './growth/growth';
 import type { ImmunisationRecord } from './immunisation/schedule';
+import type { DevelopmentEntry } from './development/milestones';
 
 export const PRODUCT_NAME = 'SwasthyaIQ';
 export const PRODUCT_NAME_DEVANAGARI = 'स्वास्थIQ';
@@ -595,6 +596,8 @@ export interface PatientDetail {
   growth: GrowthVisit[];
   /** DIG-120: vaccine records (corrections included) for patients 18 and under; empty otherwise. */
   immunisations: ImmunisationRecord[];
+  /** DIG-121: milestone marks from signed visits, oldest first; empty over 18. */
+  development: DevelopmentEntry[];
 }
 
 export interface PainSummary {
@@ -872,6 +875,7 @@ export * from './age';
 export * from './growth/growth';
 export * from './immunisation/iap-schedule';
 export * from './immunisation/schedule';
+export * from './development/milestones';
 export { lmsZ, normalCdf, type LmsRow } from './growth/lms';
 export { WHO_SOURCE } from './growth/who-lms';
 export { IAP_SOURCE } from './growth/iap';
