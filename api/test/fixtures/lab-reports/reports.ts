@@ -486,6 +486,20 @@ export const SYNTHETIC_LAB_REPORTS: SyntheticLabReport[] = [
           },
         ],
       },
+      // DIG-131: PSA for urology.
+      {
+        heading: 'TUMOUR MARKER',
+        values: [
+          {
+            code: 'PSA',
+            printedName: 'Prostate Specific Antigen (Total)',
+            value: '4.8',
+            unit: 'ng/mL',
+            ref: '0–4.0',
+            flag: 'H',
+          },
+        ],
+      },
     ],
   },
   {

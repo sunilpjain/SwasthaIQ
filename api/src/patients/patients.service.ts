@@ -16,6 +16,7 @@ import type {
   PatientDetail,
   PainSummary,
   IpssSummary,
+  UrologySummary,
   PendingTest,
   PrescriptionSummary,
   RxLine,
@@ -29,6 +30,10 @@ import {
   devMilestone,
   growthNumber,
   ipssFromRows,
+  parseStones,
+  stoneText,
+  URO_SECTION,
+  uroNumber,
   IPSS_SECTION,
   painScore,
   parseDevMark,
@@ -114,6 +119,12 @@ export function painSummary(rows: { visit_date: string; value: string }[]): Pain
 
 const IPSS_TREND_NAME = 'IPSS (prostate symptoms, 0–35)';
 
+/** DIG-131: visit-recorded urology numbers that have a trend. */
+const URO_TRENDS: Record<string, { key: string; name: string; unit: string }> = {
+  QMAX: { key: 'qmax', name: 'Qmax (uroflowmetry)', unit: 'ml/s' },
+  PVR: { key: 'pvr', name: 'Post-void residual', unit: 'ml' },
+};
+
 /** DIG-130: one signed visit's IPSS with a total (answered in full, or said as a total). */
 export interface IpssVisit {
   visit_id: string;
@@ -187,6 +198,7 @@ export class PatientsService {
       pendingTests,
       painRows,
       ipssRows,
+      urology,
       recovery,
       pregnancy,
       growth,
@@ -200,6 +212,7 @@ export class PatientsService {
       this.pendingTests(patientId),
       this.painRows(patientId),
       this.ipssVisits(patientId),
+      this.urology(patientId),
       this.recovery.progress(patientId),
       this.pregnancies.on(patientId, istToday(new Date())),
       child ? this.growth(patientId) : Promise.resolve([]),
@@ -224,6 +237,7 @@ export class PatientsService {
       pendingTests,
       pain: painSummary(painRows),
       ipss: ipssSummary(ipssRows),
+      urology,
       recovery,
       pregnancy,
       growth,
@@ -256,6 +270,10 @@ export class PatientsService {
     if (iopVisits) out.unshift({ code: 'IOP', name: 'IOP (eye pressure)', count: iopVisits });
     const pain = await this.painRows(patientId);
     if (pain.length) out.unshift({ code: 'PAIN', name: PAIN_TREND_NAME, count: pain.length });
+    for (const [code, t] of Object.entries(URO_TRENDS).reverse()) {
+      const rows = await this.uroRows(patientId, t.key);
+      if (rows.length) out.unshift({ code, name: t.name, count: rows.length });
+    }
     const ipss = await this.ipssVisits(patientId);
     if (ipss.length) out.unshift({ code: 'IPSS', name: IPSS_TREND_NAME, count: ipss.length });
     return out;
@@ -271,6 +289,25 @@ export class PatientsService {
       const n = Number.parseFloat(t.replace(',', '.'));
       return Number.isFinite(n) ? n : null;
     };
+    const uro = URO_TRENDS[c];
+    if (uro) {
+      const rows = await this.uroRows(patientId, uro.key);
+      if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No values yet' });
+      return {
+        code: c,
+        name: uro.name,
+        unit: uro.unit,
+        refRange: null,
+        points: rows.map((r) => ({
+          date: r.visit_date,
+          value: r.n,
+          text: r.value,
+          flag: null,
+          series: c,
+          visitId: r.visit_id,
+        })),
+      };
+    }
     if (c === 'IPSS') {
       const rows = await this.ipssVisits(patientId);
       if (!rows.length) throw new NotFoundException({ code: 'not_found', message: 'No IPSS yet' });
@@ -414,6 +451,76 @@ export class PatientsService {
     return rows
       .filter((r) => devMilestone(r.key) && parseDevMark(r.value))
       .map((r) => ({ milestoneId: r.key, value: r.value.trim().toLowerCase(), visitDate: r.visit_date }));
+  }
+
+  /** DIG-131: one urology number from signed visits (any doctor), oldest first; non-numbers left out. */
+  private async uroRows(patientId: string, key: string) {
+    const rows = await this.db
+      .selectFrom('consult_fields')
+      .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+      .select(['visits.id as visit_id', 'visits.visit_date', 'consult_fields.value'])
+      .where('visits.patient_id', '=', patientId)
+      .where('visits.status', '=', 'signed')
+      .where('consult_fields.section', '=', URO_SECTION)
+      .where('consult_fields.key', '=', key)
+      .orderBy('visits.visit_date', 'asc')
+      .orderBy('visits.signed_at', 'asc')
+      .execute();
+    return rows.flatMap((r) => {
+      const n = uroNumber(r.value);
+      return n === null ? [] : [{ ...r, n }];
+    });
+  }
+
+  /**
+   * DIG-131: the Urology card. PSA from confirmed lab reports (the two newest); Qmax and PVR from
+   * the newest signed visit that recorded them; stones from the newest signed visit with any.
+   */
+  async urology(patientId: string): Promise<UrologySummary | null> {
+    const [psaRows, qmax, pvr, stoneRows] = await Promise.all([
+      this.db
+        .selectFrom('lab_values')
+        .innerJoin('lab_reports', 'lab_reports.id', 'lab_values.lab_report_id')
+        .select(['lab_values.value_num', 'lab_reports.report_date'])
+        .where('lab_reports.patient_id', '=', patientId)
+        .where('lab_reports.confirmed', '=', true)
+        .where('lab_values.test_code', '=', 'PSA')
+        .where('lab_values.value_num', 'is not', null)
+        .orderBy('lab_reports.report_date', 'desc')
+        .orderBy('lab_reports.created_at', 'desc')
+        .limit(2)
+        .execute(),
+      this.uroRows(patientId, 'qmax'),
+      this.uroRows(patientId, 'pvr'),
+      this.db
+        .selectFrom('consult_fields')
+        .innerJoin('visits', 'visits.id', 'consult_fields.visit_id')
+        .select(['visits.visit_date', 'consult_fields.value'])
+        .where('visits.patient_id', '=', patientId)
+        .where('visits.status', '=', 'signed')
+        .where('consult_fields.section', '=', URO_SECTION)
+        .where('consult_fields.key', '=', 'stones')
+        .where('consult_fields.value', '<>', '')
+        .orderBy('visits.visit_date', 'desc')
+        .orderBy('visits.signed_at', 'desc')
+        .limit(1)
+        .execute(),
+    ]);
+    const [p0, p1] = psaRows;
+    const last = <T>(a: T[]) => a[a.length - 1];
+    const q = last(qmax);
+    const r = last(pvr);
+    const stones = stoneRows[0];
+    const lines = stones ? parseStones(stones.value).map(stoneText).filter(Boolean) : [];
+    const u: UrologySummary = {
+      psa: p0
+        ? { value: Number(p0.value_num), date: p0.report_date, previous: p1 ? Number(p1.value_num) : null }
+        : null,
+      qmax: q ? { value: q.n, date: q.visit_date } : null,
+      pvr: r ? { value: r.n, date: r.visit_date } : null,
+      stones: stones && lines.length ? { lines, date: stones.visit_date } : null,
+    };
+    return u.psa || u.qmax || u.pvr || u.stones ? u : null;
   }
 
   /** DIG-130: IPSS totals from signed visits (any doctor), oldest first; incomplete scores are left out. */

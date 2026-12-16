@@ -56,6 +56,8 @@ export interface SpecialtyInfo {
   development: boolean;
   /** DIG-130: the IPSS prostate symptom score in the consult and the IPSS card. */
   ipss: boolean;
+  /** DIG-131: prostate, uroflowmetry and stone findings, and the Urology card with PSA. */
+  urologyFindings: boolean;
 }
 
 export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
@@ -76,6 +78,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   eye: {
     opd: 'Eye OPD',
@@ -94,6 +97,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   general_medicine: {
     opd: 'Medicine OPD',
@@ -112,6 +116,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   paediatrics: {
     opd: 'Paediatrics OPD',
@@ -130,6 +135,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: true,
     development: true,
     ipss: false,
+    urologyFindings: false,
   },
   orthopaedics: {
     opd: 'Ortho OPD',
@@ -148,6 +154,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   pain: {
     opd: 'Pain Clinic',
@@ -166,6 +173,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   gynaecology: {
     opd: 'Gynaec OPD',
@@ -184,6 +192,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
   // DIG-128: defaults until the doctors answer. Urology records the pain score (renal colic);
   // both record left / right / both (kidney, ureter, testis; skin lesions).
@@ -204,6 +213,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: true,
+    urologyFindings: true,
   },
   dermatology: {
     opd: 'Skin OPD',
@@ -222,6 +232,7 @@ export const SPECIALTY: Record<Specialty, SpecialtyInfo> = {
     immunisation: false,
     development: false,
     ipss: false,
+    urologyFindings: false,
   },
 };
 

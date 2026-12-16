@@ -18,6 +18,7 @@ const detail = (pain: PatientDetail['pain']): PatientDetail =>
     immunisations: [],
     development: [],
     ipss: null,
+    urology: null,
   }) as PatientDetail;
 
 describe('patient summary cards: pain (DIG-123)', () => {
@@ -29,6 +30,27 @@ describe('patient summary cards: pain (DIG-123)', () => {
     expect(
       patientCards(detail(null), 0, null, { pain: true }).find((c) => c.id === 'pain')?.summary,
     ).toBeNull();
+  });
+
+  it('shows the Urology card line, amber on a high PSA (DIG-131)', () => {
+    const urology = {
+      psa: { value: 4.2, date: '2026-11-28', previous: 3.1 },
+      qmax: { value: 9, date: '2026-11-30' },
+      pvr: { value: 120, date: '2026-11-30' },
+      stones: { lines: ['Right · Lower ureter · 6 mm'], date: '2026-10-05' },
+    };
+    const card = patientCards({ ...detail(null), urology }, 0, null, { urology: true }).find(
+      (c) => c.id === 'urology',
+    );
+    expect(card).toEqual({
+      id: 'urology',
+      summary: 'PSA 4.2 (was 3.1) · Qmax 9 ml/s · PVR 120 ml · Right lower ureteric stone 6 mm',
+      attention: true,
+    });
+    expect(
+      patientCards(detail(null), 0, null, { urology: true }).find((c) => c.id === 'urology')?.summary,
+    ).toBeNull();
+    expect(patientCards(detail(null), 0, null, { ipss: true }).some((c) => c.id === 'urology')).toBe(false);
   });
 
   it('shows the IPSS for urology, amber when severe (DIG-130)', () => {

@@ -17,6 +17,8 @@ export const LAB_PANELS = [
   'Coagulation',
   'Stool',
   'Urine routine',
+  // DIG-131: PSA for urology.
+  'Tumour markers',
 ] as const;
 export type LabPanel = (typeof LAB_PANELS)[number];
 
@@ -272,6 +274,14 @@ export const LAB_TESTS: readonly LabTest[] = [
     unit: '',
     qualitative: true,
     aliases: ['Occult blood', 'Faecal occult blood', 'FOBT', 'Stool for occult blood'],
+  },
+  // Tumour markers (DIG-131)
+  {
+    code: 'PSA',
+    name: 'PSA (total)',
+    panel: 'Tumour markers',
+    unit: 'ng/mL',
+    aliases: ['PSA', 'Total PSA', 'Prostate specific antigen', 'Prostate specific antigen, total', 'S. PSA'],
   },
   // Urine routine
   {
