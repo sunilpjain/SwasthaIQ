@@ -3,13 +3,26 @@
  * ALL NAMES AND CLINICAL DETAILS ARE FICTIONAL. Never add real patient data here.
  */
 
-export type SeedUsername = 'saiyam' | 'samradnyee' | 'admin' | 'playreview';
+import type { Specialty } from '@swasthyaiq/shared';
+
+export type SeedUsername =
+  | 'saiyam'
+  | 'samradnyee'
+  | 'admin'
+  | 'playreview'
+  | 'stuti'
+  | 'ayesha'
+  | 'rohan'
+  | 'ashit'
+  | 'maithili'
+  | 'omkar'
+  | 'varsha';
 
 export interface SeedUser {
   username: SeedUsername;
   displayName: string;
   role: 'doctor' | 'admin';
-  specialty: 'gastro' | 'eye' | null;
+  specialty: Specialty | null;
   qualifications: string | null;
   registrationNo: string | null;
   /** Google Play review account: sees only reviewer patients (migration 012). */
@@ -49,6 +62,64 @@ export const SEED_USERS: SeedUser[] = [
     qualifications: 'MBBS (sample account for app review)',
     registrationNo: 'SAMPLE-REVIEW-000103',
     isReviewer: true,
+  },
+  // DIG-117: the seven specialty doctors (names and qualifications from the clinic's list, 16 Dec).
+  // Registration numbers are made up; the printout says so.
+  {
+    username: 'stuti',
+    displayName: 'Dr. Stuti Shah',
+    role: 'doctor',
+    specialty: 'general_medicine',
+    qualifications: 'MBBS, MD',
+    registrationNo: 'SAMPLE-GMC-000104',
+  },
+  {
+    username: 'ayesha',
+    displayName: 'Dr. Ayesha Husenbasha Shaikh',
+    role: 'doctor',
+    specialty: 'paediatrics',
+    qualifications: 'MBBS, MD (Paediatrics), Fellow (Neonatology)',
+    registrationNo: 'SAMPLE-GMC-000105',
+  },
+  {
+    username: 'rohan',
+    displayName: 'Dr. Rohan Nagare',
+    role: 'doctor',
+    specialty: 'orthopaedics',
+    qualifications: 'MBBS, MS (Orthopaedics)',
+    registrationNo: 'SAMPLE-GMC-000106',
+  },
+  {
+    username: 'ashit',
+    displayName: 'Dr. Ashit Mehta',
+    role: 'doctor',
+    specialty: 'pain',
+    qualifications: 'MBBS, MD (Anaesthesia)',
+    registrationNo: 'SAMPLE-GMC-000107',
+  },
+  {
+    username: 'maithili',
+    displayName: 'Dr. Maithili Nerlekar',
+    role: 'doctor',
+    specialty: 'gynaecology',
+    qualifications: 'MS (OBGY), DNB, FMAS',
+    registrationNo: 'SAMPLE-GMC-000108',
+  },
+  {
+    username: 'omkar',
+    displayName: 'Dr. Omkar Sagade',
+    role: 'doctor',
+    specialty: 'urology',
+    qualifications: 'MBBS, MS, MCh (Urology)',
+    registrationNo: 'SAMPLE-GMC-000109',
+  },
+  {
+    username: 'varsha',
+    displayName: 'Dr. S. Varsha',
+    role: 'doctor',
+    specialty: 'dermatology',
+    qualifications: 'MBBS, MD (DVL)',
+    registrationNo: 'SAMPLE-GMC-000110',
   },
 ];
 

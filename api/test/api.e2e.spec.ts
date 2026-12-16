@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { sql } from 'kysely';
-import type { AdminUserRow, QueueEntry } from '@swasthyaiq/shared';
+import type { UserSummary, AdminUserRow, QueueEntry } from '@swasthyaiq/shared';
 import { startApp, type TestApp } from './helpers';
 import { seed, seedUuid } from '../src/seed/seed';
 import { QueueResetScheduler, SCHEDULED_RESET_ACTION } from '../src/clinic/queue-reset.scheduler';
@@ -414,7 +414,7 @@ describe('API integration (real PostgreSQL)', () => {
 
     it('seed is idempotent', async () => {
       const again = await seed(t.db);
-      expect(again).toEqual({ users: 4, patients: 15, visitsCreated: 0 });
+      expect(again).toEqual({ users: 11, patients: 15, visitsCreated: 0 });
     });
 
     it('records every write in the audit log with user and time', async () => {
@@ -448,9 +448,16 @@ describe('API integration (real PostgreSQL)', () => {
       const res = await http().get('/admin/users').set('Authorization', `Bearer ${admin}`).expect(200);
       expect(res.body.map((u: { username: string }) => u.username)).toEqual([
         'admin',
+        'ashit',
+        'ayesha',
+        'maithili',
+        'omkar',
         'playreview',
+        'rohan',
         'saiyam',
         'samradnyee',
+        'stuti',
+        'varsha',
       ]);
       const review = (res.body as AdminUserRow[]).find((u) => u.username === 'playreview');
       expect(review).toMatchObject({ role: 'doctor', is_reviewer: true, enabled: expect.any(Boolean) });
@@ -489,6 +496,32 @@ describe('API integration (real PostgreSQL)', () => {
       expect(t.cognito.calls).toEqual(
         expect.arrayContaining(['setEnabled:saiyam:false', 'setEnabled:saiyam:true']),
       );
+    });
+
+    it('DIG-117: a new specialty doctor signs in with their name and specialty, and the admin can turn them off and sign them out', async () => {
+      const tok = await t.tokenFor('omkar', { iat: Math.floor(Date.now() / 1000) - 10 });
+      const me = (await http().get('/me').set('Authorization', `Bearer ${tok}`).expect(200))
+        .body as UserSummary;
+      expect(me).toMatchObject({ displayName: 'Dr. Omkar Sagade', role: 'doctor', specialty: 'urology' });
+      await http().post('/admin/users/Omkar/sign-out').set('Authorization', `Bearer ${admin}`).expect(200);
+      expect((await http().get('/me').set('Authorization', `Bearer ${tok}`).expect(401)).body.code).toBe(
+        'session_revoked',
+      );
+      await http()
+        .put('/admin/users/omkar/enabled')
+        .send({ enabled: false })
+        .set('Authorization', `Bearer ${admin}`)
+        .expect(200);
+      const fresh = await t.tokenFor('omkar', { iat: Math.floor(Date.now() / 1000) + 1 });
+      expect((await http().get('/me').set('Authorization', `Bearer ${fresh}`).expect(401)).body.code).toBe(
+        'user_disabled',
+      );
+      await http()
+        .put('/admin/users/omkar/enabled')
+        .send({ enabled: true })
+        .set('Authorization', `Bearer ${admin}`)
+        .expect(200);
+      await http().get('/me').set('Authorization', `Bearer ${fresh}`).expect(200);
     });
 
     it('404s an unknown user', async () => {

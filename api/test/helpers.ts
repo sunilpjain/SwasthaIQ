@@ -14,6 +14,7 @@ import { MemoryFileStore } from '../src/files/file-store';
 import { InlineJobQueue } from '../src/jobs/job-queue';
 import type { OcrReader } from '../src/scans/ocr-engine';
 import { seed } from '../src/seed/seed';
+import { SEED_USERS } from '../src/seed/seed-data';
 
 export const TEST_DB_URL =
   process.env.TEST_DATABASE_URL ?? 'postgres://swasthyaiq:localdev@localhost:5432/swasthyaiq_test';
@@ -57,12 +58,10 @@ export function localVerifier(keys: Keys): CognitoTokenVerifier {
   return new CognitoTokenVerifier(ISSUER, [CLIENT_ID], createLocalJWKSet({ keys: [keys.jwk] }));
 }
 
-const DEFAULT_GROUPS: Record<string, string[]> = {
-  saiyam: ['doctor'],
-  samradnyee: ['doctor'],
-  admin: ['admin'],
-  playreview: ['doctor'],
-};
+/** The Cognito group of each seed user, as infra gives them (FIXED_USERS). */
+const DEFAULT_GROUPS: Record<string, string[]> = Object.fromEntries(
+  SEED_USERS.map((u) => [u.username, [u.role]]),
+);
 
 export async function token(keys: Keys, o: TokenOpts): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
