@@ -747,6 +747,9 @@ export interface MedicineFavourite {
   uses: number;
 }
 
+// DIG-136: logo and taglines.
+export * from './brand';
+
 // ---------------------------------------------------------------- consult note helpers
 // Field definitions and the summary builder, shared by the app (review, print-copy editor) and
 // the API (A4 PDF, DIG-72), so both lay out the same DIG-29 sections from the same note.

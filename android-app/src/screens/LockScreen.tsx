@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { APP_DISPLAY_NAME } from '@swasthyaiq/shared';
 import { session } from '../auth/SessionProvider';
+import BrandLogo from '../components/BrandLogo';
 import { colors, MIN_TAP, radius, type } from '../theme/tokens';
 import LoginScreen, { authStyles } from './LoginScreen';
 
@@ -39,6 +40,7 @@ export default function LockScreen({ username }: { username: string }) {
   return (
     <View style={authStyles.screen}>
       <View style={authStyles.brand}>
+        <BrandLogo />
         <Text style={authStyles.product}>{APP_DISPLAY_NAME}</Text>
         <Text style={styles.locked}>Locked · {username}</Text>
       </View>

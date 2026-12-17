@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { APP_DISPLAY_NAME, PRODUCT_NAME_DEVANAGARI } from '@swasthyaiq/shared';
+import BrandLogo from '../components/BrandLogo';
 import { ApiClient, ApiError } from '../api/client';
 import { CognitoError } from '../auth/cognito';
 import { signInErrorMessage, signOutMessage } from '../auth/messages';
@@ -63,6 +64,8 @@ export default function LoginScreen({
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="height">
       <View style={styles.brand}>
+        {/* DIG-136: logo and short tagline above the product name. */}
+        <BrandLogo />
         <Text style={styles.product}>{APP_DISPLAY_NAME}</Text>
         <Text style={styles.devanagari}>{PRODUCT_NAME_DEVANAGARI}</Text>
       </View>

@@ -2,9 +2,13 @@ import { join } from 'node:path';
 import * as fontkit from 'fontkit';
 import PDFDocument from 'pdfkit';
 import {
+  BRAND_COLORS,
   IST_OFFSET_MS,
+  LOGO,
+  PRODUCT_NAME,
   shortDate,
   SPECIALTY,
+  TAGLINE_SHORT,
   type SummaryDocument,
   type SummarySection,
 } from '@swasthyaiq/shared';
@@ -318,6 +322,40 @@ function signature(pdf: Pdf, doc: SummaryDocument): void {
     });
 }
 
+/** DIG-136: the S.iQ mark, drawn from the shared vector data, with its top-left at (x, y). */
+function drawLogo(pdf: Pdf, x: number, y: number, height: number): number {
+  const k = height / LOGO.height;
+  pdf.save();
+  pdf.translate(x, y).scale(k);
+  pdf.path(LOGO.s).fill(BRAND_COLORS.ink);
+  pdf.path(LOGO.star).fill(BRAND_COLORS.saffron);
+  const i = LOGO.iStem;
+  pdf.roundedRect(i.x, i.y, i.width, i.height, i.radius).fill(BRAND_COLORS.teal);
+  for (const b of LOGO.crossBars)
+    pdf.roundedRect(b.x, b.y, b.width, b.height, b.radius).fill(BRAND_COLORS.teal);
+  const r = LOGO.ring;
+  pdf.lineCap('round').lineJoin('round');
+  pdf.circle(r.cx, r.cy, r.r).lineWidth(r.stroke).stroke(BRAND_COLORS.teal);
+  pdf.path(LOGO.tail).lineWidth(r.stroke).stroke(BRAND_COLORS.teal);
+  pdf.path(LOGO.pulse).lineWidth(LOGO.pulseStroke).stroke(BRAND_COLORS.saffron);
+  pdf.restore();
+  pdf.lineCap('butt').lineJoin('miter');
+  return height * (LOGO.width / LOGO.height);
+}
+
+/** DIG-136: "S.iQ  SwasthyaIQ · Diagnose. Dictate. Prescribe." centred under the footer line. */
+function brandLine(pdf: Pdf, y: number): void {
+  const label = `${PRODUCT_NAME} · ${TAGLINE_SHORT}`;
+  pdf.font('Sans').fontSize(7);
+  const markH = 8;
+  const markW = markH * (LOGO.width / LOGO.height);
+  const gap = 4;
+  const total = markW + gap + pdf.widthOfString(label);
+  const x = (PAGE.width - total) / 2;
+  drawLogo(pdf, x, y - 1, markH);
+  pdf.fillColor(COLOR.muted).text(label, x + markW + gap, y, { lineBreak: false });
+}
+
 function decoratePages(pdf: Pdf, doc: SummaryDocument, o: RenderOptions): void {
   const range = pdf.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i++) {
@@ -360,6 +398,7 @@ function decoratePages(pdf: Pdf, doc: SummaryDocument, o: RenderOptions): void {
       align: 'right',
       lineBreak: false,
     });
+    brandLine(pdf, y + 12);
     pdf.page.margins = margins;
   }
 }

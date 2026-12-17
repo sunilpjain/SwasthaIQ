@@ -118,6 +118,7 @@ function Shell({
     <AdminContext.Provider value={ctx}>
       <header className="top">
         <div>
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" />
           <span className="brand">{PRODUCT_NAME} Admin</span>{' '}
           <span className="muted">({PRODUCT_NAME_DEVANAGARI}) · Arihant Clinic</span>
           {settings.env === 'dev' ? <span className="env">dev</span> : null}

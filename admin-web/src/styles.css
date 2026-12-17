@@ -123,6 +123,23 @@ label {
 .login-card p {
   margin: 0;
 }
+/* DIG-136: S.iQ logo and the main tagline. */
+.login-logo {
+  width: 160px;
+  height: auto;
+  align-self: center;
+}
+.login-card .tagline {
+  align-self: center;
+  color: var(--muted);
+  font-weight: 500;
+}
+.brand-logo {
+  height: 24px;
+  width: auto;
+  vertical-align: middle;
+  margin-right: 8px;
+}
 .top {
   display: flex;
   justify-content: space-between;
