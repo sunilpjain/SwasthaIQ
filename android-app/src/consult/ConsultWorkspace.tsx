@@ -92,7 +92,16 @@ import DevelopmentCard from './DevelopmentSection';
 import PregnancyBadge from '../patient/PregnancyBadge';
 import RecoveryCard from './RecoverySection';
 import { SideTagChips } from './SideControls';
-import { addEyeTag, addLineTag, eyeLineEnd, SIDE_TAGS, tagLineEnd, type EyeSide } from '@swasthyaiq/shared';
+import {
+  addEyeTag,
+  addLineTag,
+  eyeLineEnd,
+  removeLineTag,
+  SIDE_TAGS,
+  taggedLines,
+  tagLineEnd,
+  type EyeSide,
+} from '@swasthyaiq/shared';
 import {
   DilatationCard,
   ExamCard,
@@ -364,7 +373,13 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
   /** DIG-124: a side chip starts a "Right: " procedure line, the same way as eye complaints. */
   function tagProcedure(tag: string) {
     const tags = SIDE_TAGS.body;
-    const next = addLineTag(d.value(FIELD.procedures), tag, tags);
+    const text = d.value(FIELD.procedures);
+    // A second tap on a selected side takes it off; words typed on that line stay.
+    if (taggedLines(text, tags).has(tag)) {
+      d.setField(FIELD.procedures, removeLineTag(text, tag, tags));
+      return;
+    }
+    const next = addLineTag(text, tag, tags);
     d.setField(FIELD.procedures, next);
     const at = tagLineEnd(next, tag, tags);
     if (at !== null) setProceduresCursor((c) => ({ at, n: (c?.n ?? 0) + 1 }));
@@ -840,7 +855,7 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                     {SPECIALTY[specialty].sides === 'body' ? (
                       <SideTagChips
                         sideStyle="body"
-                        label="Side · tap to start or go to that side’s line"
+                        label="Side · tap to start a line, tap again to remove"
                         text={d.value(FIELD.procedures)}
                         onTag={tagProcedure}
                         readOnly={readOnly}

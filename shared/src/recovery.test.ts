@@ -11,6 +11,7 @@ import {
   RECOVERY_TEMPLATES,
   recoveryLine,
   recoveryProgress,
+  removeLineTag,
   romWarning,
   SIDE_TAGS,
   SPECIALTIES,
@@ -186,4 +187,22 @@ test('the side shows on the diagnosis and Rx line, and recovery prints in the re
     r.sections.find((s) => s.title === 'Recovery')?.lines.map((l) => l.text),
     ['ROM 0–80° · Partial weight-bearing', 'Reached: Walking with walker'],
   );
+});
+
+test('a second tap on a side chip takes the side off, keeping typed words', () => {
+  const tags = SIDE_TAGS.body;
+  const cases: [string, string, string][] = [
+    ['Right: ', 'Right', ''],
+    ['TKR 2019\nRight:\nLeft: ', 'Right', 'TKR 2019\nLeft: '],
+    ['TKR 2019\nRight:\nLeft: ', 'Left', 'TKR 2019\nRight:'],
+    ['Right: ACL repair 2021\nLeft: meniscus', 'Right', 'ACL repair 2021\nLeft: meniscus'],
+    ['right : arthroscopy  ', 'Right', 'arthroscopy'],
+    ['Both: knees injected', 'Right', 'Both: knees injected'],
+    ['Appendicectomy 2010', 'Left', 'Appendicectomy 2010'],
+  ];
+  for (const [text, tag, want] of cases) {
+    const got = removeLineTag(text, tag, tags);
+    assert.equal(got, want, `${JSON.stringify(text)} − ${tag}`);
+    assert.equal(taggedLines(got, tags).has(tag), false);
+  }
 });
