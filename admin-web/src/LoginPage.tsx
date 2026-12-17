@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { PRODUCT_NAME } from '@swasthyaiq/shared';
+import { PRODUCT_NAME, TAGLINE_LONG } from '@swasthyaiq/shared';
 
 /** DIG-74: Admin sign-in. Errors name the problem only, never echo the password. */
 export default function LoginPage({
@@ -35,6 +35,12 @@ export default function LoginPage({
   return (
     <main className="login">
       <form className="card login-card" onSubmit={submit} noValidate>
+        <img
+          className="login-logo"
+          src={`${import.meta.env.BASE_URL}logo.svg`}
+          alt={`${PRODUCT_NAME} logo`}
+        />
+        <p className="tagline">{TAGLINE_LONG}</p>
         <h1>{PRODUCT_NAME} Admin</h1>
         <p className="muted">Arihant Clinic, Surat · synthetic data only</p>
         {notice ? <p className="notice">{notice}</p> : null}
