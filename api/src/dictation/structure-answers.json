@@ -778,9 +778,29 @@
         "confidence": 0.96
       },
       {
-        "key": "exam.systemic",
-        "value": "Abdomen soft, bladder not palpable. DRE: grade 2 enlarged prostate, smooth, firm, median sulcus obliterated, no nodule.",
+        "key": "exam.pa",
+        "value": "Abdomen soft, bladder not palpable",
         "confidence": 0.94
+      },
+      {
+        "key": "exam.local",
+        "value": "DRE: prostate grade 2 enlarged, smooth, firm, median sulcus obliterated, no nodule",
+        "confidence": 0.93
+      },
+      {
+        "key": "uro.prostate_consistency",
+        "value": "Firm",
+        "confidence": 0.92
+      },
+      {
+        "key": "uro.prostate_nodule",
+        "value": "No",
+        "confidence": 0.93
+      },
+      {
+        "key": "uro.median_sulcus",
+        "value": "Obliterated",
+        "confidence": 0.93
       },
       {
         "key": "assessment.assessment",
@@ -790,7 +810,7 @@
       {
         "key": "plan.advice",
         "value": "Reduce fluid intake after 7 pm",
-        "confidence": 0.94
+        "confidence": 0.93
       }
     ],
     "medicines": [
@@ -812,7 +832,7 @@
       {
         "heard": "PSA",
         "name": "PSA",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
         "heard": "USG KUB with post-void residual",
@@ -855,18 +875,23 @@
       },
       {
         "key": "pain.site",
-        "value": "Flank, Groin",
-        "confidence": 0.9
+        "value": "Flank",
+        "confidence": 0.92
       },
       {
-        "key": "exam.systemic",
+        "key": "exam.pa",
         "value": "Left renal angle tenderness",
         "confidence": 0.94
       },
       {
+        "key": "uro.stones",
+        "value": "Left · Lower ureter · 6 mm",
+        "confidence": 0.93
+      },
+      {
         "key": "assessment.assessment",
-        "value": "USG: 6 mm stone in left lower ureter with mild hydronephrosis; left ureteric calculus",
-        "confidence": 0.92
+        "value": "Left ureteric calculus with mild hydronephrosis on USG",
+        "confidence": 0.9
       },
       {
         "key": "plan.advice",
@@ -906,17 +931,17 @@
       {
         "heard": "CT KUB",
         "name": "CT KUB",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
         "heard": "urine routine",
         "name": "Urine routine",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
         "heard": "serum creatinine",
         "name": "Serum creatinine",
-        "confidence": 0.96
+        "confidence": 0.95
       }
     ],
     "diagnoses": [
@@ -925,7 +950,7 @@
         "icd10_code": "N20.1",
         "certainty": "final",
         "eye": null,
-        "confidence": 0.93
+        "confidence": 0.92
       }
     ],
     "follow_up_days": 14
@@ -938,18 +963,23 @@
         "confidence": 0.95
       },
       {
-        "key": "exam.systemic",
-        "value": "Well-defined erythematous plaques with silvery scales over both elbows and knees, involving ~5% body surface area. Auspitz sign positive. Nails show pitting.",
+        "key": "exam.local",
+        "value": "Well-defined erythematous plaques with silvery scales over both elbows and knees, involving about 5% body surface area. Auspitz sign positive. Nails show pitting.",
         "confidence": 0.94
+      },
+      {
+        "key": "derm.lesions",
+        "value": "Plaque · Erythematous · Localised, Extensor, Symmetrical · Arm · Both · well-defined with silvery scales, ~5% BSA, Auspitz sign positive\nPlaque · Erythematous · Localised, Extensor, Symmetrical · Leg · Both · over knees, silvery scales",
+        "confidence": 0.82
       },
       {
         "key": "assessment.assessment",
-        "value": "Chronic plaque psoriasis",
-        "confidence": 0.94
+        "value": "Chronic plaque psoriasis involving both elbows and knees with nail pitting, ~5% BSA",
+        "confidence": 0.92
       },
       {
         "key": "plan.advice",
-        "value": "Avoid hot water baths",
+        "value": "Avoid hot water baths.",
         "confidence": 0.95
       }
     ],
@@ -958,7 +988,7 @@
         "heard": "Clobetasol 0.05% cream",
         "generic": "clobetasol propionate",
         "strength": "0.05%",
-        "form": "cream",
+        "form": "Cream",
         "dose": "thin layer",
         "frequency": "1-0-0-0",
         "timing": null,
@@ -971,7 +1001,7 @@
         "heard": "calcipotriol ointment",
         "generic": "calcipotriol",
         "strength": null,
-        "form": "ointment",
+        "form": "Ointment",
         "dose": null,
         "frequency": "0-0-0-1",
         "timing": "at night",
@@ -984,26 +1014,26 @@
         "heard": "emollient",
         "generic": "emollient",
         "strength": null,
-        "form": null,
+        "form": "Cream",
         "dose": null,
         "frequency": "three times a day",
         "timing": null,
         "duration": null,
         "eye": null,
         "apply_to": null,
-        "confidence": 0.88
+        "confidence": 0.85
       }
     ],
     "investigations": [
       {
         "heard": "LFT",
         "name": "LFT",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
         "heard": "lipid profile",
         "name": "Lipid profile",
-        "confidence": 0.96
+        "confidence": 0.95
       }
     ],
     "diagnoses": [
@@ -1021,18 +1051,23 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Severe itching over both groins and waist for 1 month. Wife also affected.",
+        "value": "Severe itching over both groins and waist for 1 month; wife at home similarly affected",
         "confidence": 0.94
       },
       {
         "key": "history.family_social",
-        "value": "Wife has similar complaints",
+        "value": "Wife also has similar itching",
         "confidence": 0.9
       },
       {
-        "key": "exam.systemic",
+        "key": "exam.local",
         "value": "Annular erythematous plaques with raised scaly border and central clearing over both groins and waist",
         "confidence": 0.94
+      },
+      {
+        "key": "derm.lesions",
+        "value": "Plaque · Erythematous · Localised · Other site · Both · annular with raised scaly border and central clearing, both groins and waist",
+        "confidence": 0.85
       },
       {
         "key": "assessment.assessment",
@@ -1052,12 +1087,12 @@
         "strength": null,
         "form": "cream",
         "dose": null,
-        "frequency": "1-0-0-0",
+        "frequency": "once a day",
         "timing": null,
         "duration": "4 weeks",
         "eye": null,
         "apply_to": "both groins and waist",
-        "confidence": 0.92
+        "confidence": 0.93
       },
       {
         "heard": "terbinafine 250",
@@ -1065,12 +1100,12 @@
         "strength": "250 mg",
         "form": "tablet",
         "dose": "1",
-        "frequency": "1-0-0-0",
+        "frequency": "once a day",
         "timing": null,
         "duration": "2 weeks",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "heard": "levocetirizine",
@@ -1108,13 +1143,13 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Tiredness and nocturia for 1 month. No chest pain. Attending for diabetes review.",
+        "value": "Tiredness and increased nocturnal frequency of urine for 1 month. No chest pain. Known diabetic on treatment, comes for review.",
         "confidence": 0.95
       },
       {
         "key": "history.past_medical",
-        "value": "Known type 2 diabetes mellitus for 5 years, on metformin 500 mg twice a day",
-        "confidence": 0.96
+        "value": "Type 2 diabetes mellitus for 5 years, on metformin 500 mg twice a day",
+        "confidence": 0.95
       },
       {
         "key": "vitals.bp",
@@ -1129,21 +1164,26 @@
       {
         "key": "vitals.weight_kg",
         "value": "82",
-        "confidence": 0.97
+        "confidence": 0.96
       },
       {
-        "key": "exam.systemic",
-        "value": "CVS: S1 S2 normal. RS: chest clear. No pedal oedema.",
-        "confidence": 0.95
+        "key": "exam.cvs",
+        "value": "S1 S2 normal; no pedal oedema",
+        "confidence": 0.93
+      },
+      {
+        "key": "exam.rs",
+        "value": "Chest clear",
+        "confidence": 0.94
       },
       {
         "key": "assessment.assessment",
         "value": "Type 2 diabetes mellitus, uncontrolled, with hypertension. Fasting blood sugar today 168 mg/dL.",
-        "confidence": 0.94
+        "confidence": 0.93
       },
       {
         "key": "plan.advice",
-        "value": "Walk 30 minutes daily; avoid sweets.",
+        "value": "Walk 30 minutes daily; avoid sweets",
         "confidence": 0.95
       }
     ],
@@ -1167,12 +1207,12 @@
         "strength": "40 mg",
         "form": "tablet",
         "dose": "1",
-        "frequency": "1-0-0-0",
+        "frequency": "OD",
         "timing": null,
         "duration": null,
         "eye": null,
         "apply_to": null,
-        "confidence": 0.93
+        "confidence": 0.94
       },
       {
         "heard": "atorvastatin",
@@ -1185,7 +1225,7 @@
         "duration": "1 month",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.92
+        "confidence": 0.93
       }
     ],
     "investigations": [
@@ -1197,12 +1237,12 @@
       {
         "heard": "serum creatinine",
         "name": "Serum creatinine",
-        "confidence": 0.97
+        "confidence": 0.96
       },
       {
         "heard": "lipid profile",
         "name": "Lipid profile",
-        "confidence": 0.97
+        "confidence": 0.96
       }
     ],
     "diagnoses": [
@@ -1227,37 +1267,42 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "3-year-old boy with fever, cold and cough for 2 days. Reduced food intake.",
-        "confidence": 0.95
+        "value": "3-year-old boy with fever, cold and cough for 2 days. Reduced oral intake.",
+        "confidence": 0.94
       },
       {
         "key": "vitals.temperature_f",
         "value": "101",
-        "confidence": 0.95
+        "confidence": 0.93
       },
       {
         "key": "vitals.weight_kg",
         "value": "14",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
         "key": "vitals.height_cm",
         "value": "95",
-        "confidence": 0.96
+        "confidence": 0.95
       },
       {
-        "key": "exam.systemic",
-        "value": "Throat congested; chest clear; ears normal.",
-        "confidence": 0.94
+        "key": "exam.local",
+        "value": "Throat congested; ears normal",
+        "confidence": 0.92
+      },
+      {
+        "key": "exam.rs",
+        "value": "Chest clear",
+        "confidence": 0.93
       },
       {
         "key": "assessment.assessment",
-        "value": "Viral upper respiratory tract infection",
+        "value": "Viral upper respiratory infection",
         "confidence": 0.93
       },
       {
         "key": "plan.advice",
-        "value": "Encourage increased fluid intake.",
+        "value": "Increase fluid intake",
         "confidence": 0.92
       }
     ],
@@ -1269,11 +1314,11 @@
         "form": "suspension",
         "dose": "7.5 ml",
         "frequency": "SOS",
-        "timing": "when febrile",
+        "timing": "when fever occurs",
         "duration": "3 days",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.94
+        "confidence": 0.93
       },
       {
         "heard": "Cetirizine syrup",
@@ -1286,7 +1331,7 @@
         "duration": "5 days",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.94
+        "confidence": 0.93
       }
     ],
     "investigations": [],
@@ -1296,7 +1341,7 @@
         "icd10_code": "J06.9",
         "certainty": "final",
         "eye": null,
-        "confidence": 0.92
+        "confidence": 0.9
       }
     ],
     "follow_up_days": 3
@@ -1305,7 +1350,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Right knee pain for 6 months, worse on climbing stairs, with morning stiffness lasting 10 minutes",
+        "value": "Right knee pain for 6 months, worse on climbing stairs; morning stiffness lasting 10 minutes",
         "confidence": 0.95
       },
       {
@@ -1329,14 +1374,14 @@
         "confidence": 0.9
       },
       {
-        "key": "exam.systemic",
+        "key": "exam.local",
         "value": "Right knee: mild effusion, medial joint line tenderness, crepitus, flexion up to 110 degrees",
         "confidence": 0.95
       },
       {
         "key": "assessment.assessment",
         "value": "Right knee osteoarthritis; X-ray shows medial joint space narrowing",
-        "confidence": 0.92
+        "confidence": 0.93
       },
       {
         "key": "plan.advice",
@@ -1346,17 +1391,17 @@
     ],
     "medicines": [
       {
-        "heard": "Paracetamol 650",
+        "heard": "Paracetamol",
         "generic": "paracetamol",
         "strength": "650 mg",
         "form": "tablet",
         "dose": "1",
-        "frequency": "1-0-1-0",
+        "frequency": "1-1-0-1",
         "timing": null,
         "duration": "2 weeks",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.88
+        "confidence": 0.9
       },
       {
         "heard": "diclofenac gel",
@@ -1364,25 +1409,25 @@
         "strength": null,
         "form": "gel",
         "dose": null,
-        "frequency": "1-0-1-0",
+        "frequency": "1-1-0-1",
         "timing": null,
         "duration": null,
         "eye": null,
         "apply_to": "right knee",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "heard": "calcium with vitamin D",
-        "generic": "calcium carbonate with vitamin d3",
+        "generic": "calcium + vitamin d3",
         "strength": null,
-        "form": "tablet",
+        "form": null,
         "dose": "1",
         "frequency": "1-0-0-1",
         "timing": null,
         "duration": "3 months",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.88
+        "confidence": 0.9
       }
     ],
     "investigations": [
@@ -1407,8 +1452,8 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "45-year-old male with low back pain for 3 months radiating down the left leg, with tingling. Unable to sleep at night.",
-        "confidence": 0.94
+        "value": "45-year-old male with low back pain for 3 months radiating down the left leg, with tingling. Disturbed sleep at night.",
+        "confidence": 0.95
       },
       {
         "key": "pain.score",
@@ -1418,12 +1463,12 @@
       {
         "key": "pain.side",
         "value": "Left",
-        "confidence": 0.92
+        "confidence": 0.93
       },
       {
         "key": "pain.site",
-        "value": "Lower back, Leg",
-        "confidence": 0.9
+        "value": "Lower back, Left leg",
+        "confidence": 0.92
       },
       {
         "key": "pain.character",
@@ -1436,23 +1481,23 @@
         "confidence": 0.8
       },
       {
-        "key": "exam.systemic",
-        "value": "Left SLR positive at 40 degrees; left ankle reflex diminished; power normal.",
+        "key": "exam.local",
+        "value": "Left SLR positive at 40 degrees; left ankle reflex diminished; power normal",
         "confidence": 0.93
       },
       {
         "key": "assessment.assessment",
-        "value": "MRI shows L5-S1 disc prolapse; left L5-S1 radiculopathy.",
+        "value": "Left L5-S1 radiculopathy; MRI shows L5-S1 disc prolapse",
         "confidence": 0.92
       },
       {
         "key": "plan.plan",
-        "value": "Plan left L5-S1 transforaminal epidural steroid injection.",
+        "value": "Plan left L5-S1 transforaminal epidural steroid injection",
         "confidence": 0.93
       },
       {
         "key": "plan.advice",
-        "value": "Avoid lifting heavy weights.",
+        "value": "Avoid lifting heavy weights",
         "confidence": 0.93
       }
     ],
@@ -1461,8 +1506,8 @@
         "heard": "Pregabalin 75",
         "generic": "pregabalin",
         "strength": "75 mg",
-        "form": "capsule",
-        "dose": "1",
+        "form": null,
+        "dose": null,
         "frequency": "0-0-0-1",
         "timing": "at night",
         "duration": "2 weeks",
@@ -1474,8 +1519,8 @@
         "heard": "etoricoxib 90",
         "generic": "etoricoxib",
         "strength": "90 mg",
-        "form": "tablet",
-        "dose": "1",
+        "form": null,
+        "dose": null,
         "frequency": "1-0-0-0",
         "timing": "after food",
         "duration": "5 days",
@@ -1492,6 +1537,13 @@
         "certainty": "final",
         "eye": null,
         "confidence": 0.9
+      },
+      {
+        "label": "L5-S1 intervertebral disc prolapse",
+        "icd10_code": "M51.26",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.88
       }
     ],
     "follow_up_days": 14
@@ -1500,7 +1552,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "26-year-old woman, second pregnancy, currently 24 weeks gestation. Vomiting now reduced. Good fetal movements perceived.",
+        "value": "26-year-old woman, second pregnancy, 24 weeks gestation. Vomiting now reduced. Good fetal movements felt.",
         "confidence": 0.93
       },
       {
@@ -1516,11 +1568,11 @@
       {
         "key": "exam.general",
         "value": "No pedal oedema",
-        "confidence": 0.94
+        "confidence": 0.93
       },
       {
-        "key": "exam.systemic",
-        "value": "Per abdomen: fundal height 24 weeks; fetal heart rate 142/min",
+        "key": "exam.pa",
+        "value": "Fundal height 24 weeks; fetal heart rate 142/min",
         "confidence": 0.95
       },
       {
@@ -1531,13 +1583,13 @@
       {
         "key": "plan.advice",
         "value": "Take iron-rich diet",
-        "confidence": 0.93
+        "confidence": 0.92
       }
     ],
     "medicines": [
       {
         "heard": "Iron folic acid",
-        "generic": "iron with folic acid",
+        "generic": "ferrous salt with folic acid",
         "strength": null,
         "form": "tablet",
         "dose": "1",
@@ -1571,16 +1623,16 @@
       {
         "heard": "CBC",
         "name": "CBC",
-        "confidence": 0.96
+        "confidence": 0.95
       }
     ],
     "diagnoses": [
       {
         "label": "Pregnancy, 24 weeks gestation",
-        "icd10_code": "Z34.9",
+        "icd10_code": "Z34.8",
         "certainty": "final",
         "eye": null,
-        "confidence": 0.88
+        "confidence": 0.85
       },
       {
         "label": "Mild anaemia complicating pregnancy",

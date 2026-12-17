@@ -19,14 +19,33 @@ export const FIELD = {
   spo2: 'vitals.spo2',
   rbs: 'vitals.rbs',
   generalExam: 'exam.general',
-  /** DIG-115: the one systemic examination box of the general layout (no gastro P/A card). */
+  /**
+   * DIG-115: the one "systemic and local examination" box of the general layout. Since DIG-135
+   * only visits recorded before then have it; it is still shown and printed for them.
+   */
   systemicExam: 'exam.systemic',
+  /** DIG-135: the general layout's local examination (the affected part, with the side). */
+  localExam: 'exam.local',
+  cvs: 'exam.cvs',
+  rs: 'exam.rs',
+  cns: 'exam.cns',
+  pa: 'exam.pa',
+  systemicOther: 'exam.systemic_other',
   assessment: 'assessment.assessment',
   plan: 'plan.plan',
   advice: 'plan.advice',
 } as const;
 
 export type FieldKey = (typeof FIELD)[keyof typeof FIELD];
+
+/** DIG-135: the systemic examination boxes of the general layout, in the order shown and printed. */
+export const SYSTEMIC_ROWS = [
+  { key: FIELD.cvs, label: 'CVS' },
+  { key: FIELD.rs, label: 'RS' },
+  { key: FIELD.cns, label: 'CNS' },
+  { key: FIELD.pa, label: 'P/A' },
+  { key: FIELD.systemicOther, label: 'Other' },
+] as const;
 
 export function splitKey(key: string): { section: string; key: string } {
   const [section, k] = key.split('.') as [string, string];

@@ -37,6 +37,7 @@ import {
   GENERAL_EXAM_CHIPS,
   hasPhrase,
   INVESTIGATION_CHIPS,
+  SYSTEMIC_ROWS,
   toggleInvestigation,
   VITALS,
   vitalWarning,
@@ -972,13 +973,21 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       {layout === 'gastro' ? (
                         <GastroExamCard d={d} readOnly={readOnly} />
                       ) : (
-                        <Card id="systemic" title="Systemic examination">
-                          {text(
-                            FIELD.systemicExam,
-                            'Systemic and local examination',
-                            'e.g. CVS, RS: NAD. Right knee: effusion, tender medial joint line',
-                          )}
-                        </Card>
+                        <>
+                          {/* DIG-135: local examination on its own, then one box per system. */}
+                          <Card id="local" title="Local examination">
+                            {text(FIELD.localExam, 'Local examination', 'The affected part, with the side')}
+                          </Card>
+                          <Card id="systemic" title="Systemic examination">
+                            {/* Visits recorded before DIG-135 kept local and systemic findings in one box. */}
+                            {d.value(FIELD.systemicExam)
+                              ? text(FIELD.systemicExam, 'Systemic and local examination (earlier entry)')
+                              : null}
+                            {SYSTEMIC_ROWS.map((r) => (
+                              <View key={r.key}>{text(r.key, r.label, 'NAD')}</View>
+                            ))}
+                          </Card>
+                        </>
                       )}
                       {SPECIALTY[specialty].urologyFindings ? (
                         <UrologyCard d={d} readOnly={readOnly} />

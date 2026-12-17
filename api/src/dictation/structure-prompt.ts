@@ -133,7 +133,28 @@ const EYE: FieldSpec[] = [
   ...COMMON_PLAN,
 ];
 
-/** DIG-115: the general layout: general exam and one systemic examination box. */
+/** DIG-135: the systemic examination boxes; P/A wording can differ by specialty (SYSTEMIC_PA_HINT). */
+const SYSTEMIC: FieldSpec[] = [
+  { key: FIELD.cvs, hint: 'CVS: heart sounds, murmurs, peripheral pulses; "NAD" if said normal' },
+  {
+    key: FIELD.rs,
+    hint: 'RS: air entry, breath sounds, crepitations, wheeze, chest indrawing; "NAD" if said normal',
+  },
+  {
+    key: FIELD.cns,
+    hint: 'CNS: consciousness, orientation, focal deficit, power, tone, reflexes, sensation; "NAD" if said normal',
+  },
+  {
+    key: FIELD.pa,
+    hint: 'P/A (per abdomen): tenderness, guarding, liver, spleen, mass, bladder; "soft, non-tender" as said',
+  },
+  { key: FIELD.systemicOther, hint: 'Other systemic findings that fit none of CVS, RS, CNS or P/A' },
+];
+
+/**
+ * DIG-115: the general layout. DIG-135: a local examination box, then the five systemic boxes
+ * (before that, one box held both).
+ */
 const GENERAL: FieldSpec[] = [
   ...COMMON_HISTORY,
   ...VITALS,
@@ -142,9 +163,10 @@ const GENERAL: FieldSpec[] = [
     hint: 'General examination: pallor, icterus, oedema, lymph nodes; "NAD" if said normal',
   },
   {
-    key: FIELD.systemicExam,
-    hint: 'Systemic and local examination findings (CVS, RS, P/A, CNS, the affected joint or part)',
+    key: FIELD.localExam,
+    hint: 'Local examination of the affected part, with the side (a joint, swelling, ulcer or lesion); not CVS, RS, CNS or abdomen',
   },
+  ...SYSTEMIC,
   ...COMMON_PLAN,
 ];
 
@@ -176,25 +198,38 @@ const PAIN: FieldSpec[] = [
 ];
 
 /**
- * DIG-129: the systemic examination box in words the specialty uses. Null keeps the general hint.
+ * DIG-129, DIG-135: the local examination box in words the specialty uses. Null keeps the general
+ * hint. DIG-127: DRAFT wording for each new doctor to confirm.
  */
-const EXAM_HINT: Record<Specialty, string | null> = {
+const LOCAL_HINT: Record<Specialty, string | null> = {
   gastro: null,
   eye: null,
-  // DIG-127: DRAFT wording for each new doctor to confirm.
-  general_medicine:
-    'Systemic examination: CVS (heart sounds, murmurs), RS (air entry, crepitations, wheeze), abdomen (tenderness, liver, spleen), CNS (consciousness, focal deficit), oedema',
+  general_medicine: null,
   paediatrics:
-    'Systemic examination of the child: activity and hydration, chest (air entry, crepitations, wheeze, chest indrawing), CVS, abdomen, ENT (ears, throat), skin rash, fontanelle in infants',
+    'Local examination of the child: ENT (ears, throat), skin rash, fontanelle in infants, a swelling or joint with the side; not CVS, RS, CNS or abdomen',
   orthopaedics:
     'Local examination of the limb or spine, with the side: swelling, deformity, tenderness, range of movement, special tests (e.g. McMurray, Lachman, SLR), distal pulses and sensation',
-  pain: 'Pain examination, with the side: site of maximum tenderness, trigger points, range of movement, SLR, neurological signs (power, reflexes, sensation), allodynia',
+  pain: 'Pain examination, with the side: site of maximum tenderness, trigger points, range of movement, SLR, neurological signs of the affected limb (power, reflexes, sensation), allodynia',
   gynaecology:
-    'Obstetric or gynaecological examination: per abdomen (fundal height in weeks, lie, presentation, fetal heart rate), per speculum and per vaginum findings, breast only if said',
+    'Gynaecological examination: per speculum and per vaginum findings, breast only if said; abdominal and obstetric findings go in P/A',
   urology:
-    'Urological examination: abdomen and loins (renal angle tenderness, palpable kidney or bladder), external genitalia, scrotum and testes, DRE (prostate size, consistency, nodules, median sulcus)',
+    'Urological examination: external genitalia, scrotum and testes, DRE (prostate size, consistency, nodules, median sulcus)',
   dermatology:
     'Skin examination: each lesion’s type (macule, papule, plaque, vesicle, pustule, nodule, wheal), colour, scale, size, shape, distribution and body sites; hair, nails and mucosa',
+};
+
+/** DIG-135: the P/A box in words the specialty uses. Null keeps the general hint. */
+const SYSTEMIC_PA_HINT: Record<Specialty, string | null> = {
+  gastro: null,
+  eye: null,
+  general_medicine: null,
+  paediatrics: null,
+  orthopaedics: null,
+  pain: null,
+  gynaecology:
+    'P/A (per abdomen): fundal height in weeks, lie, presentation, fetal heart rate; tenderness, mass, scar',
+  urology: 'P/A (per abdomen) and loins: renal angle tenderness, palpable kidney or bladder, tenderness',
+  dermatology: null,
 };
 
 /** DIG-130: urology; the doctor confirms. The seven answers are tapped in the consult, not dictated. */
@@ -235,20 +270,25 @@ const LESIONS: FieldSpec[] = [
 ];
 
 export function fieldSpecs(specialty: Specialty): FieldSpec[] {
-  const hint = EXAM_HINT[specialty];
+  const local = LOCAL_HINT[specialty];
+  const pa = SYSTEMIC_PA_HINT[specialty];
   let specs = SPECS[SPECIALTY[specialty].layout].map((s) =>
-    hint && s.key === FIELD.systemicExam ? { ...s, hint } : s,
+    local && s.key === FIELD.localExam
+      ? { ...s, hint: local }
+      : pa && s.key === FIELD.pa
+        ? { ...s, hint: pa }
+        : s,
   );
   if (SPECIALTY[specialty].growth) {
     const afterWeight = specs.findIndex((s) => s.key === FIELD.weight) + 1;
     specs = [...specs.slice(0, afterWeight), ...GROWTH, ...specs.slice(afterWeight)];
   }
   if (SPECIALTY[specialty].urologyFindings) {
-    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicExam) + 1;
+    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicOther) + 1;
     specs = [...specs.slice(0, afterExam), ...URO, ...specs.slice(afterExam)];
   }
   if (SPECIALTY[specialty].lesions) {
-    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicExam) + 1;
+    const afterExam = specs.findIndex((s) => s.key === FIELD.systemicOther) + 1;
     specs = [...specs.slice(0, afterExam), ...LESIONS, ...specs.slice(afterExam)];
   }
   if (SPECIALTY[specialty].ipss) {

@@ -118,7 +118,8 @@ describe('accordion card summaries (DIG-103)', () => {
       'orthopaedics',
       note({
         fields: {
-          'exam.systemic': typed('Right knee effusion'),
+          'exam.local': typed('Right knee effusion'),
+          'exam.cvs': typed('NAD'),
           'pain.score': typed('6'),
           'pain.side': typed('Right'),
           'pain.site': typed('Knee'),
@@ -136,7 +137,8 @@ describe('accordion card summaries (DIG-103)', () => {
       ['pain', 'Pain 6/10 · Right knee'], // DIG-123
       ['recovery', 'ROM 0–80° · Partial weight-bearing · 1 reached'], // DIG-124
       ['general', null],
-      ['systemic', 'Right knee effusion'],
+      ['local', 'Right knee effusion'], // DIG-135
+      ['systemic', 'CVS: NAD'],
       ['photos', null],
     ]);
     expect(historyCards('paediatrics', note()).some((c) => c.id === 'pain')).toBe(false);
@@ -202,5 +204,32 @@ describe('accordion card summaries (DIG-103)', () => {
     expect(cards[0]).toMatchObject({ summary: null, attention: true });
     expect(cards[2]).toMatchObject({ summary: '1 medicine · timolol 0.5%', attention: true });
     expect(cards[4]?.summary).toMatch(/^Tests: OCT · In 1 month/);
+  });
+});
+
+describe('DIG-135 examination cards', () => {
+  it('shows a visit from before DIG-135 in the systemic card, with its one combined box', () => {
+    const cards = historyCards(
+      'general_medicine',
+      note({ fields: { 'exam.systemic': typed('CVS, RS: NAD') } }),
+    );
+    expect(cards.find((c) => c.id === 'local')?.summary).toBeNull();
+    expect(cards.find((c) => c.id === 'systemic')?.summary).toBe('CVS, RS: NAD');
+  });
+
+  it('lists each filled system with its label', () => {
+    const cards = historyCards(
+      'general_medicine',
+      note({
+        fields: {
+          'exam.rs': typed('Wheeze'),
+          'exam.pa': typed('Soft'),
+          'exam.systemic_other': typed('Pedal oedema'),
+        },
+      }),
+    );
+    expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('RS: Wheeze');
+    expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('P/A: Soft');
+    expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('Other: Pedal oedema');
   });
 });
