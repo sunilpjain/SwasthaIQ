@@ -41,6 +41,21 @@ export function addLineTag(text: string, tag: string, tags: readonly string[]): 
   return t ? `${t}\n${tag}: ` : `${tag}: `;
 }
 
+/**
+ * Takes this tag off (a second tap on a selected side chip). A line with only the tag goes;
+ * a line with words keeps them and loses just "Right: ", so nothing the doctor typed is lost.
+ */
+export function removeLineTag(text: string, tag: string, tags: readonly string[]): string {
+  const re = new RegExp(`^\\s*(${tags.map(escape).join('|')})\\s*:\\s*(.*)$`, 'i');
+  const lines = text.split('\n').flatMap((line) => {
+    const m = re.exec(line);
+    if (!m || m[1]!.toLowerCase() !== tag.toLowerCase()) return [line];
+    const rest = m[2]!.trimEnd();
+    return rest ? [rest] : [];
+  });
+  return lines.join('\n');
+}
+
 /** The end of the first line for this tag, for the cursor; null when there is none. */
 export function tagLineEnd(text: string, tag: string, tags: readonly string[]): number | null {
   for (const m of text.matchAll(lineRe(tags))) {
