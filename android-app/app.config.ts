@@ -22,7 +22,7 @@ const config: ExpoConfig = {
     package:
       appEnv === 'demo' ? 'in.cognihealth.swasthyaiq.arihant' : 'in.cognihealth.swasthyaiq.arihant.dev',
     adaptiveIcon: {
-      backgroundColor: '#0E5E63', // DIG-136: brand teal behind the S.iQ mark
+      backgroundColor: '#00695C',
       foregroundImage: './assets/android-icon-foreground.png',
       backgroundImage: './assets/android-icon-background.png',
       monochromeImage: './assets/android-icon-monochrome.png',
