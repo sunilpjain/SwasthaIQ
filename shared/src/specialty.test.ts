@@ -71,7 +71,7 @@ test('a missing or unknown specialty falls back to general medicine, never gastr
   assert.equal(specialtyInfo(null).layout, 'general');
 });
 
-test('review: the general layout prints the systemic examination box; no eye sections', () => {
+test('review: a visit from before DIG-135 still prints its one examination box; no eye sections', () => {
   const field = (value: string) => ({ value, source: 'typed' as const, confirmed: true });
   const r = buildReview({
     specialty: 'orthopaedics',
@@ -91,6 +91,35 @@ test('review: the general layout prints the systemic examination box; no eye sec
     ['Right knee: effusion, ROM 0–90°'],
   );
   assert.ok(!r.sections.some((s) => s.title === 'Vision & refraction'));
+});
+
+test('DIG-135: local examination on its own; one labelled line per system, empty ones left out', () => {
+  const field = (value: string) => ({ value, source: 'typed' as const, confirmed: true });
+  const r = buildReview({
+    specialty: 'general_medicine',
+    fields: {
+      [FIELD.localExam]: field('Left calf: tender, no swelling'),
+      [FIELD.cvs]: field('S1 S2 normal'),
+      [FIELD.rs]: field('Bilateral crepitations'),
+      [FIELD.pa]: field(' '),
+      [FIELD.systemicOther]: field('Pedal oedema +'),
+    },
+    diagnoses: [],
+    investigations: [],
+    followUp: null,
+    knownAllergies: [],
+    now: new Date('2026-12-17T06:30:00Z'),
+  });
+  const titles = r.sections.map((s) => s.title);
+  assert.ok(titles.indexOf('Local examination') < titles.indexOf('Systemic examination'));
+  assert.deepEqual(
+    r.sections.find((s) => s.title === 'Local examination')?.lines.map((l) => l.text),
+    ['Left calf: tender, no swelling'],
+  );
+  assert.deepEqual(
+    r.sections.find((s) => s.title === 'Systemic examination')?.lines.map((l) => l.text),
+    ['CVS: S1 S2 normal', 'RS: Bilateral crepitations', 'Other: Pedal oedema +'],
+  );
 });
 
 test('DIG-128: urology and dermatology defaults', () => {

@@ -46,13 +46,26 @@ describe('dictation structuring map (DIG-59)', () => {
   it('gives the new specialties the general fields and their own clinic name (DIG-115)', () => {
     for (const s of ['general_medicine', 'paediatrics', 'orthopaedics', 'pain', 'gynaecology'] as const) {
       const keys = fieldSpecs(s).map((f) => f.key);
-      expect(keys).toEqual(expect.arrayContaining(['exam.general', 'exam.systemic', 'plan.plan']));
+      expect(keys).toEqual(
+        expect.arrayContaining([
+          'exam.general',
+          'exam.local',
+          'exam.cvs',
+          'exam.rs',
+          'exam.cns',
+          'exam.pa',
+          'exam.systemic_other',
+          'plan.plan',
+        ]),
+      );
+      // DIG-135: the combined box is only for visits recorded before the split.
+      expect(keys).not.toContain('exam.systemic');
       expect(keys.some((k) => k.startsWith('gastro.') || k.startsWith('eye.'))).toBe(false);
     }
     expect(structureSystem('orthopaedics')).toContain('an Indian orthopaedics clinic');
     expect(structureSystem('gastro')).toContain('an Indian surgical gastroenterology clinic');
     expect(structureSystem('eye')).toContain('an Indian ophthalmology clinic');
-    expect(fieldSpecs('gastro').map((f) => f.key)).not.toContain('exam.systemic');
+    expect(fieldSpecs('gastro').map((f) => f.key)).not.toContain('exam.local');
   });
 
   it('asks for the pain score after the vitals where the specialty records one (DIG-123)', () => {
@@ -119,7 +132,7 @@ describe('dictation structuring map (DIG-59)', () => {
 
   it('DIG-131: urology findings after the systemic exam, with range and stone checks', () => {
     const uro = fieldSpecs('urology').map((f) => f.key);
-    const after = uro.indexOf('exam.systemic') + 1;
+    const after = uro.indexOf('exam.systemic_other') + 1;
     expect(uro.slice(after, after + 2)).toEqual(['uro.prostate_size', 'uro.prostate_consistency']);
     expect(uro).toContain('uro.stones');
     expect(fieldSpecs('dermatology').some((f) => f.key.startsWith('uro.'))).toBe(false);
@@ -155,7 +168,7 @@ describe('dictation structuring map (DIG-59)', () => {
 
   it('DIG-133: dermatology lesions after the systemic exam, tidied, amber when incomplete', () => {
     const derm = fieldSpecs('dermatology').map((f) => f.key);
-    expect(derm[derm.indexOf('exam.systemic') + 1]).toBe('derm.lesions');
+    expect(derm[derm.indexOf('exam.systemic_other') + 1]).toBe('derm.lesions');
     expect(fieldSpecs('urology').some((f) => f.key === 'derm.lesions')).toBe(false);
     const run = (value: string) =>
       proposalsFromStructure(
@@ -399,16 +412,18 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(items[0]?.value).toContain('apply to both elbows');
     expect(items[0]?.confidence).toBe(0.95); // "clobetasol" is clobetasol propionate, not a correction
 
-    const exam = (s: 'urology' | 'dermatology') => fieldSpecs(s).find((f) => f.key === 'exam.systemic')?.hint;
-    expect(exam('urology')).toMatch(/DRE/);
-    expect(exam('dermatology')).toMatch(/macule/);
-    // DIG-127: each new specialty has its own exam wording too.
-    const hint = (s: Specialty) => fieldSpecs(s).find((f) => f.key === 'exam.systemic')?.hint;
+    // DIG-135: the specialty's own wording is on the local examination; P/A where it differs.
+    const hint = (s: Specialty, key = 'exam.local') => fieldSpecs(s).find((f) => f.key === key)?.hint;
+    expect(hint('urology')).toMatch(/DRE/);
+    expect(hint('dermatology')).toMatch(/macule/);
     expect(hint('orthopaedics')).toMatch(/McMurray/);
     expect(hint('pain')).toMatch(/SLR/);
-    expect(hint('gynaecology')).toMatch(/fundal height/);
     expect(hint('paediatrics')).toMatch(/fontanelle/);
-    expect(hint('general_medicine')).toMatch(/CVS/);
+    expect(hint('general_medicine')).toMatch(/affected part/);
+    expect(hint('gynaecology', 'exam.pa')).toMatch(/fundal height/);
+    expect(hint('urology', 'exam.pa')).toMatch(/renal angle/);
+    expect(hint('orthopaedics', 'exam.pa')).toMatch(/tenderness, guarding/);
+    expect(hint('general_medicine', 'exam.cvs')).toMatch(/heart sounds/);
     expect(structureSystem('dermatology')).toContain('an Indian dermatology clinic');
     expect(structureSystem('urology')).toContain('apply_to');
   });

@@ -1,6 +1,6 @@
 import type { CaptureSource, Diagnosis, InvestigationOrder, RxLineInput, Specialty } from '../index';
 import { shortDate } from './time';
-import { FIELD, followUpLabel, VITALS, vitalWarning } from './consult-fields';
+import { FIELD, followUpLabel, SYSTEMIC_ROWS, VITALS, vitalWarning } from './consult-fields';
 import type { NoteField } from './fields';
 import { EXAM_ROWS, EYE_FIELD, eyeKey, iopWarning, VISION_ROWS } from './eye-fields';
 import { GASTRO_FIELD } from './gastro-fields';
@@ -178,10 +178,13 @@ export function buildReview(input: ReviewInput): Review {
     add('Physical evaluation', lines(vitalsLine(f)));
   } else {
     add('Physical evaluation', lines(vitalsLine(f), line(f, FIELD.generalExam, 'General')));
+    // DIG-135: local examination on its own; older visits keep their one combined box.
+    add('Local examination', lines(line(f, FIELD.localExam)));
     add(
       'Systemic examination',
       lines(
         line(f, FIELD.systemicExam),
+        ...SYSTEMIC_ROWS.map((r) => line(f, r.key, r.label)),
         line(f, GASTRO_FIELD.perAbdomen, 'Per abdomen'),
         line(f, GASTRO_FIELD.otherSystems, 'Other systems'),
         line(f, GASTRO_FIELD.alarmFeatures, 'Alarm features'),

@@ -294,7 +294,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
         'complaint.chief_complaint': [/stream/, /strain/, /night|nocturia/, /1 year|one year/],
         'history.past_medical': [/hypertens/],
         'vitals.bp': [/^140\/90$/],
-        'exam.systemic': [/prostate/, /smooth/, /no nodule/],
+        'exam.local': [/prostate/, /smooth/, /no nodule/], // DIG-135: DRE is local
         'plan.advice': [/fluid/],
       },
       medicines: ['tamsulosin'],
@@ -317,7 +317,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       fields: {
         'complaint.chief_complaint': [/left/, /flank|loin/, /groin/, /no fever/],
         'pain.score': [/^8$/],
-        'exam.systemic': [/renal angle/],
+        'exam.pa': [/renal angle/], // DIG-135: abdomen and loins
         'plan.advice': [/3 (litre|l)|three litre/],
       },
       medicines: ['diclofenac', 'tamsulosin'],
@@ -340,7 +340,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
     expect: {
       fields: {
         'complaint.chief_complaint': [/scal/, /elbow/, /2 years|two years/],
-        'exam.systemic': [/plaque/, /silver/, /elbow/],
+        'exam.local': [/plaque/, /silver/, /elbow/],
         'plan.advice': [/hot water/],
       },
       medicines: ['clobetasol', 'calcipotriol'],
@@ -363,7 +363,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
     expect: {
       fields: {
         'complaint.chief_complaint': [/itch/, /groin/, /1 month|one month/],
-        'exam.systemic': [/annular/, /scal/],
+        'exam.local': [/annular/, /scal/],
         'plan.advice': [/cloth|wash/],
       },
       medicines: ['luliconazole', 'terbinafine', 'levocetirizine'],
@@ -390,7 +390,8 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
         'complaint.chief_complaint': [/tired|fatigue/, /night|nocturia/],
         'vitals.bp': [/^150\/94$/],
         'vitals.weight_kg': [/^82$/],
-        'exam.systemic': [/s1 s2|chest clear|oedema/],
+        'exam.cvs': [/s1 s2/], // DIG-135: one box per system
+        'exam.rs': [/clear/],
         'plan.advice': [/walk|exercise/],
       },
       medicines: ['metformin', 'telmisartan', 'atorvastatin'],
@@ -413,7 +414,8 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
         'complaint.chief_complaint': [/fever/, /cough|cold/],
         'vitals.weight_kg': [/^14$/],
         'vitals.height_cm': [/^95$/],
-        'exam.systemic': [/throat/],
+        'exam.local': [/throat/], // DIG-135: ENT is the child's local examination
+        'exam.rs': [/clear/],
       },
       medicines: ['paracetamol', 'cetirizine'],
       diagnoses: [/respiratory|URI|URTI|rhinitis|pharyngitis/i],
@@ -435,7 +437,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       fields: {
         'complaint.chief_complaint': [/right/, /knee/, /stairs/],
         'pain.score': [/^6$/],
-        'exam.systemic': [/effusion|joint line|crepitus/],
+        'exam.local': [/effusion|joint line|crepitus/],
         'plan.advice': [/quadriceps|exercise/, /squat/],
       },
       medicines: ['paracetamol', 'diclofenac'],
@@ -458,7 +460,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       fields: {
         'complaint.chief_complaint': [/back|कमर/, /left/, /leg/],
         'pain.score': [/^7$/],
-        'exam.systemic': [/slr/, /reflex/],
+        'exam.local': [/slr/],
         'plan.advice': [/weight|lift/],
       },
       medicines: ['pregabalin', 'etoricoxib'],
@@ -480,7 +482,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       fields: {
         'vitals.bp': [/^110\/70$/],
         'vitals.weight_kg': [/^62$/],
-        'exam.systemic': [/fundal|fhr|fetal heart/],
+        'exam.pa': [/fundal|fhr|fetal heart/], // DIG-135: obstetric findings are P/A
       },
       // Said as "iron folic acid", so kept as said (amber) rather than matched to the catalogue's ferrous salt.
       medicines: ['iron', 'calcium'],
