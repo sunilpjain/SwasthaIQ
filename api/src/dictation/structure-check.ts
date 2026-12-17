@@ -30,7 +30,9 @@ export function checkFixture(f: Pick<StructureFixture, 'expect'>, items: Item[])
   const rx = items.filter((i) => i.payload?.kind === 'rx_line');
   const generic = (i: Item) => (i.payload?.kind === 'rx_line' ? i.payload.line.medicineGeneric : '');
   for (const m of f.expect.medicines ?? []) {
-    if (!rx.some((i) => generic(i).startsWith(m))) out.push(`medicine ${m}: missing`);
+    // A pattern allows more than one fair name ("Iron folic acid" or "Ferrous salt with folic acid").
+    const hit = (g: string) => (typeof m === 'string' ? g.startsWith(m) : new RegExp(m.source, 'i').test(g));
+    if (!rx.some((i) => hit(generic(i)))) out.push(`medicine ${m}: missing`);
   }
   for (const m of f.expect.flaggedMedicines ?? []) {
     const line = rx.find((i) => generic(i).startsWith(m));

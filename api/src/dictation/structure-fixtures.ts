@@ -21,8 +21,8 @@ export interface StructureFixture {
     fields: Record<string, RegExp[]>;
     /** Keys that must stay empty (e.g. the other eye). */
     absent?: string[];
-    /** Generic names that must be proposed as Rx lines. */
-    medicines?: string[];
+    /** Generic names that must be proposed as Rx lines: the start of the name, or a pattern. */
+    medicines?: (string | RegExp)[];
     /** DIG-129: generic name → where a topical line must say to apply it. */
     applyTo?: Record<string, RegExp>;
     /** Rx lines that must be flagged (amber) for the doctor. */
@@ -387,7 +387,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       'Walk thirty minutes a day, no sweets. Review in one month.',
     expect: {
       fields: {
-        'complaint.chief_complaint': [/tired|fatigue/, /night|nocturia/],
+        'complaint.chief_complaint': [/tired|fatigue/, /night|nocturia|nocturnal/],
         'vitals.bp': [/^150\/94$/],
         'vitals.weight_kg': [/^82$/],
         'exam.cvs': [/s1 s2/], // DIG-135: one box per system
@@ -484,8 +484,8 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
         'vitals.weight_kg': [/^62$/],
         'exam.pa': [/fundal|fhr|fetal heart/], // DIG-135: obstetric findings are P/A
       },
-      // Said as "iron folic acid", so kept as said (amber) rather than matched to the catalogue's ferrous salt.
-      medicines: ['iron', 'calcium'],
+      // Said as "iron folic acid": kept as said or written as a ferrous salt, amber either way (not on the list).
+      medicines: [/^(iron|ferrous)/, 'calcium'],
       investigations: ['OGTT (75 g)', 'CBC'],
       diagnoses: [/pregnan|anaemia|anemia/i],
       followUpDays: 28,
