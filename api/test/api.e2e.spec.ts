@@ -117,9 +117,11 @@ describe('API integration (real PostgreSQL)', () => {
       ]);
       expect(firstTwelve.filter((e) => e.status === 'waiting')).toHaveLength(10);
       // DIG-118: five sample patients for each of the seven new doctors, by specialty prefix.
-      for (const prefix of ['M', 'C', 'O', 'P', 'W', 'U', 'D']) {
+      for (const prefix of ['M', 'C', 'O', 'P', 'W', 'U']) {
         expect(q.filter((e) => e.patient.token.startsWith(prefix))).toHaveLength(5);
       }
+      // DIG-138: two dermatologists, five each (D1–D5 and D6–D10).
+      expect(q.filter((e) => e.patient.token.startsWith('D'))).toHaveLength(10);
     });
 
     it('shows appointment and check-in times, own patients sorted by appointment', async () => {
@@ -415,7 +417,7 @@ describe('API integration (real PostgreSQL)', () => {
       expect(res.body).toEqual({ reset: 55 }); // 52 clinic patients + 3 for the Play review account
       const q = await http().get('/queue').set('Authorization', `Bearer ${saiyam}`).expect(200);
       expect((q.body as QueueEntry[]).filter((e) => e.status === 'waiting')).toHaveLength(42); // 52 less each doctor's last (10)
-      expect((q.body as QueueEntry[]).filter((e) => e.status === 'not_arrived')).toHaveLength(9); // each doctor's last appointment
+      expect((q.body as QueueEntry[]).filter((e) => e.status === 'not_arrived')).toHaveLength(10); // each doctor's last appointment
       const p = await http().get(`/patients/${E2}`).set('Authorization', `Bearer ${saiyam}`).expect(200);
       expect(p.body.visits).toHaveLength(2);
     });

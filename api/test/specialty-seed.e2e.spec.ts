@@ -169,6 +169,6 @@ describe('sample patients for the new specialties (DIG-118)', () => {
         ),
       ),
     );
-    expect(counts).toEqual([4, 2, expect.any(Number)]);
+    expect(counts).toEqual([5, 2, expect.any(Number)]); // DIG-138: D7 copies D2's pregnancy
   });
 });
