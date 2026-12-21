@@ -18,7 +18,7 @@ describe('sample patients for the new specialties (DIG-118)', () => {
 
   beforeAll(async () => {
     t = await startApp();
-    for (const u of ['stuti', 'ayesha', 'rohan', 'ashit', 'maithili', 'omkar', 'varsha']) {
+    for (const u of ['stuti', 'ayesha', 'rohan', 'ashit', 'maithili', 'omkar', 'varsha', 'shreesha']) {
       tokens[u] = await t.tokenFor(u);
     }
   });
@@ -40,6 +40,19 @@ describe('sample patients for the new specialties (DIG-118)', () => {
     const q = (await get(who, '/queue').expect(200)).body as QueueEntry[];
     expect(q.slice(0, 5).map((e) => e.patient.token)).toEqual([1, 2, 3, 4, 5].map((n) => `${prefix}${n}`));
     expect(q.slice(0, 5).every((e) => e.isMine)).toBe(true);
+  });
+
+  it('DIG-138: shreesha has her own five dermatology patients, D6 to D10, with the same histories', async () => {
+    const q = (await get('shreesha', '/queue').expect(200)).body as QueueEntry[];
+    expect(q.slice(0, 5).map((e) => e.patient.token)).toEqual(['D6', 'D7', 'D8', 'D9', 'D10']);
+    expect(q.slice(0, 5).every((e) => e.isMine)).toBe(true);
+    const copy = await detail('shreesha', 'D6');
+    const orig = await detail('varsha', 'D1');
+    expect(copy.patient.fullName).not.toBe(orig.patient.fullName);
+    expect(copy.visits.map((v) => v.diagnosis)).toEqual(orig.visits.map((v) => v.diagnosis));
+    // Varsha's own queue is unchanged.
+    const vq = (await get('varsha', '/queue').expect(200)).body as QueueEntry[];
+    expect(vq.slice(0, 5).map((e) => e.patient.token)).toEqual(['D1', 'D2', 'D3', 'D4', 'D5']);
   });
 
   it('paediatrics: an infant, a toddler and a school-age child with growth, vaccines and milestones', async () => {

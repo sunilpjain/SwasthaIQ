@@ -65,7 +65,7 @@ unset PW
 ```
 
 Repeat for `samradnyee`, `admin`, the seven specialty doctors (DIG-117: `stuti`, `ayesha`, `rohan`,
-`ashit`, `maithili`, `omkar`, `varsha`) and, on dev, `playreview` (the Google Play review account; see
+`ashit`, `maithili`, `omkar`, `varsha`, `shreesha`) and, on dev, `playreview` (the Google Play review account; see
 `android-app/RELEASE.md`). Minimum 12 characters with upper, lower and a digit. Disable `playreview`
 from the admin dashboard when no Play review is running.
 

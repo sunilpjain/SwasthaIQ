@@ -33,6 +33,7 @@ export const FIXED_USERS = [
   { username: 'maithili', group: 'doctor' }, // gynaecology
   { username: 'omkar', group: 'doctor' }, // urology
   { username: 'varsha', group: 'doctor' }, // dermatology
+  { username: 'shreesha', group: 'doctor' }, // dermatology (DIG-138)
 ] as const;
 
 export function prefix(env: EnvName): string {

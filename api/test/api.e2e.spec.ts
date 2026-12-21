@@ -464,6 +464,7 @@ describe('API integration (real PostgreSQL)', () => {
         'rohan',
         'saiyam',
         'samradnyee',
+        'shreesha',
         'stuti',
         'varsha',
       ]);

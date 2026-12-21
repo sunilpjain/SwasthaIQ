@@ -4,6 +4,7 @@
  */
 
 import type { Specialty } from '@swasthyaiq/shared';
+import { DERM_COPY_PATIENTS, DERM_COPY_VISITS } from './seed-data-derm-copy';
 import {
   SPECIALTY_PATIENTS,
   SPECIALTY_VISITS,
@@ -24,7 +25,8 @@ export type SeedUsername =
   | 'ashit'
   | 'maithili'
   | 'omkar'
-  | 'varsha';
+  | 'varsha'
+  | 'shreesha';
 
 export interface SeedUser {
   username: SeedUsername;
@@ -128,6 +130,15 @@ export const SEED_USERS: SeedUser[] = [
     specialty: 'dermatology',
     qualifications: 'MBBS, MD (DVL)',
     registrationNo: 'SAMPLE-GMC-000110',
+  },
+  // DIG-138: second dermatologist. Qualifications to come from the clinic.
+  {
+    username: 'shreesha',
+    displayName: 'Dr. Shreesha Bairy',
+    role: 'doctor',
+    specialty: 'dermatology',
+    qualifications: null,
+    registrationNo: 'SAMPLE-GMC-000111',
   },
 ];
 
@@ -814,5 +825,9 @@ const CLINIC_VISITS: SeedVisit[] = [
 ];
 
 /** The clinic's first two doctors' patients, the Play review patients, and DIG-118's specialty patients. */
-export const SEED_PATIENTS: SeedPatient[] = [...CLINIC_PATIENTS, ...SPECIALTY_PATIENTS];
-export const SEED_VISITS: SeedVisit[] = [...CLINIC_VISITS, ...SPECIALTY_VISITS];
+export const SEED_PATIENTS: SeedPatient[] = [
+  ...CLINIC_PATIENTS,
+  ...SPECIALTY_PATIENTS,
+  ...DERM_COPY_PATIENTS,
+];
+export const SEED_VISITS: SeedVisit[] = [...CLINIC_VISITS, ...SPECIALTY_VISITS, ...DERM_COPY_VISITS];
