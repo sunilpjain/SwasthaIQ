@@ -154,7 +154,7 @@ describe('sample patients for the new specialties (DIG-118)', () => {
 
   it('stays idempotent: a second run adds nothing and keeps the photos', async () => {
     const before = await t.db.selectFrom('attachments').select('id').where('kind', '=', 'photo').execute();
-    expect(await seed(t.db, t.files)).toEqual({ users: 11, patients: 50, visitsCreated: 0 });
+    expect(await seed(t.db, t.files)).toEqual({ users: 12, patients: 55, visitsCreated: 0 });
     const after = await t.db.selectFrom('attachments').select('id').where('kind', '=', 'photo').execute();
     expect(after).toHaveLength(before.length);
     const counts = await Promise.all(
