@@ -3,7 +3,7 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Burning epigastric pain for about 3 months, worse after meals and at night. No vomiting, no blood in stool. Significant weight loss of around 8 kg in the last 2–3 months.",
+        "value": "Burning epigastric pain for 3 months, worse after meals and at night. No vomiting, no blood in stool. Significant weight loss of around 8 kg in the last 2–3 months.",
         "confidence": 0.95
       },
       {
@@ -24,7 +24,7 @@
       {
         "key": "gastro.per_abdomen",
         "value": "Soft, epigastric tenderness present, no mass",
-        "confidence": 0.95
+        "confidence": 0.96
       },
       {
         "key": "gastro.alarm_features",
@@ -38,13 +38,13 @@
       },
       {
         "key": "assessment.assessment",
-        "value": "GERD; rule out peptic ulcer disease",
+        "value": "GERD; rule out peptic ulcer",
         "confidence": 0.93
       },
       {
         "key": "plan.plan",
-        "value": "Referral for upper GI endoscopy",
-        "confidence": 0.94
+        "value": "Refer for upper GI endoscopy",
+        "confidence": 0.93
       },
       {
         "key": "plan.advice",
@@ -57,8 +57,8 @@
         "heard": "pantoprazole 40",
         "generic": "pantoprazole",
         "strength": "40 mg",
-        "form": null,
-        "dose": null,
+        "form": "tablet",
+        "dose": "1",
         "frequency": "1-0-0-0",
         "timing": "before breakfast",
         "duration": "4 weeks",
@@ -88,7 +88,7 @@
         "confidence": 0.9
       },
       {
-        "label": "Peptic ulcer disease",
+        "label": "Peptic ulcer",
         "icd10_code": "K27.9",
         "certainty": "provisional",
         "eye": null,
@@ -101,38 +101,38 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Right upper quadrant pain for 2 weeks, aggravated after meals. No vomiting, no fever, no jaundice.",
+        "value": "Right upper quadrant pain for 2 weeks, worse after meals. No vomiting, no fever, no jaundice.",
         "confidence": 0.95
       },
       {
         "key": "gastro.per_abdomen",
-        "value": "RUQ tenderness; Murphy's sign positive",
+        "value": "Right upper quadrant tenderness; Murphy's sign positive",
         "confidence": 0.95
       },
       {
         "key": "gastro.alarm_features",
         "value": "None",
-        "confidence": 0.7
+        "confidence": 0.6
       },
       {
         "key": "plan.plan_type",
         "value": "Surgery",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "assessment.assessment",
-        "value": "Cholelithiasis; USG abdomen shows multiple gallstones with normal gallbladder wall",
+        "value": "Cholelithiasis; USG shows multiple gallstones with normal gallbladder wall",
         "confidence": 0.92
       },
       {
         "key": "plan.plan",
-        "value": "Laparoscopic cholecystectomy; admission next week; pre-op investigations",
+        "value": "Laparoscopic cholecystectomy; admission next week. Pre-operative investigations advised.",
         "confidence": 0.93
       },
       {
         "key": "plan.advice",
         "value": "Avoid fried food",
-        "confidence": 0.93
+        "confidence": 0.94
       }
     ],
     "medicines": [
@@ -140,7 +140,7 @@
         "heard": "Tab paracetamol 650",
         "generic": "paracetamol",
         "strength": "650 mg",
-        "form": "Tablet",
+        "form": "tablet",
         "dose": "1",
         "frequency": "SOS",
         "timing": null,
@@ -176,7 +176,7 @@
         "confidence": 0.93
       }
     ],
-    "follow_up_days": 7
+    "follow_up_days": null
   },
   "gastro-mr-pancreatitis": {
     "fields": [
@@ -187,8 +187,8 @@
       },
       {
         "key": "history.family_social",
-        "value": "Daily alcohol intake",
-        "confidence": 0.92
+        "value": "History of daily alcohol intake",
+        "confidence": 0.93
       },
       {
         "key": "vitals.bp",
@@ -206,14 +206,14 @@
         "confidence": 0.94
       },
       {
-        "key": "plan.plan_type",
-        "value": "Medical",
-        "confidence": 0.85
-      },
-      {
         "key": "assessment.assessment",
         "value": "Acute pancreatitis; serum lipase elevated",
         "confidence": 0.92
+      },
+      {
+        "key": "plan.plan_type",
+        "value": "Medical",
+        "confidence": 0.85
       },
       {
         "key": "plan.plan",
@@ -222,7 +222,7 @@
       },
       {
         "key": "plan.advice",
-        "value": "Complete cessation of alcohol",
+        "value": "Complete abstinence from alcohol",
         "confidence": 0.94
       }
     ],
@@ -231,7 +231,7 @@
       {
         "heard": "CECT abdomen",
         "name": "CECT abdomen",
-        "confidence": 0.95
+        "confidence": 0.94
       }
     ],
     "diagnoses": [
@@ -240,7 +240,7 @@
         "icd10_code": "K85.9",
         "certainty": "final",
         "eye": null,
-        "confidence": 0.92
+        "confidence": 0.9
       }
     ],
     "follow_up_days": 7
@@ -301,12 +301,12 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Acidity for 1 month with sour belching",
-        "confidence": 0.94
+        "value": "Acidity for 1 month with sour eructations",
+        "confidence": 0.93
       },
       {
         "key": "history.family_social",
-        "value": "Smoker - 10 cigarettes per day",
+        "value": "Smoker, 10 cigarettes per day",
         "confidence": 0.95
       },
       {
@@ -325,7 +325,7 @@
         "heard": "Pan D",
         "generic": "pantoprazole + domperidone",
         "strength": null,
-        "form": "tablet",
+        "form": "capsule",
         "dose": "1",
         "frequency": "1-0-0-0",
         "timing": "empty stomach in the morning",
@@ -340,16 +340,24 @@
         "strength": "50 mg",
         "form": null,
         "dose": "1",
-        "frequency": "1-1-1-0",
-        "timing": "before food",
+        "frequency": "1-1-0-1",
+        "timing": "before meals",
         "duration": "2 weeks",
         "eye": null,
         "apply_to": null,
-        "confidence": 0.9
+        "confidence": 0.88
       }
     ],
     "investigations": [],
-    "diagnoses": [],
+    "diagnoses": [
+      {
+        "label": "Acid peptic disease",
+        "icd10_code": "K30",
+        "certainty": "provisional",
+        "eye": null,
+        "confidence": 0.7
+      }
+    ],
     "follow_up_days": 14
   },
   "eye-en-cataract": {
@@ -392,12 +400,12 @@
       {
         "key": "eye.re_lens",
         "value": "NS3",
-        "confidence": 0.95
+        "confidence": 0.93
       },
       {
         "key": "eye.le_lens",
         "value": "NS1",
-        "confidence": 0.95
+        "confidence": 0.93
       },
       {
         "key": "eye.re_cornea",
@@ -412,12 +420,12 @@
       {
         "key": "eye.re_fundus",
         "value": "Normal, CDR 0.3",
-        "confidence": 0.92
+        "confidence": 0.9
       },
       {
         "key": "eye.le_fundus",
         "value": "Normal, CDR 0.3",
-        "confidence": 0.92
+        "confidence": 0.9
       },
       {
         "key": "eye.surgery_eye",
@@ -431,7 +439,7 @@
       },
       {
         "key": "plan.plan",
-        "value": "Phacoemulsification with foldable IOL, right eye; IOL power 21.5 D",
+        "value": "Phacoemulsification with foldable IOL, right eye",
         "confidence": 0.93
       }
     ],
@@ -442,7 +450,7 @@
         "strength": null,
         "form": "eye drops",
         "dose": null,
-        "frequency": "QID",
+        "frequency": "four times a day",
         "timing": "from 2 days before surgery",
         "duration": null,
         "eye": "OD",
@@ -453,8 +461,8 @@
     "investigations": [],
     "diagnoses": [
       {
-        "label": "Senile nuclear cataract, right eye",
-        "icd10_code": "H25.1",
+        "label": "Age-related nuclear cataract, right eye",
+        "icd10_code": "H25.11",
         "certainty": "final",
         "eye": "OD",
         "confidence": 0.85
@@ -512,7 +520,7 @@
       {
         "key": "plan.advice",
         "value": "Avoid rubbing the eyes",
-        "confidence": 0.93
+        "confidence": 0.92
       }
     ],
     "medicines": [
@@ -540,7 +548,7 @@
         "duration": null,
         "eye": null,
         "apply_to": null,
-        "confidence": 0.9
+        "confidence": 0.88
       }
     ],
     "investigations": [],
@@ -565,7 +573,7 @@
       {
         "key": "complaint.chief_complaint",
         "value": "Follow-up for glaucoma",
-        "confidence": 0.92
+        "confidence": 0.9
       },
       {
         "key": "eye.re_iop",
@@ -635,8 +643,8 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Blurring of vision in both eyes for 3 months",
-        "confidence": 0.94
+        "value": "Blurred vision in both eyes for 3 months",
+        "confidence": 0.95
       },
       {
         "key": "history.past_medical",
@@ -655,7 +663,7 @@
       },
       {
         "key": "eye.re_fundus",
-        "value": "Dot-blot haemorrhages and hard exudates with macular oedema",
+        "value": "Dot-blot haemorrhages and hard exudates; macular oedema",
         "confidence": 0.92
       },
       {
@@ -670,8 +678,8 @@
       },
       {
         "key": "plan.advice",
-        "value": "Strict blood sugar control required",
-        "confidence": 0.92
+        "value": "Strict blood sugar control advised",
+        "confidence": 0.9
       }
     ],
     "medicines": [],
@@ -708,24 +716,19 @@
   "eye-en-one-eye": {
     "fields": [
       {
-        "key": "eye.purpose",
-        "value": "Consultation",
-        "confidence": 0.8
-      },
-      {
         "key": "complaint.chief_complaint",
-        "value": "Left eye redness and pain since yesterday, following entry of a dust particle. No other history of trauma.",
+        "value": "Left eye redness and pain since yesterday following entry of a dust particle. No other history of trauma.",
         "confidence": 0.95
       },
       {
         "key": "eye.le_va_unaided",
         "value": "6/9",
-        "confidence": 0.9
+        "confidence": 0.92
       },
       {
         "key": "eye.le_cornea",
-        "value": "Small epithelial defect, fluorescein staining positive, no infiltrate",
-        "confidence": 0.95
+        "value": "Small epithelial defect with positive fluorescein staining; no infiltrate",
+        "confidence": 0.94
       },
       {
         "key": "eye.le_conjunctiva",
@@ -740,12 +743,12 @@
         "strength": null,
         "form": "eye drops",
         "dose": null,
-        "frequency": "four times a day",
+        "frequency": "1-1-1-1",
         "timing": null,
         "duration": "5 days",
         "eye": "OS",
         "apply_to": null,
-        "confidence": 0.95
+        "confidence": 0.93
       }
     ],
     "investigations": [],
@@ -755,7 +758,7 @@
         "icd10_code": "S05.02",
         "certainty": "final",
         "eye": "OS",
-        "confidence": 0.85
+        "confidence": 0.82
       }
     ],
     "follow_up_days": 3
