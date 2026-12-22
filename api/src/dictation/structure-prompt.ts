@@ -120,7 +120,7 @@ const GASTRO: FieldSpec[] = [
     x.key === FIELD.pa
       ? {
           key: GASTRO_FIELD.perAbdomen,
-          hint: 'Per abdomen (P/A) findings: tenderness and site, guarding, mass, organomegaly, hernia',
+          hint: 'Per abdomen (P/A) findings: tenderness and site, guarding, mass, organomegaly',
         }
       : x,
   ),
@@ -212,7 +212,7 @@ const PAIN: FieldSpec[] = [
  */
 const LOCAL_HINT: Record<Specialty, string | null> = {
   gastro:
-    'Local examination outside the abdomen, with the side: perianal and per rectal (DRE, proctoscopy) findings, a swelling, wound or ulcer; abdominal and hernia findings go in per abdomen',
+    'Local examination, with the side: hernia (site, reducible, cough impulse), groin or scrotal swelling, perianal and per rectal (DRE, proctoscopy) findings, a wound or ulcer; other abdominal findings go in per abdomen',
   eye: 'Only a finding outside the eyes (e.g. face, sinuses, preauricular nodes), with the side; every eye or eyelid finding goes in the eye fields',
   general_medicine: null,
   paediatrics:

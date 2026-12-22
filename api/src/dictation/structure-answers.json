@@ -249,13 +249,13 @@
     "fields": [
       {
         "key": "complaint.chief_complaint",
-        "value": "Swelling in right groin for 6 months; increases on standing and reduces on lying down. Mild pain. No vomiting.",
+        "value": "Right groin swelling for 6 months; increases on standing and reduces on lying down. Mild pain. No vomiting.",
         "confidence": 0.94
       },
       {
-        "key": "gastro.per_abdomen",
+        "key": "exam.local",
         "value": "Right inguinal swelling, reducible, cough impulse positive",
-        "confidence": 0.93
+        "confidence": 0.95
       },
       {
         "key": "plan.plan_type",
@@ -265,7 +265,7 @@
       {
         "key": "plan.plan",
         "value": "Laparoscopic TEP mesh repair",
-        "confidence": 0.93
+        "confidence": 0.92
       },
       {
         "key": "plan.advice",
@@ -278,12 +278,12 @@
       {
         "heard": "CBC",
         "name": "CBC",
-        "confidence": 0.95
+        "confidence": 0.96
       },
       {
         "heard": "HbA1c",
         "name": "HbA1c",
-        "confidence": 0.95
+        "confidence": 0.96
       }
     ],
     "diagnoses": [
@@ -1646,5 +1646,169 @@
       }
     ],
     "follow_up_days": 28
+  },
+  "gastro-en-systems": {
+    "fields": [
+      {
+        "key": "complaint.chief_complaint",
+        "value": "42-year-old with painful bleeding per rectum during motions for 10 days; constipation present",
+        "confidence": 0.95
+      },
+      {
+        "key": "vitals.bp",
+        "value": "124/80",
+        "confidence": 0.97
+      },
+      {
+        "key": "vitals.pulse",
+        "value": "78",
+        "confidence": 0.97
+      },
+      {
+        "key": "exam.cvs",
+        "value": "S1 S2 normal, no murmur",
+        "confidence": 0.96
+      },
+      {
+        "key": "exam.rs",
+        "value": "Bilateral air entry equal, chest clear",
+        "confidence": 0.96
+      },
+      {
+        "key": "exam.cns",
+        "value": "Conscious, oriented, no focal deficit",
+        "confidence": 0.96
+      },
+      {
+        "key": "gastro.per_abdomen",
+        "value": "Soft, non-tender, no organomegaly",
+        "confidence": 0.96
+      },
+      {
+        "key": "exam.local",
+        "value": "Posterior midline anal fissure at 6 o'clock with sentinel tag; DRE not done due to pain",
+        "confidence": 0.95
+      },
+      {
+        "key": "assessment.assessment",
+        "value": "Acute anal fissure",
+        "confidence": 0.94
+      },
+      {
+        "key": "plan.advice",
+        "value": "Sitz bath; high fibre diet",
+        "confidence": 0.95
+      }
+    ],
+    "medicines": [],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Acute anal fissure",
+        "icd10_code": "K60.0",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.93
+      }
+    ],
+    "follow_up_days": 14
+  },
+  "eye-en-systems": {
+    "fields": [
+      {
+        "key": "eye.purpose",
+        "value": "Pre-op",
+        "confidence": 0.95
+      },
+      {
+        "key": "complaint.chief_complaint",
+        "value": "Pre-operative evaluation for left eye cataract",
+        "confidence": 0.9
+      },
+      {
+        "key": "history.past_medical",
+        "value": "Known hypertension, on amlodipine",
+        "confidence": 0.95
+      },
+      {
+        "key": "eye.re_va_unaided",
+        "value": "6/9",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_va_unaided",
+        "value": "6/60",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.le_lens",
+        "value": "NS3",
+        "confidence": 0.93
+      },
+      {
+        "key": "eye.le_lids",
+        "value": "Mild ptosis, upper lid",
+        "confidence": 0.92
+      },
+      {
+        "key": "vitals.bp",
+        "value": "138/84",
+        "confidence": 0.95
+      },
+      {
+        "key": "exam.cvs",
+        "value": "Systolic murmur at apex",
+        "confidence": 0.93
+      },
+      {
+        "key": "exam.rs",
+        "value": "Chest clear, no wheeze",
+        "confidence": 0.93
+      },
+      {
+        "key": "exam.cns",
+        "value": "No focal deficit",
+        "confidence": 0.93
+      },
+      {
+        "key": "exam.pa",
+        "value": "Soft",
+        "confidence": 0.92
+      },
+      {
+        "key": "exam.local",
+        "value": "Left preauricular node palpable, non-tender",
+        "confidence": 0.92
+      },
+      {
+        "key": "eye.surgery_eye",
+        "value": "OS",
+        "confidence": 0.93
+      },
+      {
+        "key": "plan.plan",
+        "value": "Phacoemulsification with IOL, left eye, after physician fitness",
+        "confidence": 0.93
+      }
+    ],
+    "medicines": [],
+    "investigations": [],
+    "diagnoses": [
+      {
+        "label": "Cataract, left eye",
+        "icd10_code": "H25.1",
+        "certainty": "final",
+        "eye": "OS",
+        "confidence": 0.9
+      },
+      {
+        "label": "Essential hypertension",
+        "icd10_code": "I10",
+        "certainty": "final",
+        "eye": null,
+        "confidence": 0.9
+      }
+    ],
+    "follow_up_days": null
   }
 }
