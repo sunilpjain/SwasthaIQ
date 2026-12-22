@@ -122,6 +122,39 @@ test('DIG-135: local examination on its own; one labelled line per system, empty
   );
 });
 
+test('DIG-135: gastro and eye print the same examination sections; the old gastro box still prints', () => {
+  const field = (value: string) => ({ value, source: 'typed' as const, confirmed: true });
+  const systemic = (specialty: 'gastro' | 'eye', fields: Record<string, ReturnType<typeof field>>) =>
+    buildReview({
+      specialty,
+      fields,
+      diagnoses: [],
+      investigations: [],
+      followUp: null,
+      knownAllergies: [],
+      now: new Date('2026-12-22T06:30:00Z'),
+    })
+      .sections.filter((s) => /^(Local|Systemic) examination$/.test(s.title))
+      .map((s) => [s.title, ...s.lines.map((l) => l.text)]);
+  assert.deepEqual(
+    systemic('gastro', {
+      [FIELD.localExam]: field('Perianal: fissure'),
+      [FIELD.cvs]: field('NAD'),
+      'gastro.per_abdomen': field('Soft'),
+      [FIELD.systemicOther]: field('Spine normal'),
+    }),
+    [
+      ['Local examination', 'Perianal: fissure'],
+      ['Systemic examination', 'CVS: NAD', 'Per abdomen: Soft', 'Other: Spine normal'],
+    ],
+  );
+  assert.deepEqual(systemic('gastro', { 'gastro.other_systems': field('CVS, RS, CNS: NAD') }), [
+    ['Systemic examination', 'Other systems: CVS, RS, CNS: NAD'],
+  ]);
+  assert.deepEqual(systemic('eye', { [FIELD.rs]: field('Clear') }), [['Systemic examination', 'RS: Clear']]);
+  assert.deepEqual(systemic('eye', {}), []);
+});
+
 test('DIG-128: urology and dermatology defaults', () => {
   assert.equal(SPECIALTY.urology.tokenPrefix, 'U');
   assert.equal(SPECIALTY.dermatology.tokenPrefix, 'D');

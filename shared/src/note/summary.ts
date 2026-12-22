@@ -178,19 +178,23 @@ export function buildReview(input: ReviewInput): Review {
     add('Physical evaluation', lines(vitalsLine(f)));
   } else {
     add('Physical evaluation', lines(vitalsLine(f), line(f, FIELD.generalExam, 'General')));
-    // DIG-135: local examination on its own; older visits keep their one combined box.
-    add('Local examination', lines(line(f, FIELD.localExam)));
-    add(
-      'Systemic examination',
-      lines(
-        line(f, FIELD.systemicExam),
-        ...SYSTEMIC_ROWS.map((r) => line(f, r.key, r.label)),
-        line(f, GASTRO_FIELD.perAbdomen, 'Per abdomen'),
-        line(f, GASTRO_FIELD.otherSystems, 'Other systems'),
-        line(f, GASTRO_FIELD.alarmFeatures, 'Alarm features'),
-      ),
-    );
   }
+  // DIG-135: local examination on its own, then one line per system, for every specialty. Older
+  // visits keep their combined boxes (exam.systemic, gastro.other_systems).
+  add('Local examination', lines(line(f, FIELD.localExam)));
+  add(
+    'Systemic examination',
+    lines(
+      line(f, FIELD.systemicExam),
+      ...SYSTEMIC_ROWS.flatMap((r) =>
+        r.key === FIELD.pa
+          ? [line(f, r.key, r.label), line(f, GASTRO_FIELD.perAbdomen, 'Per abdomen')]
+          : [line(f, r.key, r.label)],
+      ),
+      line(f, GASTRO_FIELD.otherSystems, 'Other systems'),
+      line(f, GASTRO_FIELD.alarmFeatures, 'Alarm features'),
+    ),
+  );
 
   // DIG-123: one line, whichever doctor recorded it.
   const pain = painLine(f);

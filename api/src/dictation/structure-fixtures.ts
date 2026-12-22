@@ -130,7 +130,7 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
     expect: {
       fields: {
         'complaint.chief_complaint': [/groin|inguinal/, /6 months|six months/, /no vomiting/],
-        'gastro.per_abdomen': [/reducible/, /cough impulse/],
+        'exam.local': [/reducible/, /cough impulse/], // DIG-135: a hernia is a local finding
         'plan.plan': [/TEP|mesh/],
         'plan.advice': [/lift/],
       },
@@ -156,6 +156,55 @@ export const STRUCTURE_FIXTURES: StructureFixture[] = [
       medicines: ['pantoprazole', 'itopride'],
       flaggedMedicines: ['pantoprazole'],
       followUpDays: 14,
+    },
+  },
+  // DIG-135: local examination and one box per system.
+  {
+    id: 'gastro-en-systems',
+    specialty: 'gastro',
+    language: 'en',
+    transcript:
+      'Forty-two year old with painful bleeding per rectum during motions for ten days, constipation present. ' +
+      'BP 124 by 80, pulse 78. CVS S1 S2 normal, no murmur. Respiratory system bilateral air entry equal, chest clear. ' +
+      'CNS conscious, oriented, no focal deficit. Per abdomen soft, non-tender, no organomegaly. ' +
+      'Local examination, posterior midline anal fissure at 6 o clock with a sentinel tag, DRE not done due to pain. ' +
+      'Diagnosis acute anal fissure. Advise sitz bath and high fibre diet. Review after two weeks.',
+    expect: {
+      fields: {
+        'exam.local': [/fissure/, /sentinel/],
+        'exam.cvs': [/s1 ?s2|murmur/],
+        'exam.rs': [/clear|air entry/],
+        'exam.cns': [/oriented|focal/],
+        'gastro.per_abdomen': [/soft/],
+        'plan.advice': [/sitz/, /fib/],
+      },
+      absent: ['exam.systemic_other'],
+      diagnoses: [/fissure/i],
+      followUpDays: 14,
+    },
+  },
+  {
+    id: 'eye-en-systems',
+    specialty: 'eye',
+    language: 'en',
+    transcript:
+      'Pre-op evaluation for left eye cataract, known hypertensive on amlodipine. Vision left eye 6 by 60, right eye 6 by 9. ' +
+      'Left eye lens nuclear sclerosis grade 3. Left upper lid mild ptosis. BP 138 by 84. ' +
+      'CVS systolic murmur at the apex. Chest clear, no wheeze. CNS no focal deficit. Abdomen soft. ' +
+      'Left preauricular node palpable, non-tender. Plan phaco with IOL left eye after physician fitness.',
+    expect: {
+      fields: {
+        'history.past_medical': [/hypertens/],
+        'eye.le_lens': [/NS ?3|nuclear sclerosis grade 3/i],
+        'exam.local': [/preauricular/],
+        'exam.cvs': [/murmur/],
+        'exam.rs': [/clear/],
+        'exam.cns': [/focal/],
+        'exam.pa': [/soft/],
+        'plan.plan': [/phaco/],
+      },
+      absent: ['exam.systemic_other'],
+      diagnoses: [/cataract/i],
     },
   },
   {

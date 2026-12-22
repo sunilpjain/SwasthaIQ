@@ -123,6 +123,16 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     f,
   );
   const layout = SPECIALTY[specialty].layout;
+  // DIG-135: local examination, and one line per system.
+  const systems = SYSTEMIC_ROWS.map((r) => (v(f, r.key) ? `${r.label}: ${v(f, r.key)}` : null));
+  const systemKeys = SYSTEMIC_ROWS.map((r) => r.key);
+  const local = card('local', [v(f, FIELD.localExam)], [FIELD.localExam], f);
+  const systemic = card(
+    'systemic',
+    [v(f, FIELD.systemicExam), ...systems],
+    [FIELD.systemicExam, ...systemKeys],
+    f,
+  );
   if (layout === 'eye') {
     const examKeys = EXAM_ROWS.flatMap((r) => eyeKeys(r.key));
     const examFilled = EXAM_ROWS.filter((r) => v(f, eyeKey('OD', r.key)) || v(f, eyeKey('OS', r.key))).length;
@@ -149,6 +159,8 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
         [EYE_FIELD.dilatation],
         f,
       ),
+      // DIG-135: often left empty in an eye consult, so an empty one is never the card opened first.
+      ...[local, systemic].map((c) => (c.summary === null ? { ...c, filled: false as const } : c)),
       // DIG-94: photos live on the visit, not in the note, so the folded card shows no summary.
       { id: 'photos', summary: null, attention: false, filled: false },
       vitals,
@@ -213,16 +225,8 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
       ...ipss,
       ...recovery,
       general,
-      card('local', [v(f, FIELD.localExam)], [FIELD.localExam], f),
-      card(
-        'systemic',
-        [
-          v(f, FIELD.systemicExam),
-          ...SYSTEMIC_ROWS.map((r) => (v(f, r.key) ? `${r.label}: ${v(f, r.key)}` : null)),
-        ],
-        [FIELD.systemicExam, ...SYSTEMIC_ROWS.map((r) => r.key)],
-        f,
-      ),
+      local,
+      systemic,
       ...uro,
       ...lesions,
       ...severity,
@@ -235,12 +239,9 @@ export function historyCards(specialty: Specialty, n: NoteState): CardInfo[] {
     history,
     vitals,
     general,
-    card(
-      'pa',
-      paKeys.map((k) => v(f, k)),
-      paKeys,
-      f,
-    ),
+    local,
+    // P/A first: it is what the gastro doctor looks for on the folded card.
+    card('pa', [...paKeys.map((k) => v(f, k)), ...systems], [...paKeys, ...systemKeys], f),
   ];
 }
 

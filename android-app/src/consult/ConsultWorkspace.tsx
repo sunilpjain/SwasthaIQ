@@ -370,6 +370,25 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
     />
   );
 
+  /** DIG-135: local examination on its own, for every specialty. */
+  const localCard = (
+    <Card id="local" title="Local examination">
+      {text(FIELD.localExam, 'Local examination', 'The affected part, with the side')}
+    </Card>
+  );
+  /** DIG-135: one box per system. Gastro has its own card, with the P/A chips. */
+  const systemicCard = (
+    <Card id="systemic" title="Systemic examination">
+      {/* Visits recorded before DIG-135 kept local and systemic findings in one box. */}
+      {d.value(FIELD.systemicExam)
+        ? text(FIELD.systemicExam, 'Systemic and local examination (earlier entry)')
+        : null}
+      {SYSTEMIC_ROWS.map((r) => (
+        <View key={r.key}>{text(r.key, r.label, 'NAD')}</View>
+      ))}
+    </Card>
+  );
+
   /** DIG-124: a side chip starts a "Right: " procedure line, the same way as eye complaints. */
   function tagProcedure(tag: string) {
     const tags = SIDE_TAGS.body;
@@ -948,6 +967,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                       <IopCard d={d} readOnly={readOnly} />
                       <ExamCard d={d} readOnly={readOnly} />
                       <DilatationCard d={d} readOnly={readOnly} />
+                      {localCard}
+                      {systemicCard}
                       <PhotosCard
                         patientId={p.id}
                         visitId={state.visitId}
@@ -970,25 +991,8 @@ export default function ConsultWorkspace({ part }: { part: ConsultPart }) {
                         {text(FIELD.generalExam, 'General examination notes')}
                       </Card>
 
-                      {layout === 'gastro' ? (
-                        <GastroExamCard d={d} readOnly={readOnly} />
-                      ) : (
-                        <>
-                          {/* DIG-135: local examination on its own, then one box per system. */}
-                          <Card id="local" title="Local examination">
-                            {text(FIELD.localExam, 'Local examination', 'The affected part, with the side')}
-                          </Card>
-                          <Card id="systemic" title="Systemic examination">
-                            {/* Visits recorded before DIG-135 kept local and systemic findings in one box. */}
-                            {d.value(FIELD.systemicExam)
-                              ? text(FIELD.systemicExam, 'Systemic and local examination (earlier entry)')
-                              : null}
-                            {SYSTEMIC_ROWS.map((r) => (
-                              <View key={r.key}>{text(r.key, r.label, 'NAD')}</View>
-                            ))}
-                          </Card>
-                        </>
-                      )}
+                      {localCard}
+                      {layout === 'gastro' ? <GastroExamCard d={d} readOnly={readOnly} /> : systemicCard}
                       {SPECIALTY[specialty].urologyFindings ? (
                         <UrologyCard d={d} readOnly={readOnly} />
                       ) : null}
