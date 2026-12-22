@@ -29,6 +29,7 @@ describe('accordion card summaries (DIG-103)', () => {
       ['history', null],
       ['vitals', 'BP 128/84 · Pulse 82'],
       ['general', null],
+      ['local', null], // DIG-135
       ['pa', null],
     ]);
     expect(firstToOpen(cards)).toEqual(['history']);
@@ -231,5 +232,37 @@ describe('DIG-135 examination cards', () => {
     expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('RS: Wheeze');
     expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('P/A: Soft');
     expect(cards.find((c) => c.id === 'systemic')?.summary).toContain('Other: Pedal oedema');
+  });
+
+  it('gastro: P/A first on the folded card, then the other systems', () => {
+    const cards = historyCards(
+      'gastro',
+      note({
+        fields: {
+          'exam.local': typed('Perianal: fissure at 6 o’clock'),
+          'exam.cvs': typed('NAD'),
+          'gastro.per_abdomen': typed('Soft'),
+        },
+      }),
+    );
+    expect(cards.find((c) => c.id === 'local')?.summary).toBe('Perianal: fissure at 6 o’clock');
+    expect(cards.find((c) => c.id === 'pa')?.summary).toBe('Soft · CVS: NAD');
+  });
+
+  it('eye: has both cards after dilatation; empty ones are never opened first', () => {
+    const empty = historyCards('eye', note());
+    const ids = empty.map((c) => c.id);
+    expect(ids.slice(ids.indexOf('dilatation'))).toEqual([
+      'dilatation',
+      'local',
+      'systemic',
+      'photos',
+      'vitals',
+    ]);
+    expect(empty.find((c) => c.id === 'systemic')?.filled).toBe(false);
+    const filled = historyCards('eye', note({ fields: { 'exam.cvs': typed('Murmur') } }));
+    const systemic = filled.find((c) => c.id === 'systemic');
+    expect(systemic?.summary).toBe('CVS: Murmur');
+    expect(systemic?.filled).toBeUndefined(); // shows the tick
   });
 });

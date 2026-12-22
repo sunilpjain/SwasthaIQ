@@ -4,6 +4,7 @@
  */
 export const GASTRO_FIELD = {
   perAbdomen: 'gastro.per_abdomen',
+  /** One box for CVS, RS and CNS until DIG-135; still shown and printed for those visits. */
   otherSystems: 'gastro.other_systems',
   alarmFeatures: 'gastro.alarm_features',
   planType: 'plan.plan_type',
@@ -30,7 +31,8 @@ export const FINDING_CHIPS: { label: string; phrase: string }[] = [
   { label: 'Bowel sounds normal', phrase: 'Bowel sounds normal' },
 ];
 
-export const OTHER_SYSTEMS_NAD = 'CVS, RS, CNS: NAD';
+/** DIG-135: one tap writes NAD into each of CVS, RS and CNS that is still empty. */
+export const SYSTEMS_NAD_CHIP = 'CVS, RS, CNS: NAD';
 
 /** Red flags that change urgency; picked as chips and saved as one list. */
 export const ALARM_FEATURES = ['Weight loss', 'GI bleed', 'Dysphagia', 'Anaemia', 'Jaundice'] as const;

@@ -43,6 +43,17 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(schema.properties.fields.items.properties.key.enum).toEqual(eye);
   });
 
+  it('gives gastro and eye the local and systemic boxes too; gastro keeps its own P/A field (DIG-135)', () => {
+    const boxes = ['exam.local', 'exam.cvs', 'exam.rs', 'exam.cns', 'exam.systemic_other'];
+    const gastro = fieldSpecs('gastro');
+    const eye = fieldSpecs('eye');
+    expect(gastro.map((f) => f.key)).toEqual(expect.arrayContaining(boxes));
+    expect(gastro.map((f) => f.key)).not.toContain('exam.pa');
+    expect(gastro.map((f) => f.key)).not.toContain('gastro.other_systems');
+    expect(eye.map((f) => f.key)).toEqual(expect.arrayContaining([...boxes, 'exam.pa']));
+    expect(eye.find((f) => f.key === 'exam.local')?.hint).toMatch(/outside the eyes/);
+  });
+
   it('gives the new specialties the general fields and their own clinic name (DIG-115)', () => {
     for (const s of ['general_medicine', 'paediatrics', 'orthopaedics', 'pain', 'gynaecology'] as const) {
       const keys = fieldSpecs(s).map((f) => f.key);
@@ -65,7 +76,6 @@ describe('dictation structuring map (DIG-59)', () => {
     expect(structureSystem('orthopaedics')).toContain('an Indian orthopaedics clinic');
     expect(structureSystem('gastro')).toContain('an Indian surgical gastroenterology clinic');
     expect(structureSystem('eye')).toContain('an Indian ophthalmology clinic');
-    expect(fieldSpecs('gastro').map((f) => f.key)).not.toContain('exam.local');
   });
 
   it('asks for the pain score after the vitals where the specialty records one (DIG-123)', () => {

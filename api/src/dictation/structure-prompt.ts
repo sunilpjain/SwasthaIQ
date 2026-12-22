@@ -84,6 +84,30 @@ const COMMON_PLAN: FieldSpec[] = [
   { key: FIELD.advice, hint: 'Advice to the patient: diet, activity, precautions, when to return early' },
 ];
 
+/** DIG-135: the systemic examination boxes; P/A wording can differ by specialty (SYSTEMIC_PA_HINT). */
+const SYSTEMIC: FieldSpec[] = [
+  { key: FIELD.cvs, hint: 'CVS: heart sounds, murmurs, peripheral pulses; "NAD" if said normal' },
+  {
+    key: FIELD.rs,
+    hint: 'RS: air entry, breath sounds, crepitations, wheeze, chest indrawing; "NAD" if said normal',
+  },
+  {
+    key: FIELD.cns,
+    hint: 'CNS: consciousness, orientation, focal deficit, power, tone, reflexes, sensation; "NAD" if said normal',
+  },
+  {
+    key: FIELD.pa,
+    hint: 'P/A (per abdomen): tenderness, guarding, liver, spleen, mass, bladder; "soft, non-tender" as said',
+  },
+  { key: FIELD.systemicOther, hint: 'Other systemic findings that fit none of CVS, RS, CNS or P/A' },
+];
+
+/** DIG-135: gastro and eye have the same boxes; gastro's P/A stays in gastro.per_abdomen. */
+const LOCAL: FieldSpec = {
+  key: FIELD.localExam,
+  hint: 'Local examination of the affected part, with the side (a joint, swelling, ulcer or lesion); not CVS, RS, CNS or abdomen',
+};
+
 const GASTRO: FieldSpec[] = [
   ...COMMON_HISTORY,
   ...VITALS,
@@ -91,11 +115,15 @@ const GASTRO: FieldSpec[] = [
     key: FIELD.generalExam,
     hint: 'General examination: pallor, icterus, oedema, lymph nodes; "NAD" if said normal',
   },
-  {
-    key: GASTRO_FIELD.perAbdomen,
-    hint: 'Per abdomen findings: tenderness and site, guarding, mass, organomegaly',
-  },
-  { key: GASTRO_FIELD.otherSystems, hint: 'CVS, RS, CNS findings' },
+  LOCAL,
+  ...SYSTEMIC.map((x) =>
+    x.key === FIELD.pa
+      ? {
+          key: GASTRO_FIELD.perAbdomen,
+          hint: 'Per abdomen (P/A) findings: tenderness and site, guarding, mass, organomegaly, hernia',
+        }
+      : x,
+  ),
   {
     key: GASTRO_FIELD.alarmFeatures,
     hint: `Comma-separated, only from: ${ALARM_FEATURES.join(', ')}; or "${NO_ALARM_FEATURES}" when the doctor says there are none`,
@@ -128,27 +156,11 @@ const EYE: FieldSpec[] = [
   { key: EYE_FIELD.coverTest, hint: `Cover test, usual terms: ${COVER_TEST_OPTIONS.join(', ')}` },
   { key: EYE_FIELD.examNotes, hint: 'Other examination findings that fit no row above' },
   { key: EYE_FIELD.dilatation, hint: 'Which eyes to dilate', options: DILATATION },
+  LOCAL,
+  ...SYSTEMIC,
   { key: EYE_FIELD.surgeryEye, hint: 'Eye to operate on', options: ['OD', 'OS', 'OU'] },
   { key: EYE_FIELD.surgeryIol, hint: 'IOL planned for surgery (type and power when said)' },
   ...COMMON_PLAN,
-];
-
-/** DIG-135: the systemic examination boxes; P/A wording can differ by specialty (SYSTEMIC_PA_HINT). */
-const SYSTEMIC: FieldSpec[] = [
-  { key: FIELD.cvs, hint: 'CVS: heart sounds, murmurs, peripheral pulses; "NAD" if said normal' },
-  {
-    key: FIELD.rs,
-    hint: 'RS: air entry, breath sounds, crepitations, wheeze, chest indrawing; "NAD" if said normal',
-  },
-  {
-    key: FIELD.cns,
-    hint: 'CNS: consciousness, orientation, focal deficit, power, tone, reflexes, sensation; "NAD" if said normal',
-  },
-  {
-    key: FIELD.pa,
-    hint: 'P/A (per abdomen): tenderness, guarding, liver, spleen, mass, bladder; "soft, non-tender" as said',
-  },
-  { key: FIELD.systemicOther, hint: 'Other systemic findings that fit none of CVS, RS, CNS or P/A' },
 ];
 
 /**
@@ -162,10 +174,7 @@ const GENERAL: FieldSpec[] = [
     key: FIELD.generalExam,
     hint: 'General examination: pallor, icterus, oedema, lymph nodes; "NAD" if said normal',
   },
-  {
-    key: FIELD.localExam,
-    hint: 'Local examination of the affected part, with the side (a joint, swelling, ulcer or lesion); not CVS, RS, CNS or abdomen',
-  },
+  LOCAL,
   ...SYSTEMIC,
   ...COMMON_PLAN,
 ];
@@ -202,8 +211,9 @@ const PAIN: FieldSpec[] = [
  * hint. DIG-127: DRAFT wording for each new doctor to confirm.
  */
 const LOCAL_HINT: Record<Specialty, string | null> = {
-  gastro: null,
-  eye: null,
+  gastro:
+    'Local examination outside the abdomen, with the side: perianal and per rectal (DRE, proctoscopy) findings, a swelling, wound or ulcer; abdominal and hernia findings go in per abdomen',
+  eye: 'Only a finding outside the eyes (e.g. face, sinuses, preauricular nodes), with the side; every eye or eyelid finding goes in the eye fields',
   general_medicine: null,
   paediatrics:
     'Local examination of the child: ENT (ears, throat), skin rash, fontanelle in infants, a swelling or joint with the side; not CVS, RS, CNS or abdomen',

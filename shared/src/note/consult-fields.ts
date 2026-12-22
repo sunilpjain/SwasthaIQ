@@ -24,7 +24,7 @@ export const FIELD = {
    * only visits recorded before then have it; it is still shown and printed for them.
    */
   systemicExam: 'exam.systemic',
-  /** DIG-135: the general layout's local examination (the affected part, with the side). */
+  /** DIG-135: local examination (the affected part, with the side), for every specialty. */
   localExam: 'exam.local',
   cvs: 'exam.cvs',
   rs: 'exam.rs',
@@ -38,7 +38,10 @@ export const FIELD = {
 
 export type FieldKey = (typeof FIELD)[keyof typeof FIELD];
 
-/** DIG-135: the systemic examination boxes of the general layout, in the order shown and printed. */
+/**
+ * DIG-135: the systemic examination boxes, in the order shown and printed. Gastro has the same boxes
+ * but keeps its P/A findings in gastro.per_abdomen, with the chips.
+ */
 export const SYSTEMIC_ROWS = [
   { key: FIELD.cvs, label: 'CVS' },
   { key: FIELD.rs, label: 'RS' },
