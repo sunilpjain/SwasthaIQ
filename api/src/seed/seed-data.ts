@@ -141,13 +141,13 @@ export const SEED_USERS: SeedUser[] = [
     qualifications: null,
     registrationNo: 'SAMPLE-GMC-000111',
   },
-  // DIG-139: second gynaecologist. Qualifications to come from the clinic.
+  // DIG-139: second gynaecologist.
   {
     username: 'mugdha',
     displayName: 'Dr. Mugdha Joshi',
     role: 'doctor',
     specialty: 'gynaecology',
-    qualifications: null,
+    qualifications: 'MBBS, DNB (Obstetrics & Gynaecology)',
     registrationNo: 'SAMPLE-GMC-000112',
   },
 ];
