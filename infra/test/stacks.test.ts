@@ -110,8 +110,8 @@ describe('DIG-32 Cognito', () => {
       UsernameConfiguration: { CaseSensitive: false },
     });
   });
-  it('creates exactly the fixed users (admin, 10 doctors, Play review) in the right groups, with no invite message', () => {
-    t.auth.resourceCountIs('AWS::Cognito::UserPoolUser', 12);
+  it('creates exactly the fixed users (admin, 11 doctors, Play review) in the right groups, with no invite message', () => {
+    t.auth.resourceCountIs('AWS::Cognito::UserPoolUser', 13);
     for (const u of ['saiyam', 'samradnyee', 'admin', 'playreview']) {
       t.auth.hasResourceProperties('AWS::Cognito::UserPoolUser', { Username: u, MessageAction: 'SUPPRESS' });
     }
@@ -136,7 +136,7 @@ describe('DIG-32 Cognito', () => {
         GroupName: 'doctor',
       });
     }
-    t.auth.resourceCountIs('AWS::Cognito::UserPoolUserToGroupAttachment', 12);
+    t.auth.resourceCountIs('AWS::Cognito::UserPoolUserToGroupAttachment', 13);
   });
   it('DIG-138: a doctor login for Dr. Shreesha Bairy (dermatology)', () => {
     t.auth.hasResourceProperties('AWS::Cognito::UserPoolUser', {
@@ -145,6 +145,16 @@ describe('DIG-32 Cognito', () => {
     });
     t.auth.hasResourceProperties('AWS::Cognito::UserPoolUserToGroupAttachment', {
       Username: 'shreesha',
+      GroupName: 'doctor',
+    });
+  });
+  it('DIG-139: a doctor login for Dr. Mugdha Joshi (gynaecology)', () => {
+    t.auth.hasResourceProperties('AWS::Cognito::UserPoolUser', {
+      Username: 'mugdha',
+      MessageAction: 'SUPPRESS',
+    });
+    t.auth.hasResourceProperties('AWS::Cognito::UserPoolUserToGroupAttachment', {
+      Username: 'mugdha',
       GroupName: 'doctor',
     });
   });

@@ -18,7 +18,17 @@ describe('sample patients for the new specialties (DIG-118)', () => {
 
   beforeAll(async () => {
     t = await startApp();
-    for (const u of ['stuti', 'ayesha', 'rohan', 'ashit', 'maithili', 'omkar', 'varsha', 'shreesha']) {
+    for (const u of [
+      'stuti',
+      'ayesha',
+      'rohan',
+      'ashit',
+      'maithili',
+      'omkar',
+      'varsha',
+      'shreesha',
+      'mugdha',
+    ]) {
       tokens[u] = await t.tokenFor(u);
     }
   });
@@ -53,6 +63,21 @@ describe('sample patients for the new specialties (DIG-118)', () => {
     // Varsha's own queue is unchanged.
     const vq = (await get('varsha', '/queue').expect(200)).body as QueueEntry[];
     expect(vq.slice(0, 5).map((e) => e.patient.token)).toEqual(['D1', 'D2', 'D3', 'D4', 'D5']);
+  });
+
+  it('DIG-139: mugdha has her own five gynaecology patients, W6 to W10, with the same histories', async () => {
+    const q = (await get('mugdha', '/queue').expect(200)).body as QueueEntry[];
+    expect(q.slice(0, 5).map((e) => e.patient.token)).toEqual(['W6', 'W7', 'W8', 'W9', 'W10']);
+    expect(q.slice(0, 5).every((e) => e.isMine)).toBe(true);
+    const copy = await detail('mugdha', 'W7');
+    const orig = await detail('maithili', 'W2');
+    expect(copy.patient.fullName).not.toBe(orig.patient.fullName);
+    expect(copy.visits.map((v) => v.diagnosis)).toEqual(orig.visits.map((v) => v.diagnosis));
+    expect(copy.pregnancy?.state).toBe('pregnant');
+    expect((await detail('mugdha', 'W9')).pregnancy?.state).toBe('breastfeeding');
+    // Maithili's own queue is unchanged.
+    const mq = (await get('maithili', '/queue').expect(200)).body as QueueEntry[];
+    expect(mq.slice(0, 5).map((e) => e.patient.token)).toEqual(['W1', 'W2', 'W3', 'W4', 'W5']);
   });
 
   it('paediatrics: an infant, a toddler and a school-age child with growth, vaccines and milestones', async () => {
@@ -154,7 +179,7 @@ describe('sample patients for the new specialties (DIG-118)', () => {
 
   it('stays idempotent: a second run adds nothing and keeps the photos', async () => {
     const before = await t.db.selectFrom('attachments').select('id').where('kind', '=', 'photo').execute();
-    expect(await seed(t.db, t.files)).toEqual({ users: 12, patients: 55, visitsCreated: 0 });
+    expect(await seed(t.db, t.files)).toEqual({ users: 13, patients: 60, visitsCreated: 0 });
     const after = await t.db.selectFrom('attachments').select('id').where('kind', '=', 'photo').execute();
     expect(after).toHaveLength(before.length);
     const counts = await Promise.all(
@@ -169,6 +194,6 @@ describe('sample patients for the new specialties (DIG-118)', () => {
         ),
       ),
     );
-    expect(counts).toEqual([5, 2, expect.any(Number)]); // DIG-138: D7 copies D2's pregnancy
+    expect(counts).toEqual([8, 2, expect.any(Number)]); // copies: D7 (DIG-138); W6, W7, W9 (DIG-139)
   });
 });
